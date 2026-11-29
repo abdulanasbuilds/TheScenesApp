@@ -39,7 +39,7 @@ import {
 import { MediaCover } from "@/components/domain/media-upload";
 import { useApp, useToast } from "@/store/app-store";
 import { cn, formatCompact, formatDate, formatTime, relativeTime } from "@/lib/utils";
-import { communityAccessLabel, courseAccessLabel, productAccessLabel } from "@/lib/early-access";
+import { productAccessLabel } from "@/lib/early-access";
 
 export function CommunityCard({
   community,
@@ -101,23 +101,7 @@ export function CommunityCard({
               </span>
             </div>
           ) : null}
-          {dataMode === "fixtures" ? (
-            <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1">
-                <Users className="h-3.5 w-3.5" /> {formatCompact(community.members)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {community.rating}
-              </span>
-              <span className="ml-auto font-semibold text-slate-900">
-                {communityAccessLabel(community.pricing, { compact: true })}
-              </span>
-            </div>
-          ) : (
-            <p className="mt-4 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-500">
-              Connected catalogue
-            </p>
-          )}
+
         </div>
       </a>
       <div className="border-t border-slate-100 px-4 py-3">
@@ -161,7 +145,7 @@ export function CommunityCard({
             ? "Joined"
             : dataMode !== "fixtures" && community.privacy === "private"
               ? "Invite only"
-              : "Join free"}
+              : "Join community"}
         </button>
       </div>
     </Card>
@@ -174,7 +158,7 @@ export function CommunityRow({ community }: { community: Community }) {
   return (
     <a
       href={`/communities/${community.slug}`}
-      className="grid min-w-[780px] grid-cols-[2fr_1fr_0.7fr_0.7fr_0.8fr] items-center gap-4 border-b border-slate-100 px-4 py-3 text-sm transition-colors last:border-0 hover:bg-slate-50"
+      className="grid min-w-[560px] grid-cols-[2fr_1fr] items-center gap-4 border-b border-slate-100 px-4 py-3 text-sm transition-colors last:border-0 hover:bg-slate-50"
     >
       <div className="flex min-w-0 items-center gap-3">
         <span
@@ -198,21 +182,7 @@ export function CommunityRow({ community }: { community: Community }) {
           {creator?.name ?? `@${community.creatorHandle}`}
         </span>
       </div>
-      <span className="font-semibold tabular-nums text-slate-900">
-        {dataMode === "fixtures" ? formatCompact(community.members) : "—"}
-      </span>
-      <span className="inline-flex items-center gap-1 font-medium text-slate-700">
-        {dataMode === "fixtures" ? (
-          <>
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {community.rating}
-          </>
-        ) : (
-          "—"
-        )}
-      </span>
-      <span className="font-semibold text-slate-900">
-        {communityAccessLabel(community.pricing, { compact: true })}
-      </span>
+
     </a>
   );
 }
@@ -257,10 +227,7 @@ export function CourseCard({ course, progress }: { course: Course; progress?: nu
             </div>
           ) : (
             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-              <span className="inline-flex items-center gap-1 text-slate-500">
-                <Users className="h-3.5 w-3.5" /> {formatCompact(course.students)} learners
-              </span>
-              <span className="font-bold text-slate-900">{courseAccessLabel(course.price)}</span>
+              <span className="text-xs text-slate-500">Structured learning, at your pace</span>
             </div>
           )}
         </div>
