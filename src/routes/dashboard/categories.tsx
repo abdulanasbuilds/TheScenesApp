@@ -27,6 +27,33 @@ function hueFor(value: string) {
 }
 
 function CreatorCategoriesPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode === "supabase-production") {
+    return (
+      <CreatorShell active="categories">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
+            <Badge tone="slate">Coming soon</Badge>
+            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
+              Custom categories are coming soon.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              The Scenes will first use its reviewed public categories. Custom creator categories will open when moderation and public taxonomy review are connected.
+            </p>
+            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Back to your creator home
+            </a>
+          </Card>
+        </div>
+      </CreatorShell>
+    );
+  }
+
+  return <CreatorCategoriesLocalPage />;
+}
+
+function CreatorCategoriesLocalPage() {
   const { creatorCategories, addCategory, removeCategory } = useApp();
   const { toast } = useToast();
   const [name, setName] = useState("");
