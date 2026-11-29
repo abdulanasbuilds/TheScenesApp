@@ -193,7 +193,7 @@ function NotFound() {
         </Link>
         <Link
           to="/explore"
-          search={{ q: "", category: "all", price: "all", sort: "featured" }}
+          search={{ q: "", category: "all", sort: "featured" }}
           className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-400"
         >
           Explore communities
