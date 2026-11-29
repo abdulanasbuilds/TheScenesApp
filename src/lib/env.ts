@@ -212,7 +212,7 @@ export function parseAppEnv(raw: Readonly<Record<string, string | undefined>>): 
   if (!mode) {
     throw new EnvValidationError(
       "MODE_MISSING",
-      "VITE_DATA_MODE is required. Use fixtures, supabase-local or supabase-staging.",
+      "VITE_DATA_MODE is required. Use fixtures, supabase-local, supabase-staging or supabase-production.",
     );
   }
 
@@ -224,7 +224,7 @@ export function parseAppEnv(raw: Readonly<Record<string, string | undefined>>): 
   ) {
     throw new EnvValidationError(
       "MODE_UNKNOWN",
-      "VITE_DATA_MODE must be exactly fixtures, supabase-local or supabase-staging.",
+      "VITE_DATA_MODE must be exactly fixtures, supabase-local, supabase-staging or supabase-production.",
     );
   }
 
