@@ -45,7 +45,7 @@ import {
 import { members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
 import { createLocalId, formatCompact, formatDate, formatTime } from "@/lib/utils";
-import { useToast } from "@/store/app-store";
+import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/events")({
   head: () => ({ meta: [{ title: "Events — The Scenes creator workspace" }] }),
@@ -80,6 +80,36 @@ const kindIcons: Record<EventItem["kind"], typeof Video> = {
 };
 
 function EventManagementPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode === "supabase-production") {
+    return (
+      <CreatorShell active="events">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
+            <Badge tone="slate">Coming soon</Badge>
+            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
+              Events are coming soon.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Event scheduling, invitations, reminders and attendee management will open after they are connected to your community and calendar.
+            </p>
+            <p className="mt-3 text-xs leading-5 text-slate-500">
+              We will make this available only when changes are securely saved and visible to the right people.
+            </p>
+            <a href="/dashboard/creator" className={buttonClass("secondary", "md", "mt-6")}>
+              Back to your creator home
+            </a>
+          </Card>
+        </div>
+      </CreatorShell>
+    );
+  }
+
+  return <EventManagementLocalEditor />;
+}
+
+function EventManagementLocalEditor() {
   const { toast } = useToast();
   const [eventList, setEventList] = useState<ManagedEvent[]>(initialEvents);
   const [query, setQuery] = useState("");
