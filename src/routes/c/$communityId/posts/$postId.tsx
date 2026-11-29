@@ -1,4 +1,5 @@
-import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
+import { getSetupStatus } from "@/features/shared/setup.functions";
+import { createFileRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -30,7 +31,13 @@ import { cn, relativeTime } from "@/lib/utils";
 import { useApp, usePosts, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/c/$communityId/posts/$postId")({
-  loader: ({ params }) => {
+  beforeLoad: async () => {
+    const configuration = await getSetupStatus({ data: undefined });
+    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
+      throw redirect({ href: "/help#status" });
+    }
+  },
+    loader: ({ params }) => {
     const community = getCommunity(params.communityId);
     if (!community) throw notFound();
     return { community, postId: params.postId };
