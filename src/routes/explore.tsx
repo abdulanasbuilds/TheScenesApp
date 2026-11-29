@@ -254,9 +254,9 @@ function ExplorePage() {
             className="mt-6"
             type="filtered"
             icon={<Search className="h-5 w-5" />}
-            title="No scenes match those filters"
-            description="Try a different topic or clear your search. New communities will appear here as creators publish them."
-            helperText="Clearing the filters shows every scene again."
+            title={communities.length ? "No scenes match those filters" : "Start the first scene"}
+            description={communities.length ? "Try a different topic or clear your search. New communities will appear here as creators publish them." : "The best communities begin with a person who cares enough to bring people together. Create the first one."}
+            helperText={communities.length ? "Clearing the filters shows every scene again." : "Your community will appear here after you publish it."}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={clearFilters}>
