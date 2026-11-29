@@ -138,7 +138,7 @@ function RegisterPage() {
       }
       description={
         dataMode !== "fixtures"
-          ? isHostedPreProduction
+          ? isHostedConnected
             ? "Create your The Scenes account. Confirm your email to keep your account secure."
             : "Create a local account for the connected learning proof. No email provider, payment method or production service is used."
           : role === "creator"
@@ -217,14 +217,14 @@ function RegisterPage() {
           label={
             dataMode === "fixtures"
               ? "I agree to the preview terms"
-              : isHostedPreProduction
+              : isHostedConnected
                 ? "I agree to the account and community terms"
                 : "I agree to the local proof terms"
           }
           description={
             dataMode === "fixtures"
               ? "This is a preview account; no payment method is created."
-              : isHostedPreProduction
+              : isHostedConnected
                 ? "Your account details are used to provide sign-in, membership and learning progress."
                 : "This creates only an isolated local account. No email or payment provider is contacted."
           }
