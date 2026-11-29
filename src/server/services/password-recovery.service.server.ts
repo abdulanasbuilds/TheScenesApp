@@ -38,7 +38,7 @@ const UNAVAILABLE_MESSAGE = "Password reset is temporarily unavailable. Please t
 const RATE_LIMITED_MESSAGE = "Please wait before requesting another reset link.";
 
 export type PasswordRecoveryDeps = Readonly<{
-  mode: "fixtures" | "supabase-local" | "supabase-staging";
+  mode: "fixtures" | "supabase-local" | "supabase-staging" | "supabase-production";
   repository: AuthRecoveryRepositoryLike | null;
   resolveRedirectTo: () => string;
   consumeLimit: (subject: string) => Promise<RateLimitDecision>;
