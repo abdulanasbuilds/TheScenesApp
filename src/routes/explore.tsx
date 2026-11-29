@@ -32,7 +32,7 @@ export const Route = createFileRoute("/explore")({
 });
 
 function ExplorePage() {
-  const { categories, communities, dataMode } = useApp();
+  const { categories, communities } = useApp();
   const search = Route.useSearch();
   const [query, setQuery] = useState(search.q);
   const [category, setCategory] = useState(search.category);
