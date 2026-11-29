@@ -3,12 +3,13 @@ import { ArrowRight, Layers } from "lucide-react";
 import { CommunityCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Badge, Button, Card, EmptyState, buttonClass } from "@/components/ui";
-import { categories } from "@/data/seed";
+import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { useApp } from "@/store/app-store";
 
 export const Route = createFileRoute("/categories/$slug")({
-  loader: ({ params }) => {
-    const category = categories.find((item) => item.slug === params.slug);
+  loader: async ({ params }) => {
+    const catalog = await loadCatalogForRoute();
+    const category = catalog.categories.find((item) => item.slug === params.slug);
     if (!category) throw notFound();
     return { category };
   },
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/categories/$slug")({
 
 function CategoryPage() {
   const { category } = Route.useLoaderData();
-  const { communities, dataMode } = useApp();
+  const { communities, categories } = useApp();
   const scoped = communities.filter((community) => community.categorySlug === category.slug);
   const otherCategories = categories.filter((item) => item.slug !== category.slug);
 
@@ -68,23 +69,18 @@ function CategoryPage() {
                 {scoped.length}
               </p>
               <p className="text-xs text-slate-500">
-                {scoped.length === 1 ? "community in this preview" : "communities in this preview"}
+                {scoped.length === 1 ? "community" : "communities"}
               </p>
             </div>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href={`/explore?category=${category.slug}`} className={buttonClass("primary", "md")}>
-              Filter in Explore <ArrowRight className="h-4 w-4" />
+              Explore this category <ArrowRight className="h-4 w-4" />
             </a>
             <a href="/explore" className={buttonClass("secondary", "md")}>
               All categories
             </a>
           </div>
-          <p className="mt-4 text-xs text-slate-500">
-            {dataMode === "fixtures"
-              ? "Sample catalogue for this preview"
-              : "Connected pre-production catalogue"}
-          </p>
         </div>
       </section>
 
@@ -102,13 +98,18 @@ function CategoryPage() {
           <EmptyState
             type="empty"
             icon={<Layers className="h-5 w-5" />}
-            title="No communities in this category yet"
-            description="This category is ready, but no community has been published into it in the current catalogue."
-            helperText="Categories fill up as creators publish — try another one below."
+            title="This category is waiting for its first community"
+            description="Bring people together around this subject and make it easier for others to find the learning they need."
+            helperText="Create the first community in this category."
             action={
-              <Button variant="secondary" onClick={() => window.location.assign("/explore")}>
-                Back to Explore
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <a href="/register?role=creator" className={buttonClass("primary", "md")}>
+                  Create the first community <ArrowRight className="h-4 w-4" />
+                </a>
+                <Button variant="secondary" onClick={() => window.location.assign("/explore")}>
+                  Back to Explore
+                </Button>
+              </div>
             }
           />
         )}
@@ -140,10 +141,10 @@ function CategoryPage() {
           </div>
           <Card className="mt-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50 p-4">
             <p className="text-sm text-slate-600">
-              Teaching in this space? You can open a community around it.
+              Teaching in this space? Bring your people together around a shared goal.
             </p>
-            <a href="/become-a-teacher" className={buttonClass("primary", "sm")}>
-              Become a teacher
+            <a href="/register?role=creator" className={buttonClass("primary", "sm")}>
+              Get started free
             </a>
           </Card>
         </div>
