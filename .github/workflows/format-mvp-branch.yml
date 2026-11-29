@@ -1,0 +1,59 @@
+name: Format MVP branch
+
+on:
+  push:
+    branches:
+      - mvp/real-product-onboarding-and-publishing
+
+permissions:
+  contents: write
+
+concurrency:
+  group: format-mvp-branch
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: "!contains(github.event.head_commit.message, '[format-mvp]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: mvp/real-product-onboarding-and-publishing
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format changed source and documentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main --depth=1
+          mapfile -t files < <(
+            git diff --name-only origin/main...HEAD |
+              grep -E '\\.(ts|tsx|js|jsx|json|jsonc|md|mdx|css|yml|yaml|html)$' || true
+          )
+          if [ "${#files[@]}" -gt 0 ]; then
+            bunx prettier --write "${files[@]}"
+          fi
+
+      - name: Commit formatter output
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "No formatting changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "[format-mvp] Apply repository Prettier formatting"
+          git push origin HEAD:mvp/real-product-onboarding-and-publishing
