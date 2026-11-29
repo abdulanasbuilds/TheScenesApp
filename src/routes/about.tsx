@@ -112,11 +112,10 @@ function AboutPage() {
                 Explore communities
               </a>
             </div>
-            <dl className="mt-8 grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-4">
+            <dl className="mt-8 grid max-w-xl grid-cols-3 gap-4">
               {[
                 ["Communities", communities.length],
                 ["Courses", courses.length],
-                ["Creators", creators.length],
                 ["Categories", categories.length],
               ].map(([label, value]) => (
                 <div key={String(label)}>
