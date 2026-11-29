@@ -81,7 +81,7 @@ function supabaseHealth(configuration: ConfigurationDiagnostic): IntegrationHeal
       missingVariables: [],
     });
   }
-  if (configuration.ok && configuration.dataMode === "supabase-staging") {
+  if (configuration.ok && ((configuration.dataMode === "supabase-staging" || configuration.dataMode === "supabase-production") || configuration.dataMode === "supabase-production")) {
     return Object.freeze({
       ...base,
       state: "configured-unverified" as const,
