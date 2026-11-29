@@ -98,7 +98,7 @@ function ExplorePage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Try “pricing”, “AI agents” or “video editing”"
+              placeholder="Try “automation”, “AI agents” or “product design”"
               className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
             {query ? (
