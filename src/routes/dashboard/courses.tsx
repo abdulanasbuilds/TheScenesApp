@@ -58,12 +58,17 @@ function CourseManagementPage() {
               Course publishing is being prepared.
             </h1>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Course drafts, lessons and learning resources will be saved to your account when secure creator publishing is connected. Nothing you enter is saved yet.
+              Course drafts, lessons and learning resources will be saved to your account when
+              secure creator publishing is connected. Nothing you enter is saved yet.
             </p>
             <p className="mt-3 text-xs leading-5 text-slate-500">
-              We will make this available only when changes are securely saved and visible to the right people.
+              We will make this available only when changes are securely saved and visible to the
+              right people.
             </p>
-            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <a
+              href="/dashboard/creator"
+              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
               Back to your creator home
             </a>
           </Card>

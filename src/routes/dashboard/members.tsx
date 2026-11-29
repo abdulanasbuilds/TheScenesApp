@@ -63,9 +63,13 @@ function MemberManagementPage() {
               Member management is coming soon.
             </h1>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Invitations, membership roles and access controls will open when they are connected to verified accounts and protected by workspace permissions.
+              Invitations, membership roles and access controls will open when they are connected to
+              verified accounts and protected by workspace permissions.
             </p>
-            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <a
+              href="/dashboard/creator"
+              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
               Back to your creator home
             </a>
           </Card>

@@ -265,10 +265,14 @@ describe("parseAppEnv / supabase-production mode", () => {
 
   test("applies the same strict hosted URL and publishable-key rules", () => {
     expect(
-      errorCode(() => parseAppEnv({ ...valid, VITE_SUPABASE_URL: "http://abcdefghijklmnopqrst.supabase.co" })),
+      errorCode(() =>
+        parseAppEnv({ ...valid, VITE_SUPABASE_URL: "http://abcdefghijklmnopqrst.supabase.co" }),
+      ),
     ).toBe("SUPABASE_URL_INVALID");
     expect(
-      errorCode(() => parseAppEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: "service_role_secret" })),
+      errorCode(() =>
+        parseAppEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: "service_role_secret" }),
+      ),
     ).toBe("SUPABASE_KEY_INVALID");
   });
 });

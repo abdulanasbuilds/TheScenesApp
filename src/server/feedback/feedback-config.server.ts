@@ -91,7 +91,7 @@ export function describeFeedbackProvider(
     return Object.freeze({ state: "ready" as const, provider: "github" as FeedbackProviderKind });
   }
   if (config.provider === "memory") {
-    if ((dataMode === "supabase-staging" || dataMode === "supabase-production")) {
+    if (dataMode === "supabase-staging" || dataMode === "supabase-production") {
       return Object.freeze({ state: "disabled" as const, provider: "none" as const });
     }
     return Object.freeze({ state: "ready" as const, provider: "memory" as FeedbackProviderKind });

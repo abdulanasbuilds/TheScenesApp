@@ -84,7 +84,10 @@ function ExplorePage() {
                 Search focused communities by craft, outcome or the kind of work happening inside.
               </p>
             </div>
-            <a href="/register?role=creator" className="text-sm font-bold text-indigo-700 hover:text-indigo-900">
+            <a
+              href="/register?role=creator"
+              className="text-sm font-bold text-indigo-700 hover:text-indigo-900"
+            >
               Create the first scene
             </a>
           </div>
@@ -145,7 +148,9 @@ function ExplorePage() {
               {filtered.length} {filtered.length === 1 ? "community" : "communities"}
             </p>
             <p className="text-xs text-slate-500">
-              {query ? `Matching “${query}”` : "Browse spaces built around skills, interests and real work."}
+              {query
+                ? `Matching “${query}”`
+                : "Browse spaces built around skills, interests and real work."}
             </p>
           </div>
           <Button
@@ -252,14 +257,25 @@ function ExplorePage() {
             type="filtered"
             icon={<Search className="h-5 w-5" />}
             title={communities.length ? "No scenes match those filters" : "Start the first scene"}
-            description={communities.length ? "Try a different topic or clear your search. New communities will appear here as creators publish them." : "The best communities begin with a person who cares enough to bring people together. Create the first one."}
-            helperText={communities.length ? "Clearing the filters shows every scene again." : "Your community will appear here after you publish it."}
+            description={
+              communities.length
+                ? "Try a different topic or clear your search. New communities will appear here as creators publish them."
+                : "The best communities begin with a person who cares enough to bring people together. Create the first one."
+            }
+            helperText={
+              communities.length
+                ? "Clearing the filters shows every scene again."
+                : "Your community will appear here after you publish it."
+            }
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={clearFilters}>
                   Clear filters
                 </Button>
-                <a href="/register?role=creator" className="inline-flex h-9 items-center rounded-full bg-indigo-700 px-4 text-xs font-bold text-white hover:bg-indigo-800">
+                <a
+                  href="/register?role=creator"
+                  className="inline-flex h-9 items-center rounded-full bg-indigo-700 px-4 text-xs font-bold text-white hover:bg-indigo-800"
+                >
                   Create the first community
                 </a>
               </div>

@@ -149,14 +149,14 @@ function PublicCommunityPage() {
               <p className="mt-2 max-w-3xl text-base leading-7 text-slate-600">
                 {community.tagline}
               </p>
-
             </div>
             <Card className="p-4 lg:-mt-16 lg:relative lg:z-10 lg:shadow-lg">
               <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
                 Join this community
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Meet people with shared interests, follow the learning path and take part as the community grows.
+                Meet people with shared interests, follow the learning path and take part as the
+                community grows.
               </p>
               <Button
                 className="mt-4 w-full"

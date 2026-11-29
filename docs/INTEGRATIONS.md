@@ -102,11 +102,11 @@ The implementation ships a `memory` provider (local preview, reported `disabled`
 deployment) and a `github` provider selected by `FEEDBACK_PROVIDER=github`. GitHub needs two
 server-only variables:
 
-| Name | Kind | Notes |
-|---|---|---|
-| `GITHUB_FEEDBACK_REPO` | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback` |
-| `GITHUB_FEEDBACK_TOKEN` | Secret | Fine-grained token scoped to the feedback repository with Issues read/write |
-| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com` |
+| Name                       | Kind     | Notes                                                                       |
+| -------------------------- | -------- | --------------------------------------------------------------------------- |
+| `GITHUB_FEEDBACK_REPO`     | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback`  |
+| `GITHUB_FEEDBACK_TOKEN`    | Secret   | Fine-grained token scoped to the feedback repository with Issues read/write |
+| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com`                              |
 
 The server reports the feedback channel `ready` only when all required values are present, and
 `misconfigured` (fail-closed) when any is missing; it never silently falls back to the memory

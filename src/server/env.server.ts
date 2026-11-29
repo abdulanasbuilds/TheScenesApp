@@ -4,7 +4,13 @@ import { readRuntimeEnv, type RuntimeEnvSource } from "./runtime-env.server";
 
 export type ConfigurationDiagnostic = Readonly<{
   ok: boolean;
-  dataMode: "fixtures" | "supabase-local" | "supabase-staging" | "supabase-production" | "missing" | "invalid";
+  dataMode:
+    | "fixtures"
+    | "supabase-local"
+    | "supabase-staging"
+    | "supabase-production"
+    | "missing"
+    | "invalid";
   missingVariables: readonly string[];
   message: string;
 }>;

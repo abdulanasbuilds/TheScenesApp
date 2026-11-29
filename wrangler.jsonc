@@ -22,16 +22,16 @@
     "APP_RUNTIME": "production",
     "VITE_DATA_MODE": "supabase-production",
     "RATE_LIMIT_DRIVER": "upstash",
-    "FEEDBACK_PROVIDER": "github"
+    "FEEDBACK_PROVIDER": "github",
   },
   "assets": {
     "binding": "ASSETS",
-    "directory": "./.output/public"
+    "directory": "./.output/public",
   },
   "rules": [
     {
       "type": "ESModule",
-      "globs": ["**/*.mjs", "**/*.js"]
-    }
-  ]
+      "globs": ["**/*.mjs", "**/*.js"],
+    },
+  ],
 }

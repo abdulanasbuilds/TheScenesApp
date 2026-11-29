@@ -7,7 +7,10 @@ export const Route = createFileRoute("/marketplace")({
   head: () => ({
     meta: [
       { title: "Creator marketplace — Coming soon | The Scenes" },
-      { name: "description", content: "A place for creators to share useful resources is coming to The Scenes." },
+      {
+        name: "description",
+        content: "A place for creators to share useful resources is coming to The Scenes.",
+      },
     ],
   }),
   component: MarketplaceComingSoon,
@@ -28,8 +31,8 @@ function MarketplaceComingSoon() {
             Useful resources deserve a good home.
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            The creator marketplace is being prepared. We will open it when listings, secure delivery,
-            checkout, refunds and creator payouts are ready to work together.
+            The creator marketplace is being prepared. We will open it when listings, secure
+            delivery, checkout, refunds and creator payouts are ready to work together.
           </p>
           <a href="/register" className={buttonClass("primary", "lg", "mt-7")}>
             Get started free <ArrowRight className="h-4 w-4" />

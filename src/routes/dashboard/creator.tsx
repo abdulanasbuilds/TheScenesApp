@@ -78,9 +78,13 @@ function CreatorDashboardPage() {
               Your creator home is being prepared.
             </h1>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              We are connecting community and course publishing so your work is saved securely and your published content reaches the people you invite.
+              We are connecting community and course publishing so your work is saved securely and
+              your published content reaches the people you invite.
             </p>
-            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <a
+              href="/dashboard/creator"
+              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
               Back to your creator home
             </a>
           </Card>

@@ -117,7 +117,6 @@ function BecomeATeacherPage() {
               </a>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
-
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" /> You keep ownership of your
                 material
@@ -153,7 +152,8 @@ function BecomeATeacherPage() {
             <div className="border-t border-slate-200 bg-indigo-50 px-5 py-4">
               <p className="flex items-start gap-2 text-xs leading-5 text-indigo-900">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-                Start with what you know. Build one useful learning experience, then grow it with your community.
+                Start with what you know. Build one useful learning experience, then grow it with
+                your community.
               </p>
             </div>
           </Card>
@@ -253,7 +253,8 @@ function BecomeATeacherPage() {
             Your experience is already the curriculum.
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Start with one outcome you can help someone reach. Give your learners a clear path, a place to ask questions and a reason to return.
+            Start with one outcome you can help someone reach. Give your learners a clear path, a
+            place to ask questions and a reason to return.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <a href="/register?role=creator" className={buttonClass("primary", "lg")}>

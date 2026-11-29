@@ -28,6 +28,8 @@ test("the production homepage invites visitors to create the first community and
   await waitForApp(page);
 
   await expect(page.getByRole("link", { name: "Get started free" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create the first community" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Create the first community" }).first(),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Create the first course" })).toBeVisible();
 });

@@ -417,7 +417,8 @@ function HelpPage() {
                   <UserRound className="h-4 w-4 text-indigo-700" /> Account help
                 </h2>
                 <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                  Sign in with your own account details. Use password recovery if you cannot access your account.
+                  Sign in with your own account details. Use password recovery if you cannot access
+                  your account.
                 </p>
                 <a href="/login" className={buttonClass("ghost", "sm", "mt-2 px-0")}>
                   Open sign in <ArrowRight className="h-3.5 w-3.5" />

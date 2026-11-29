@@ -196,7 +196,6 @@ export function PublicFooter() {
               Practical learning, focused communities and creator-led education — built in Africa,
               open to the world.
             </p>
-
           </div>
           {[
             {
@@ -204,7 +203,6 @@ export function PublicFooter() {
               links: [
                 ["Explore communities", "/explore"],
                 ["Browse courses", "/search?type=courses"],
-
               ],
             },
             {
@@ -221,7 +219,6 @@ export function PublicFooter() {
                 ["About", "/about"],
                 ["Help centre", "/help"],
                 ["Send feedback", "/help#feedback"],
-
               ],
             },
           ].map((column) => (

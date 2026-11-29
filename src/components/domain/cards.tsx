@@ -40,7 +40,6 @@ import { MediaCover } from "@/components/domain/media-upload";
 import { useApp, useToast } from "@/store/app-store";
 import { cn, formatCompact, formatDate, formatTime, relativeTime } from "@/lib/utils";
 
-
 export function CommunityCard({
   community,
   compact = false,
@@ -101,7 +100,6 @@ export function CommunityCard({
               </span>
             </div>
           ) : null}
-
         </div>
       </a>
       <div className="border-t border-slate-100 px-4 py-3">
@@ -181,7 +179,6 @@ export function CommunityRow({ community }: { community: Community }) {
           {creator?.name ?? `@${community.creatorHandle}`}
         </span>
       </div>
-
     </a>
   );
 }
@@ -329,7 +326,6 @@ export function ProductCard({ product }: { product: Product }) {
             <Avatar name={creator?.name ?? "Creator"} size={24} />
             <span className="text-xs font-medium text-slate-600">{creator?.name}</span>
           </div>
-
         </div>
       </a>
     </Card>

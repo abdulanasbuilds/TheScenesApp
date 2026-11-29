@@ -85,7 +85,8 @@ function Home() {
               What you know can take someone further.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-indigo-100 sm:text-xl sm:leading-8">
-              Create a home for what you know. Bring people together around a skill, share lessons that move them forward, and keep the conversation going.
+              Create a home for what you know. Bring people together around a skill, share lessons
+              that move them forward, and keep the conversation going.
             </p>
             <form action="/search" method="get" className="mt-8 max-w-xl" role="search">
               <label htmlFor="hero-search" className="sr-only">
@@ -111,7 +112,10 @@ function Home() {
               <a href="/register" className={buttonClass("clay", "lg")}>
                 Get started free <ArrowRight className="h-4 w-4" />
               </a>
-              <a href="/explore" className="inline-flex h-11 items-center rounded-full border border-white/30 px-5 text-sm font-semibold text-white hover:bg-white/10">
+              <a
+                href="/explore"
+                className="inline-flex h-11 items-center rounded-full border border-white/30 px-5 text-sm font-semibold text-white hover:bg-white/10"
+              >
                 Explore communities
               </a>
             </div>
@@ -168,14 +172,20 @@ function Home() {
                     <span className="text-right font-semibold tabular-nums text-slate-700">
                       {formatCompact(community.members)}
                     </span>
-
                   </a>
                 ))
               ) : (
                 <div className="px-4 py-6 text-xs leading-5 text-slate-600">
-                  <p className="font-semibold text-slate-900">A new space starts with one person.</p>
-                  <p className="mt-1">Be the first to bring your people together around something worth learning.</p>
-                  <a href="/register?role=creator" className="mt-3 inline-flex items-center gap-1 font-bold text-indigo-700">
+                  <p className="font-semibold text-slate-900">
+                    A new space starts with one person.
+                  </p>
+                  <p className="mt-1">
+                    Be the first to bring your people together around something worth learning.
+                  </p>
+                  <a
+                    href="/register?role=creator"
+                    className="mt-3 inline-flex items-center gap-1 font-bold text-indigo-700"
+                  >
                     Create the first community <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                 </div>
@@ -186,7 +196,10 @@ function Home() {
               <p className="mt-1 text-xs leading-5 text-indigo-100">
                 Start with a community. Add your first course when you are ready.
               </p>
-              <a href="/register?role=creator" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-white underline decoration-white/50 underline-offset-4">
+              <a
+                href="/register?role=creator"
+                className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-white underline decoration-white/50 underline-offset-4"
+              >
                 Build your first scene <ArrowRight className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -261,7 +274,8 @@ function Home() {
             />
           </div>
           <p className="mt-5 text-xs leading-5 text-slate-500">
-            Illustrative screens use fictional example content. Your own space starts empty and fills only when you publish.
+            Illustrative screens use fictional example content. Your own space starts empty and
+            fills only when you publish.
           </p>
         </div>
       </section>
@@ -391,7 +405,8 @@ function Home() {
                 Turn what you know into a place people return to.
               </h2>
               <p className="mt-4 max-w-xl text-base leading-7 text-slate-300">
-                Bring your audience together, organise what you teach and give every learner a clear next step — all in one welcoming space.
+                Bring your audience together, organise what you teach and give every learner a clear
+                next step — all in one welcoming space.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="/register?role=creator" className={buttonClass("clay", "lg")}>

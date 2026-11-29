@@ -79,9 +79,13 @@ function ReferralsPage() {
               Referral tools are coming soon.
             </h1>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Referral links, attribution and rewards will open only when eligibility, abuse controls and the entitlement ledger are connected.
+              Referral links, attribution and rewards will open only when eligibility, abuse
+              controls and the entitlement ledger are connected.
             </p>
-            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <a
+              href="/dashboard/creator"
+              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
               Back to your creator home
             </a>
           </Card>

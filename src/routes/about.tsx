@@ -355,7 +355,8 @@ function AboutPage() {
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
               <p className="font-bold">Coming soon</p>
               <p className="mt-1">
-                Native video and file hosting, payments, payouts, marketplace sales, AI assistance, messaging and advanced analytics.
+                Native video and file hosting, payments, payouts, marketplace sales, AI assistance,
+                messaging and advanced analytics.
               </p>
             </div>
           </Card>
