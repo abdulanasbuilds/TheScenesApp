@@ -151,7 +151,7 @@ function PublicCommunityPage() {
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
                 {connected ? (
-                  <span>Connected pre-production catalogue</span>
+                  
                 ) : (
                   <>
                     <span className="inline-flex items-center gap-1.5">
