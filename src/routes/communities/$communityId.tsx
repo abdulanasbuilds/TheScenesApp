@@ -149,22 +149,7 @@ function PublicCommunityPage() {
               <p className="mt-2 max-w-3xl text-base leading-7 text-slate-600">
                 {community.tagline}
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
-                {connected ? (
-                  
-                ) : (
-                  <>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-4 w-4" /> {formatCompact(community.members)} members
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> {community.rating}{" "}
-                      · {community.reviews} reviews
-                    </span>
-                    <span>{community.postsPerWeek} posts this week</span>
-                  </>
-                )}
-              </div>
+
             </div>
             <Card className="p-4 lg:-mt-16 lg:relative lg:z-10 lg:shadow-lg">
               <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
