@@ -38,6 +38,9 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+      - name: Apply ESLint formatting fixes
+        run: bun run lint --fix
+
       - name: Format changed source and documentation
         shell: bash
         run: |
