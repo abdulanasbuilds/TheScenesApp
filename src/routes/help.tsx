@@ -114,6 +114,24 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
 
 const statusRows = [
   {
+    service: "Community posts and comments",
+    status: "Coming soon",
+    tone: "slate" as const,
+    detail: "Member conversations, replies, reactions and reporting.",
+  },
+  {
+    service: "Events and community calendars",
+    status: "Coming soon",
+    tone: "slate" as const,
+    detail: "Event scheduling, RSVPs, reminders and attendance.",
+  },
+  {
+    service: "Member directories and leaderboards",
+    status: "Coming soon",
+    tone: "slate" as const,
+    detail: "Member discovery, public profiles and participation rankings.",
+  },
+  {
     service: "Native video and live rooms",
     status: "Coming soon",
     tone: "slate" as const,
