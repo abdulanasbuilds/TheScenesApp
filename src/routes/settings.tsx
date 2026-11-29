@@ -196,8 +196,8 @@ function SettingsPage() {
                 <Badge tone={dataMode === "fixtures" ? "amber" : "green"}>
                   {dataMode === "fixtures"
                     ? "Preview build"
-                    : dataMode === "supabase-staging"
-                      ? "Pre-production connected"
+                    : (dataMode === "supabase-staging" || dataMode === "supabase-production")
+                      ? (dataMode === "supabase-production" ? "Production connected" : "Pre-production connected")
                       : "Connected local proof"}
                 </Badge>
               </div>
@@ -205,8 +205,7 @@ function SettingsPage() {
                 Settings
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Your profile, security preferences and notification choices. Nothing here writes to
-                a production account.
+                Your profile, security preferences and notification choices.
               </p>
             </div>
           </div>
@@ -476,7 +475,7 @@ function SettingsPage() {
                         {dataMode === "fixtures"
                           ? "Demo session · saved for this preview"
                           : dataMode === "supabase-staging"
-                            ? "Verified pre-production session"
+                            ? (dataMode === "supabase-production" ? "Verified account session" : "Verified pre-production session")
                             : "Verified isolated local session"}
                       </p>
                     </div>
