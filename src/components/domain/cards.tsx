@@ -154,7 +154,6 @@ export function CommunityCard({
 
 export function CommunityRow({ community }: { community: Community }) {
   const creator = getCreator(community.creatorHandle);
-  const { dataMode } = useApp();
   return (
     <a
       href={`/communities/${community.slug}`}
