@@ -273,7 +273,7 @@ describe("parseAppEnv / supabase-production mode", () => {
       errorCode(() =>
         parseAppEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: "service_role_secret" }),
       ),
-    ).toBe("SUPABASE_KEY_INVALID");
+    ).toBe("SECRET_VITE_VALUE");
   });
 });
 
