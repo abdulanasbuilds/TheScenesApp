@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - mvp/real-product-onboarding-and-publishing
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
 
 permissions:
   contents: write
@@ -14,13 +21,13 @@ concurrency:
 
 jobs:
   format:
-    if: "!contains(github.event.head_commit.message, '[format-mvp]')"
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout branch
+      - name: Checkout MVP branch
         uses: actions/checkout@v4
         with:
-          ref: mvp/real-product-onboarding-and-publishing
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 0
 
       - name: Set up Bun
@@ -46,6 +53,8 @@ jobs:
 
       - name: Commit formatter output
         shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           set -euo pipefail
           if git diff --quiet; then
@@ -56,4 +65,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "[format-mvp] Apply repository Prettier formatting"
-          git push origin HEAD:mvp/real-product-onboarding-and-publishing
+          git push origin "HEAD:${TARGET_BRANCH}"
