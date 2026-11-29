@@ -10,7 +10,6 @@ import { useApp } from "@/store/app-store";
 type ExploreSearch = {
   q: string;
   category: string;
-  price: string;
   sort: string;
 };
 
@@ -18,7 +17,6 @@ export const Route = createFileRoute("/explore")({
   validateSearch: (search: Record<string, unknown>): ExploreSearch => ({
     q: typeof search.q === "string" ? search.q : "",
     category: typeof search.category === "string" ? search.category : "all",
-    price: typeof search.price === "string" ? search.price : "all",
     sort: typeof search.sort === "string" ? search.sort : "featured",
   }),
   head: () => ({
@@ -38,7 +36,6 @@ function ExplorePage() {
   const search = Route.useSearch();
   const [query, setQuery] = useState(search.q);
   const [category, setCategory] = useState(search.category);
-  const [price, setPrice] = useState(search.price);
   const [sort, setSort] = useState(search.sort);
   const [view, setView] = useState<"grid" | "rows">("grid");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -53,11 +50,7 @@ function ExplorePage() {
           .toLowerCase()
           .includes(normalized);
       const matchesCategory = category === "all" || community.categorySlug === category;
-      const matchesPrice =
-        price === "all" ||
-        (price === "free" && community.pricing.type === "free") ||
-        (price === "paid" && community.pricing.type !== "free");
-      return matchesQuery && matchesCategory && matchesPrice;
+      return matchesQuery && matchesCategory;
     });
 
     return [...result].sort((a, b) => {
@@ -66,15 +59,14 @@ function ExplorePage() {
       if (sort === "newest") return new Date(b.founded).getTime() - new Date(a.founded).getTime();
       return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.members - a.members;
     });
-  }, [communities, query, category, price, sort]);
+  }, [communities, query, category, sort]);
 
   const clearFilters = () => {
     setQuery("");
     setCategory("all");
-    setPrice("all");
     setSort("featured");
   };
-  const activeFilterCount = Number(category !== "all") + Number(price !== "all");
+  const activeFilterCount = Number(category !== "all");
 
   return (
     <PublicShell active="/explore">
@@ -92,11 +84,9 @@ function ExplorePage() {
                 Search focused communities by craft, outcome or the kind of work happening inside.
               </p>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              {dataMode === "fixtures"
-                ? "Sample catalogue for this preview"
-                : "Connected pre-production catalogue"}
-            </span>
+            <a href="/register?role=creator" className="text-sm font-bold text-indigo-700 hover:text-indigo-900">
+              Create the first scene
+            </a>
           </div>
           <div className="mt-7 flex max-w-3xl items-center gap-2 rounded-xl border border-slate-300 bg-white p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/15">
             <Search className="ml-2 h-5 w-5 shrink-0 text-slate-400" />
@@ -155,7 +145,7 @@ function ExplorePage() {
               {filtered.length} {filtered.length === 1 ? "community" : "communities"}
             </p>
             <p className="text-xs text-slate-500">
-              {query ? `Matching “${query}”` : "Every community is free during early access"}
+              {query ? `Matching “${query}”` : "Browse spaces built around skills, interests and real work."}
             </p>
           </div>
           <Button
@@ -213,21 +203,7 @@ function ExplorePage() {
         </div>
 
         {filtersOpen ? (
-          <Card className="mt-3 grid gap-4 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <div>
-              <label htmlFor="price-filter" className="text-xs font-bold text-slate-700">
-                Access
-              </label>
-              <Select
-                id="price-filter"
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-                className="mt-1.5"
-              >
-                <option value="all">All access</option>
-                <option value="free">Free only</option>
-              </Select>
-            </div>
+          <Card className="mt-3 grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
               <label htmlFor="category-filter" className="text-xs font-bold text-slate-700">
                 Category
@@ -279,12 +255,17 @@ function ExplorePage() {
             type="filtered"
             icon={<Search className="h-5 w-5" />}
             title="No scenes match those filters"
-            description="Try a broader phrase, change the category or clear the price filter. Nothing has been hidden behind a loading state."
+            description="Try a different topic or clear your search. New communities will appear here as creators publish them."
             helperText="Clearing the filters shows every scene again."
             action={
-              <Button variant="secondary" onClick={clearFilters}>
-                Clear filters
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="secondary" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+                <a href="/register?role=creator" className="inline-flex h-9 items-center rounded-full bg-indigo-700 px-4 text-xs font-bold text-white hover:bg-indigo-800">
+                  Create the first community
+                </a>
+              </div>
             }
           />
         )}
