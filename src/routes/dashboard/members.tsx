@@ -36,7 +36,7 @@ import {
 import { members } from "@/data/seed";
 import type { Member } from "@/data/types";
 import { formatCompact, formatDate } from "@/lib/utils";
-import { useToast } from "@/store/app-store";
+import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/members")({
   head: () => ({ meta: [{ title: "Members — The Scenes creator workspace" }] }),
@@ -51,6 +51,33 @@ const roleTone = {
 } as const;
 
 function MemberManagementPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode === "supabase-production") {
+    return (
+      <CreatorShell active="members">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
+            <Badge tone="slate">Coming soon</Badge>
+            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
+              Member management is coming soon.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Invitations, membership roles and access controls will open when they are connected to verified accounts and protected by workspace permissions.
+            </p>
+            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Back to your creator home
+            </a>
+          </Card>
+        </div>
+      </CreatorShell>
+    );
+  }
+
+  return <MemberManagementLocalPage />;
+}
+
+function MemberManagementLocalPage() {
   const { toast } = useToast();
   const [directory, setDirectory] = useState<Member[]>(() => members);
   const [query, setQuery] = useState("");
