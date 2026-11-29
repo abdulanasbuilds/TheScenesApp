@@ -32,7 +32,7 @@ import {
 } from "@/components/ui";
 import type { Course, Lesson } from "@/data/types";
 import { createLocalId, formatCompact } from "@/lib/utils";
-import { useToast } from "@/store/app-store";
+import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/courses")({
   head: () => ({ meta: [{ title: "Courses — The Scenes creator workspace" }] }),
@@ -46,6 +46,36 @@ export const Route = createFileRoute("/dashboard/courses")({
 const workspaceCourses = (): Course[] => [];
 
 function CourseManagementPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode === "supabase-production") {
+    return (
+      <CreatorShell active="courses">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
+            <Badge tone="slate">Coming soon</Badge>
+            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
+              Course publishing is being prepared.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Course drafts, lessons and learning resources will be saved to your account when secure creator publishing is connected. Nothing you enter is saved yet.
+            </p>
+            <p className="mt-3 text-xs leading-5 text-slate-500">
+              We will make this available only when changes are securely saved and visible to the right people.
+            </p>
+            <a href="/dashboard/creator" className={buttonClass("secondary", "md", "mt-6")}>
+              Back to your creator home
+            </a>
+          </Card>
+        </div>
+      </CreatorShell>
+    );
+  }
+
+  return <CourseManagementLocalEditor />;
+}
+
+function CourseManagementLocalEditor() {
   const { toast } = useToast();
   const [courseList, setCourseList] = useState<Course[]>(workspaceCourses);
   const [query, setQuery] = useState("");
