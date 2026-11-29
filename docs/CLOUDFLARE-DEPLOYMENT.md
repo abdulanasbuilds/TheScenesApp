@@ -1,11 +1,15 @@
 # Cloudflare deployment and runtime configuration
 
-**Status:** a **fixtures-mode preview** is deployed and public at
-`https://thescenesapp.abdulanas.workers.dev/` (Cloudflare Worker `thescenesapp`, account
-`e42e083bcff4407bb54742be6c390108`). It carries no connected backend: `VITE_DATA_MODE=fixtures`.
-Connected/staging deployment remains a separately approved operation and has not been performed. This
-document describes how the built application is configured on Cloudflare.
+**Status:** the currently deployed Worker remains the older fixtures-mode preview until a reviewed
+production release is merged and deployed. The production configuration on branch
+`mvp/real-product-onboarding-and-publishing` sets `APP_RUNTIME=production` and
+`VITE_DATA_MODE=supabase-production`. That branch has not been merged or deployed. With the production
+Supabase URL/key absent, the app intentionally displays a customer-facing preparation page and does
+not create fixture accounts. No production database or credentials have been created by this change.
 
+The existing Supabase project `okdzuqgzgnmmbtjxdaci` remains PRE-PRODUCTION and must never be used for
+production customer data. Create a separate, business-controlled Supabase production project with
+fresh credentials before the release is enabled.
 Related: `docs/INTEGRATIONS.md`, `docs/PHASE-4-PLAN.md`, ADR-045.
 
 ## How this repository deploys (GitHub-connected Workers Builds)
@@ -57,16 +61,19 @@ Supabase SSR client and the runtime environment reader rely on the Node compatib
 Set these under **Workers → (worker) → Settings → Variables and Secrets**. Use *Secret* for every value
 that must not be readable in the dashboard log, and *Variable* for non-secret modes/names.
 
-### Required for a connected deployment
+### Required for the production Worker
 
-| Name | Kind | Example / rule |
+| Name | Kind | Required value |
 |---|---|---|
-| `VITE_DATA_MODE` | Variable | `supabase-staging` (or `fixtures` for a public preview with no backend) |
-| `VITE_SUPABASE_URL` | Variable | `https://okdzuqgzgnmmbtjxdaci.supabase.co` (must match `https://<20-char>.supabase.co`) |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | `sb_publishable_...` (publishable key only; never a secret/service key) |
+| `APP_RUNTIME` | Variable | `production` |
+| `VITE_DATA_MODE` | Variable | `supabase-production` |
+| `VITE_SUPABASE_URL` | Variable | HTTPS URL of the NEW production Supabase project; never the pre-production project |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | Publishable key for that same production project only |
+| `APP_ORIGIN` | Variable | Exact canonical HTTPS origin for The Scenes, with no path or wildcard |
 
-`VITE_` values are the only configuration the browser may see. The publishable key is designed to be
-public; Row Level Security is what protects data.
+Production runtime rejects fixture and staging modes. It will not silently fall back to browser-local accounts or seeded content. Until a valid production URL and publishable key are configured, visitors see the friendly preparation page.
+
+`VITE_` values are visible to the browser. The publishable key is designed to be public; database grants and RLS protect the data. NEVER place a secret/service-role key behind a `VITE_` name.
 
 ### Rate limiting (P4-S2) — required before public launch
 
