@@ -297,7 +297,8 @@ function PublicCommunityPage() {
                       Community events are coming soon.
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                      Event scheduling, RSVPs and reminders will appear here when they are connected to your community.
+                      Event scheduling, RSVPs and reminders will appear here when they are connected
+                      to your community.
                     </p>
                   </Card>
                 ) : (
@@ -317,7 +318,8 @@ function PublicCommunityPage() {
                         The member directory is coming soon.
                       </h2>
                       <p className="mt-2 text-sm leading-6 text-slate-600">
-                        Member discovery and profile visibility will open when privacy and membership controls are ready.
+                        Member discovery and profile visibility will open when privacy and
+                        membership controls are ready.
                       </p>
                     </>
                   ) : (
@@ -335,7 +337,9 @@ function PublicCommunityPage() {
                             className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pr-3 pl-1.5"
                           >
                             <Avatar name={member.name} size={28} online={member.online} />
-                            <span className="text-xs font-semibold text-slate-700">{member.name}</span>
+                            <span className="text-xs font-semibold text-slate-700">
+                              {member.name}
+                            </span>
                           </div>
                         ))}
                       </div>
