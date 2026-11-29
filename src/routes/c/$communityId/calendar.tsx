@@ -1,4 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { getSetupStatus } from "@/features/shared/setup.functions";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from "lucide-react";
 import { EventCard } from "@/components/domain/cards";
@@ -8,7 +9,13 @@ import { events, getCommunity } from "@/data/seed";
 import { cn, formatDate, formatTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/c/$communityId/calendar")({
-  loader: ({ params }) => {
+  beforeLoad: async () => {
+    const configuration = await getSetupStatus({ data: undefined });
+    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
+      throw redirect({ href: "/help#status" });
+    }
+  },
+    loader: ({ params }) => {
     const community = getCommunity(params.communityId);
     if (!community) throw notFound();
     return { community };
