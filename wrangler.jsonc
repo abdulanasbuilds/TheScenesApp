@@ -19,9 +19,10 @@
   // same environment the dashboard shows; Cloudflare warns if dashboard variables and the
   // committed config drift apart. Secrets must never be added here.
   "vars": {
-    "VITE_DATA_MODE": "fixtures",
-    "RATE_LIMIT_DRIVER": "memory",
-    "FEEDBACK_PROVIDER": "memory"
+    "APP_RUNTIME": "production",
+    "VITE_DATA_MODE": "supabase-production",
+    "RATE_LIMIT_DRIVER": "upstash",
+    "FEEDBACK_PROVIDER": "github"
   },
   "assets": {
     "binding": "ASSETS",
