@@ -248,6 +248,31 @@ describe("parseAppEnv / supabase-local mode", () => {
   });
 });
 
+describe("parseAppEnv / supabase-production mode", () => {
+  const valid = {
+    VITE_DATA_MODE: "supabase-production",
+    VITE_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    VITE_SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
+  };
+
+  test("accepts a dedicated HTTPS production Supabase project", () => {
+    expect(parseAppEnv(valid)).toEqual({
+      dataMode: "supabase-production",
+      supabaseUrl: valid.VITE_SUPABASE_URL,
+      supabasePublishableKey: PUBLISHABLE_KEY,
+    });
+  });
+
+  test("applies the same strict hosted URL and publishable-key rules", () => {
+    expect(
+      errorCode(() => parseAppEnv({ ...valid, VITE_SUPABASE_URL: "http://abcdefghijklmnopqrst.supabase.co" })),
+    ).toBe("SUPABASE_URL_INVALID");
+    expect(
+      errorCode(() => parseAppEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: "service_role_secret" })),
+    ).toBe("SUPABASE_KEY_INVALID");
+  });
+});
+
 describe("parseAppEnv / supabase-staging mode", () => {
   const valid = {
     VITE_DATA_MODE: "supabase-staging",
