@@ -63,7 +63,7 @@ function CourseManagementPage() {
             <p className="mt-3 text-xs leading-5 text-slate-500">
               We will make this available only when changes are securely saved and visible to the right people.
             </p>
-            <a href="/dashboard/creator" className={buttonClass("secondary", "md", "mt-6")}>
+            <a href="/dashboard/creator" className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
               Back to your creator home
             </a>
           </Card>
