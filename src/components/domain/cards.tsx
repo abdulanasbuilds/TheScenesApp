@@ -39,7 +39,7 @@ import {
 import { MediaCover } from "@/components/domain/media-upload";
 import { useApp, useToast } from "@/store/app-store";
 import { cn, formatCompact, formatDate, formatTime, relativeTime } from "@/lib/utils";
-import { productAccessLabel } from "@/lib/early-access";
+
 
 export function CommunityCard({
   community,
@@ -329,9 +329,7 @@ export function ProductCard({ product }: { product: Product }) {
             <Avatar name={creator?.name ?? "Creator"} size={24} />
             <span className="text-xs font-medium text-slate-600">{creator?.name}</span>
           </div>
-          <span className="font-display text-lg font-extrabold text-slate-900">
-            {productAccessLabel(product.price)}
-          </span>
+
         </div>
       </a>
     </Card>
