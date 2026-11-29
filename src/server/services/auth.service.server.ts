@@ -30,7 +30,7 @@ export async function signUp(input: SignUpInput) {
     password: input.password,
     options: {
       data: { handle: input.handle, display_name: input.displayName },
-      ...(env.dataMode === "supabase-staging"
+      ...((env.dataMode === "supabase-staging" || env.dataMode === "supabase-production")
         ? { emailRedirectTo: buildEmailConfirmationRedirect(getRequestUrl(), runtime.APP_ORIGIN) }
         : {}),
     },
