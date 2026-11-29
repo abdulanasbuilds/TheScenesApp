@@ -38,7 +38,7 @@ export const Route = createFileRoute("/c/$communityId/members/$memberId")({
       throw redirect({ href: "/help#status" });
     }
   },
-    loader: ({ params }) => {
+  loader: ({ params }) => {
     const community = getCommunity(params.communityId);
     const member = getMember(params.memberId);
     const creator = creators.find((item) => item.id === params.memberId);

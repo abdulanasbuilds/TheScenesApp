@@ -34,7 +34,7 @@ export const Route = createFileRoute("/c/$communityId/events/$eventId")({
       throw redirect({ href: "/help#status" });
     }
   },
-    loader: ({ params }) => {
+  loader: ({ params }) => {
     const community = getCommunity(params.communityId);
     const event = getEvent(params.eventId);
     if (!community || !event || event.communitySlug !== community.slug) throw notFound();

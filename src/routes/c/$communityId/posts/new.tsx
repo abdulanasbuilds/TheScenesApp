@@ -17,7 +17,7 @@ export const Route = createFileRoute("/c/$communityId/posts/new")({
       throw redirect({ href: "/help#status" });
     }
   },
-    validateSearch: (search: Record<string, unknown>): PostEditorSearch => ({
+  validateSearch: (search: Record<string, unknown>): PostEditorSearch => ({
     edit: typeof search.edit === "string" ? search.edit : undefined,
   }),
   loader: ({ params }) => {

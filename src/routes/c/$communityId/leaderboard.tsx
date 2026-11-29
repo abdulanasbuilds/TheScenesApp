@@ -14,7 +14,7 @@ export const Route = createFileRoute("/c/$communityId/leaderboard")({
       throw redirect({ href: "/help#status" });
     }
   },
-    loader: ({ params }) => {
+  loader: ({ params }) => {
     const community = getCommunity(params.communityId);
     if (!community) throw notFound();
     return { community };
