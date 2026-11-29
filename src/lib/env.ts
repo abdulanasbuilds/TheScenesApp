@@ -5,18 +5,24 @@
  * tests it in isolation; the request-lazy server wiring is added in Wave 2.
  *
  * Rules (from the revision-3 spec, section 10):
- * - `VITE_DATA_MODE` is exactly `fixtures`, `supabase-local` or `supabase-staging`.
+ * - `VITE_DATA_MODE` is exactly `fixtures`, `supabase-local`, `supabase-staging` or
+ *   `supabase-production`.
  * - In `fixtures` mode the Supabase URL/key are optional and unparsed, but
  *   secret-looking `VITE_` names or values still fail.
  * - In `supabase-local` mode the URL must be loopback HTTP on the approved API
  *   port with no userinfo, query, fragment, or extra path, and the key must be
  *   a bounded `sb_publishable_...` value.
- * - In `supabase-staging` mode the URL must be an HTTPS Supabase project root
+ * - Hosted staging and production modes require an HTTPS Supabase project root
  *   and the same modern publishable-key-only rule applies.
  * - Errors never echo the rejected value.
  */
 
-export const DATA_MODES = ["fixtures", "supabase-local", "supabase-staging"] as const;
+export const DATA_MODES = [
+  "fixtures",
+  "supabase-local",
+  "supabase-staging",
+  "supabase-production",
+] as const;
 
 export type DataMode = (typeof DATA_MODES)[number];
 
@@ -33,13 +39,13 @@ export type SupabaseLocalEnv = Readonly<{
   supabasePublishableKey: string;
 }>;
 
-export type SupabaseStagingEnv = Readonly<{
-  dataMode: "supabase-staging";
+export type SupabaseHostedEnv = Readonly<{
+  dataMode: "supabase-staging" | "supabase-production";
   supabaseUrl: string;
   supabasePublishableKey: string;
 }>;
 
-export type AppEnv = FixtureEnv | SupabaseLocalEnv | SupabaseStagingEnv;
+export type AppEnv = FixtureEnv | SupabaseLocalEnv | SupabaseHostedEnv;
 
 export type EnvErrorCode =
   | "MODE_MISSING"
@@ -210,7 +216,12 @@ export function parseAppEnv(raw: Readonly<Record<string, string | undefined>>): 
     );
   }
 
-  if (mode !== "fixtures" && mode !== "supabase-local" && mode !== "supabase-staging") {
+  if (
+    mode !== "fixtures" &&
+    mode !== "supabase-local" &&
+    mode !== "supabase-staging" &&
+    mode !== "supabase-production"
+  ) {
     throw new EnvValidationError(
       "MODE_UNKNOWN",
       "VITE_DATA_MODE must be exactly fixtures, supabase-local or supabase-staging.",
