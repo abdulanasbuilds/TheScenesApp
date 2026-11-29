@@ -12,7 +12,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  TriangleAlert,
   UserRound,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
@@ -26,7 +25,7 @@ export const Route = createFileRoute("/help")({
       {
         name: "description",
         content:
-          "Answers about accounts, communities, courses, creator tools and what is connected in the current preview.",
+          "Helpful answers for learners, creators and people building their first community.",
       },
     ],
   }),
@@ -47,150 +46,108 @@ type FaqCategory = (typeof faqCategories)[number];
 const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; answer: string }[] = [
   {
     category: "Getting started",
-    question: "Do I need an account to explore The Scenes?",
+    question: "Can I explore before creating an account?",
     answer:
-      "No. The landing page, discovery, public community pages, creator profiles, marketplace and free early-access details are all browsable without signing in. Member actions such as joining, posting, saving or confirming an event use a local demo session.",
+      "Yes. You can browse public communities and published courses without signing in. Create an account when you are ready to join a community or keep track of your learning.",
   },
   {
     category: "Getting started",
-    question: "How does sign-in work in this preview?",
+    question: "How do I create an account?",
     answer:
-      "Sign-in runs in preview mode. Any valid-looking email and password opens a local preview session under the email you type. No real account is created and no verification email is sent yet.",
-  },
-  {
-    category: "Getting started",
-    question: "Why do some changes disappear after a reload?",
-    answer:
-      "Most state lives in browser memory for the current session: joins, likes, comments, progress, RSVPs, saved items and creator-workspace edits. Post drafts use session storage and can survive a reload in the same tab. Nothing is synced to a backend.",
+      "Use your own email address and choose a password. When email confirmation is enabled, follow the confirmation link before signing in. Never share your password or confirmation link with anyone.",
   },
   {
     category: "Communities & posts",
-    question: "Can I join a community?",
+    question: "What happens when I join a community?",
     answer:
-      "Yes. Joining and leaving update the member state and unlock the community feed. Membership is free during early access; permanent membership records arrive with the account system.",
+      "Your membership is attached to your account. You can return to the community and its published learning content while your membership is active.",
   },
   {
     category: "Communities & posts",
-    question: "What happens when I publish a post?",
+    question: "Can I publish posts and comments?",
     answer:
-      "The post is added to local state and appears in the community feed for this session. It is not moderated, indexed, emailed or stored on a server. Comments and likes behave the same way.",
-  },
-  {
-    category: "Communities & posts",
-    question: "Are the community members real?",
-    answer:
-      "No. The directory, posts, points, badges and presence indicators are deterministic sample data used to test the interface. Do not treat profiles or activity as real people or real endorsements.",
+      "Community conversations will open after the reporting, moderation and member-safety controls are ready. We will not accept public posts before those safeguards are in place.",
   },
   {
     category: "Courses & learning",
-    question: "How is course progress calculated?",
+    question: "Is my course progress saved?",
     answer:
-      "Each course is made of modules and lessons. Completing a lesson adds it to local state, and progress is the share of lessons completed. The next incomplete lesson becomes the continue target. Reloading the page resets progress to the starting point.",
+      "When you are signed in, enrolments and lesson completions are saved against your account. Your learning page uses that progress to help you continue where you stopped.",
   },
   {
     category: "Courses & learning",
-    question: "Are the courses real curriculum?",
+    question: "Who creates the courses?",
     answer:
-      "The lessons are realistic sample content written for the preview. They demonstrate structure, sequencing, lesson types and resources. They are not a substitute for a production course, and no certificate is issued.",
-  },
-  {
-    category: "Courses & learning",
-    question: "What is the leaderboard based on?",
-    answer:
-      "The leaderboard uses sample points and levels. Ranking policy, privacy controls and anti-gaming rules are still being decided, so the community setting that would enable a public leaderboard is off by default.",
+      "Courses are intended to be created by the people and teams who teach inside The Scenes. Each published course should make its learning outcomes, lessons and resources clear before a learner enrols.",
   },
   {
     category: "Creators & commerce",
-    question: "How do I become a teacher or creator?",
+    question: "How do I start as a creator?",
     answer:
-      "The creator workspace is open from the member header. Creator applications, identity verification, revenue share and payouts are coming soon.",
+      "Choose the creator path when you create your account. The first creator tools are focused on setting up a community and building a useful course. More advanced tools will be introduced as they are ready.",
   },
   {
     category: "Creators & commerce",
-    question: "Can I buy a resource in the marketplace?",
+    question: "Can learners pay for courses today?",
     answer:
-      "You can add a resource to your library for free during early access. It records a library state and nothing else: no card is collected, no money moves and no receipt is emailed.",
+      "Checkout, subscriptions, marketplace sales and creator payouts are not available yet. We will only enable them after payment confirmation, refunds, disputes, verification and payout handling have been tested.",
   },
   {
     category: "Creators & commerce",
-    question: "Are there prices or plans I need to choose?",
+    question: "Can I host live video or upload large files?",
     answer:
-      "No. The Scenes is currently free to join, learn, and teach. There are no plans to compare, no platform fees during launch and no checkout anywhere in the product. Early access members get the full experience while we build the paid layer separately.",
+      "Native video hosting, live rooms and platform-managed file storage are coming soon. The first learning release is designed around lesson content and secure external resources.",
   },
   {
     category: "Account & privacy",
-    question: "Who can see my profile?",
+    question: "How do I reset my password?",
     answer:
-      "The settings screen exposes the intended privacy controls, but they are local preferences only. There is no server-side authorization, database policy or real audience yet, so do not enter sensitive personal information.",
+      "Use the Forgot password link on the sign-in page and follow the recovery email. The recovery link is single-use; never forward it or share it with support.",
   },
   {
     category: "Account & privacy",
-    question: "Is my data stored anywhere?",
+    question: "How do I get help?",
     answer:
-      "This preview does not send account data to a backend. Form values and local state stay in the browser tab. A production build will need a documented data model, retention policy and access controls before real personal data is collected.",
+      "Use the feedback form below to report a problem or suggest an improvement. Do not include passwords, recovery links, payment details or private personal information.",
   },
 ];
 
 const statusRows = [
   {
-    service: "Public pages and discovery",
-    status: "Live",
-    tone: "green" as const,
-    detail: "Sample catalogue with search, filters and sorting.",
-  },
-  {
-    service: "Member feed, posts and comments",
-    status: "Preview",
-    tone: "amber" as const,
-    detail: "Changes are saved for this preview session.",
-  },
-  {
-    service: "Course progress and RSVPs",
-    status: "Preview",
-    tone: "amber" as const,
-    detail: "Progress is saved for this preview only.",
-  },
-  {
-    service: "Creator workspace",
-    status: "Preview",
-    tone: "amber" as const,
-    detail: "Settings, curriculum and event edits are saved for this preview.",
-  },
-  {
-    service: "Accounts and sign-in",
-    status: "Preview",
-    tone: "amber" as const,
-    detail: "Demo session only. No credential is stored.",
-  },
-  {
-    service: "Marketplace resources",
-    status: "Free",
-    tone: "green" as const,
-    detail: "Free for early access. No checkout and no payment.",
-  },
-  {
-    service: "Payments, payouts and refunds",
+    service: "Native video and live rooms",
     status: "Coming soon",
     tone: "slate" as const,
-    detail: "Will connect to a payment provider, KYC and settlement rules.",
+    detail: "Live sessions, recordings and hosted video.",
   },
   {
-    service: "Email and browser push",
+    service: "Platform file storage",
     status: "Coming soon",
     tone: "slate" as const,
-    detail: "Transactional email and push permission arrive after launch.",
+    detail: "Secure uploads, private downloads and resource delivery.",
   },
   {
-    service: "File storage and downloads",
+    service: "Marketplace and checkout",
     status: "Coming soon",
     tone: "slate" as const,
-    detail: "Uploads, private files and delivery links are being built.",
+    detail: "Creator listings, secure purchases and customer receipts.",
   },
   {
-    service: "Video hosting and live rooms",
+    service: "Creator payouts",
     status: "Coming soon",
     tone: "slate" as const,
-    detail: "Native video and live sessions are being built.",
+    detail: "Verification, earnings reconciliation, refunds and scheduled settlements.",
+  },
+  {
+    service: "AI tools and advanced analytics",
+    status: "Coming soon",
+    tone: "slate" as const,
+    detail: "Creator assistance, audience insights and deeper reporting.",
+  },
+  {
+    service: "Messaging and browser push",
+    status: "Coming soon",
+    tone: "slate" as const,
+    detail: "Private conversations and opt-in browser notifications.",
   },
 ];
 
@@ -349,7 +306,7 @@ function HelpPage() {
               icon={<CircleHelp className="h-5 w-5" />}
               title="No answers match that search"
               description="Try a broader term, or clear the topic filter."
-              helperText="Search covers setup, learning, creators and preview limits."
+              helperText="Search covers accounts, communities, courses and creator tools."
               action={
                 <Button
                   variant="secondary"
@@ -375,15 +332,13 @@ function HelpPage() {
                 id="status-heading"
                 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900"
               >
-                What works today
+                What is coming next
               </h2>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-                The table below separates what works today from what is coming soon.
+                These advanced tools are being prepared for a later release.
               </p>
             </div>
-            <Badge tone="amber">
-              <TriangleAlert className="h-3 w-3" /> Preview build
-            </Badge>
+            <Badge tone="slate">Future releases</Badge>
           </div>
 
           <Card className="mt-4 overflow-hidden">
@@ -445,17 +400,16 @@ function HelpPage() {
                 </h2>
                 <p className="mt-2 text-xs leading-5 text-slate-600">
                   Do not enter passwords, card numbers, API keys or private personal information.
-                  This preview does not need them and cannot protect them.
+                  Keep private credentials and recovery links out of feedback messages.
                 </p>
               </Card>
               <Card className="p-5">
-                <h2 className="text-sm font-bold text-slate-900">Looking for the product terms?</h2>
+                <h2 className="text-sm font-bold text-slate-900">Ready to begin?</h2>
                 <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                  See exactly what free early access includes, and what stays free when paid plans
-                  eventually arrive.
+                  Create an account and choose whether you want to learn or build a community.
                 </p>
-                <a href="/pricing" className={buttonClass("secondary", "md", "mt-3 w-full")}>
-                  Read about free access
+                <a href="/register" className={buttonClass("secondary", "md", "mt-3 w-full")}>
+                  Get started free
                 </a>
               </Card>
               <Card className="p-5">
@@ -463,8 +417,7 @@ function HelpPage() {
                   <UserRound className="h-4 w-4 text-indigo-700" /> Account help
                 </h2>
                 <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                  Sign-in is a local demo. If you need to start over, sign out and use the demo
-                  credentials on the login page.
+                  Sign in with your own account details. Use password recovery if you cannot access your account.
                 </p>
                 <a href="/login" className={buttonClass("ghost", "sm", "mt-2 px-0")}>
                   Open sign in <ArrowRight className="h-3.5 w-3.5" />
@@ -478,14 +431,14 @@ function HelpPage() {
           <a href="/about" className="font-semibold hover:text-indigo-700">
             About The Scenes
           </a>
-          <a href="/pricing" className="font-semibold hover:text-indigo-700">
-            Free early access
+          <a href="/register" className="font-semibold hover:text-indigo-700">
+            Get started free
           </a>
           <a href="/explore" className="font-semibold hover:text-indigo-700">
             Explore
           </a>
           <span className="inline-flex items-center gap-1">
-            <Bell className="h-3.5 w-3.5" /> Notifications are coming soon
+            <Bell className="h-3.5 w-3.5" /> More ways to stay connected are coming soon
           </span>
         </div>
       </div>
