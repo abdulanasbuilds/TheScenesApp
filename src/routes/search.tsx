@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BookOpen, Search, ShoppingBag, UserRound, Users, X } from "lucide-react";
+import { BookOpen, Search, Users, X } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Avatar, Badge, Button, Card, Chip, EmptyState } from "@/components/ui";
-import { communities, courses, creators, products } from "@/data/seed";
-import { communityAccessLabel, courseAccessLabel, productAccessLabel } from "@/lib/early-access";
-import { formatCompact } from "@/lib/utils";
+import { Badge, Button, Card, Chip, EmptyState } from "@/components/ui";
+import { useApp } from "@/store/app-store";
 
 type SearchParams = { q: string; type: string };
 
@@ -20,15 +18,16 @@ export const Route = createFileRoute("/search")({
 
 type Result = {
   id: string;
-  type: "communities" | "courses" | "creators" | "products";
+  type: "communities" | "courses";
   title: string;
   description: string;
   href: string;
   meta: string;
-  hue?: number;
+  hue: number;
 };
 
 function SearchResultsPage() {
+  const { communities, courses } = useApp();
   const initial = Route.useSearch();
   const [query, setQuery] = useState(initial.q);
   const [type, setType] = useState(initial.type);
@@ -40,8 +39,8 @@ function SearchResultsPage() {
         type: "communities" as const,
         title: item.name,
         description: item.tagline,
-        href: `/communities/${item.slug}`,
-        meta: `${formatCompact(item.members)} members · ${communityAccessLabel(item.pricing, { compact: true })}`,
+        href: "/communities/" + item.slug,
+        meta: "Community",
         hue: item.accentHue,
       })),
       ...courses.map((item) => ({
@@ -49,29 +48,12 @@ function SearchResultsPage() {
         type: "courses" as const,
         title: item.title,
         description: item.subtitle,
-        href: `/c/${item.communitySlug}/classroom/${item.slug}`,
-        meta: `${item.level} · ${item.hours} hours · ${courseAccessLabel(item.price)}`,
-        hue: item.accentHue,
-      })),
-      ...creators.map((item) => ({
-        id: item.id,
-        type: "creators" as const,
-        title: item.name,
-        description: item.headline,
-        href: `/creators/${item.handle}`,
-        meta: `${item.location} · ${formatCompact(item.followers)} followers`,
-      })),
-      ...products.map((item) => ({
-        id: item.id,
-        type: "products" as const,
-        title: item.title,
-        description: item.blurb,
-        href: `/marketplace/${item.slug}`,
-        meta: `${item.category} · ${productAccessLabel(item.price)}`,
+        href: "/c/" + item.communitySlug + "/classroom/" + item.slug,
+        meta: item.level + " · " + item.hours + " hours",
         hue: item.accentHue,
       })),
     ],
-    [],
+    [communities, courses],
   );
 
   const results = allResults.filter((item) => {
@@ -79,7 +61,7 @@ function SearchResultsPage() {
     return (
       (type === "all" || item.type === type) &&
       (!normalized ||
-        `${item.title} ${item.description} ${item.meta}`.toLowerCase().includes(normalized))
+        (item.title + " " + item.description + " " + item.meta).toLowerCase().includes(normalized))
     );
   });
 
@@ -87,19 +69,17 @@ function SearchResultsPage() {
     ["all", "All"],
     ["communities", "Communities"],
     ["courses", "Courses"],
-    ["creators", "Creators"],
-    ["products", "Products"],
   ];
 
   return (
     <PublicShell>
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
-            Search everything
+            Search The Scenes
           </p>
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Find a scene, lesson, person or resource.
+            Find a community or a course.
           </h1>
           <div className="mt-6 flex items-center gap-2 rounded-xl border border-slate-300 p-2 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/15">
             <Search className="ml-2 h-5 w-5 text-slate-400" />
@@ -109,10 +89,9 @@ function SearchResultsPage() {
             <input
               id="global-search"
               type="search"
-              autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by subject, creator or outcome"
+              placeholder="Search by subject, skill or outcome"
               className="h-11 min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
             />
             {query ? (
@@ -139,14 +118,14 @@ function SearchResultsPage() {
       <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-bold text-slate-900">
-            {results.length} results{query ? ` for “${query}”` : ""}
+            {results.length} results{query ? " for “" + query + "”" : ""}
           </p>
           <p className="text-xs text-slate-500">Updates as you type</p>
         </div>
         {results.length ? (
           <Card className="mt-4 divide-y divide-slate-100 overflow-hidden">
             {results.map((result) => (
-              <SearchResult key={`${result.type}-${result.id}`} result={result} />
+              <SearchResult key={result.type + "-" + result.id} result={result} />
             ))}
           </Card>
         ) : (
@@ -154,19 +133,33 @@ function SearchResultsPage() {
             className="mt-4"
             type="no-results"
             icon={<Search className="h-5 w-5" />}
-            title="No results found"
-            description="Check the spelling, use fewer words or search all result types."
-            helperText="Search covers scenes, courses, creators and resources."
+            title={allResults.length ? "No results found" : "Be the first to publish"}
+            description={
+              allResults.length
+                ? "Try a different subject or search for a specific learning outcome."
+                : "There are no published communities or courses yet. Create the first community and give people a place to learn together."
+            }
+            helperText="Search covers published communities and courses."
             action={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setQuery("");
-                  setType("all");
-                }}
-              >
-                Reset search
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setQuery("");
+                    setType("all");
+                  }}
+                >
+                  Reset search
+                </Button>
+                {!allResults.length ? (
+                  <a
+                    href="/register?role=creator"
+                    className="inline-flex h-9 items-center rounded-full bg-indigo-700 px-4 text-xs font-bold text-white hover:bg-indigo-800"
+                  >
+                    Create the first community
+                  </a>
+                ) : null}
+              </div>
             }
           />
         )}
@@ -176,32 +169,22 @@ function SearchResultsPage() {
 }
 
 function SearchResult({ result }: { result: Result }) {
-  const icons = {
-    communities: Users,
-    courses: BookOpen,
-    creators: UserRound,
-    products: ShoppingBag,
-  };
-  const Icon = icons[result.type];
+  const Icon = result.type === "communities" ? Users : BookOpen;
   return (
     <a
       href={result.href}
       className="flex items-start gap-4 p-4 transition-colors hover:bg-slate-50 sm:p-5"
     >
-      {result.type === "creators" ? (
-        <Avatar name={result.title} size={44} />
-      ) : (
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white"
-          style={{ backgroundColor: `hsl(${result.hue ?? 246} 48% 38%)` }}
-        >
-          <Icon className="h-5 w-5" />
-        </span>
-      )}
+      <span
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white"
+        style={{ backgroundColor: "hsl(" + (result.hue ?? 246) + " 48% 38%)" }}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-display text-base font-bold text-slate-900">{result.title}</span>
-          <Badge tone="outline">{result.type.slice(0, -1)}</Badge>
+          <Badge tone="outline">{result.type === "communities" ? "Community" : "Course"}</Badge>
         </span>
         <span className="mt-1 block text-sm leading-6 text-slate-600">{result.description}</span>
         <span className="mt-1 block text-xs font-medium text-slate-500">{result.meta}</span>
