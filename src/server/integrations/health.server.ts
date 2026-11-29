@@ -81,7 +81,7 @@ function supabaseHealth(configuration: ConfigurationDiagnostic): IntegrationHeal
       missingVariables: [],
     });
   }
-  if (configuration.ok && ((configuration.dataMode === "supabase-staging" || configuration.dataMode === "supabase-production") || configuration.dataMode === "supabase-production")) {
+  if (configuration.ok && (configuration.dataMode === "supabase-staging" || configuration.dataMode === "supabase-production")) {
     return Object.freeze({
       ...base,
       state: "configured-unverified" as const,
@@ -127,7 +127,7 @@ function rateLimitHealth(
       missingVariables: config.problems,
     });
   }
-  if (configuration.dataMode === "supabase-staging") {
+  if (configuration.dataMode === "supabase-staging" || configuration.dataMode === "supabase-production") {
     return Object.freeze({
       ...base,
       state: "disabled" as const,
@@ -204,7 +204,7 @@ function accountEmailHealth(
   }
 
   const fixture = configuration.dataMode === "fixtures";
-  const hosted = configuration.dataMode === "supabase-staging";
+  const hosted = configuration.dataMode === "supabase-staging" || configuration.dataMode === "supabase-production";
   const requiredVariables = hosted ? ["APP_ORIGIN"] : [];
   const configuredOrigin = normalizeApprovedHostedOrigin(source.APP_ORIGIN);
   const originMissing = hosted && (source.APP_ORIGIN ?? "").trim() === "";
