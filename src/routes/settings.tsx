@@ -196,7 +196,7 @@ function SettingsPage() {
                 <Badge tone={dataMode === "fixtures" ? "amber" : "green"}>
                   {dataMode === "fixtures"
                     ? "Preview build"
-                    : ((dataMode === "supabase-staging" || dataMode === "supabase-production") || dataMode === "supabase-production")
+                    : (dataMode === "supabase-staging" || dataMode === "supabase-production")
                       ? (dataMode === "supabase-production" ? "Production connected" : "Pre-production connected")
                       : "Connected local proof"}
                 </Badge>
