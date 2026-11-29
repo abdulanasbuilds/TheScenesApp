@@ -390,8 +390,8 @@ function CommercePage() {
         </div>
 
         <p className="mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[11px] text-slate-600">
-          <CreditCard className="h-3.5 w-3.5" /> Commerce snapshot ·{" "}
-          {formatDate("2026-11-03")} ·<span>Live payments coming soon</span>
+          <CreditCard className="h-3.5 w-3.5" /> Commerce snapshot · {formatDate("2026-11-03")} ·
+          <span>Live payments coming soon</span>
         </p>
       </div>
 
