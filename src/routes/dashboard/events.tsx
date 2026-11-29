@@ -44,7 +44,7 @@ import {
 } from "@/components/ui";
 import { members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
-import { formatCompact, formatDate, formatTime } from "@/lib/utils";
+import { createLocalId, formatCompact, formatDate, formatTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/events")({
@@ -130,8 +130,8 @@ function EventManagementPage() {
   const duplicate = (event: ManagedEvent) => {
     const copy: ManagedEvent = {
       ...event,
-      id: `ev-local-${Date.now()}`,
-      slug: `local-event-${Date.now()}`,
+      id: createLocalId("ev-local"),
+      slug: createLocalId("local-event"),
       title: `${event.title} (copy)`,
       attendees: 0,
       status: "draft",
