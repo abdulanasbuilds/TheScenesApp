@@ -142,7 +142,8 @@ function CommunityFeedPage() {
                     Community conversations are coming soon.
                   </p>
                   <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Your learning space is ready to explore while we prepare the tools that keep member conversations safe.
+                    Your learning space is ready to explore while we prepare the tools that keep
+                    member conversations safe.
                   </p>
                 </div>
                 <Badge tone="slate">Coming soon</Badge>
