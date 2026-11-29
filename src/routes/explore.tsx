@@ -237,12 +237,9 @@ function ExplorePage() {
             </div>
           ) : (
             <Card className="mt-6 overflow-x-auto">
-              <div className="grid min-w-[780px] grid-cols-[2fr_1fr_0.7fr_0.7fr_0.8fr] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[10px] font-bold tracking-[0.12em] text-slate-500 uppercase">
+              <div className="grid min-w-[560px] grid-cols-[2fr_1fr] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[10px] font-bold tracking-[0.12em] text-slate-500 uppercase">
                 <span>Community</span>
                 <span>Creator</span>
-                <span>Members</span>
-                <span>Rating</span>
-                <span>Access</span>
               </div>
               {filtered.map((community) => (
                 <CommunityRow key={community.id} community={community} />
