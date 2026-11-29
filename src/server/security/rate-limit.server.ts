@@ -316,7 +316,7 @@ export function createRateLimitService(options: RateLimitServiceOptions = {}): R
 
   if (
     config.driver === "memory" &&
-    (options.dataMode ?? readRuntimeEnv().VITE_DATA_MODE) === "supabase-staging"
+    ["supabase-staging", "supabase-production"].includes(options.dataMode ?? readRuntimeEnv().VITE_DATA_MODE ?? "")
   ) {
     log("warn", "rate_limit_memory_driver_in_staging", {
       note: "Distributed limiting is not configured; limits are per process.",
