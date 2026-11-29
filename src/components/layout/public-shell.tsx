@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Bell, Menu, Search, X } from "lucide-react";
-import { Avatar, Badge, buttonClass } from "@/components/ui";
+import { Avatar, buttonClass } from "@/components/ui";
 import { useApp } from "@/store/app-store";
 import { cn, initials } from "@/lib/utils";
 import { useGlobalSearchShortcut } from "@/lib/use-global-search-shortcut";
@@ -39,7 +39,6 @@ export function Brand({
 
 const publicLinks = [
   { href: "/explore", label: "Explore" },
-  { href: "/marketplace", label: "Marketplace" },
   { href: "/become-a-teacher", label: "For creators" },
 ];
 
@@ -187,7 +186,6 @@ export function PublicHeader({ active }: { active?: string }) {
 }
 
 export function PublicFooter() {
-  const { dataMode } = useApp();
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -198,15 +196,7 @@ export function PublicFooter() {
               Practical learning, focused communities and creator-led education — built in Africa,
               open to the world.
             </p>
-            <Badge tone="green" className="mt-4">
-              <span
-                className="mr-1.5 inline-block h-2 w-2 rounded-full bg-current align-middle"
-                aria-hidden="true"
-              />
-              {dataMode === "fixtures"
-                ? "Preview build · sample data"
-                : "Connected pre-production catalogue"}
-            </Badge>
+
           </div>
           {[
             {
@@ -214,7 +204,7 @@ export function PublicFooter() {
               links: [
                 ["Explore communities", "/explore"],
                 ["Browse courses", "/search?type=courses"],
-                ["Marketplace", "/marketplace"],
+
               ],
             },
             {
@@ -222,7 +212,7 @@ export function PublicFooter() {
               links: [
                 ["Become a teacher", "/become-a-teacher"],
                 ["Creator workspace", "/dashboard/creator"],
-                ["Free early access", "/pricing"],
+                ["Get started free", "/register"],
               ],
             },
             {
@@ -231,7 +221,7 @@ export function PublicFooter() {
                 ["About", "/about"],
                 ["Help centre", "/help"],
                 ["Send feedback", "/help#feedback"],
-                ["Product status", "/help#status"],
+
               ],
             },
           ].map((column) => (
@@ -253,11 +243,7 @@ export function PublicFooter() {
         </div>
         <div className="mt-10 flex flex-col gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 The Scenes. Designed for useful knowledge.</p>
-          <p>
-            {dataMode === "fixtures"
-              ? "Free for early members while we build. Payments and live services arrive later."
-              : "Authentication and learning progress are connected. Free for early members while we build."}
-          </p>
+          <p>Start free. Build your space. Bring your people together.</p>
         </div>
       </div>
     </footer>
