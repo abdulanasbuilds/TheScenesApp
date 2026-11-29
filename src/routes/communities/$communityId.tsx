@@ -19,7 +19,7 @@ import {
 import { MediaCover } from "@/components/domain/media-upload";
 import { events, getCreator, members, posts } from "@/data/seed";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
-import { EARLY_ACCESS, communityAccessLabel } from "@/lib/early-access";
+
 import { formatCompact } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
@@ -167,19 +167,11 @@ function PublicCommunityPage() {
               </div>
             </div>
             <Card className="p-4 lg:-mt-16 lg:relative lg:z-10 lg:shadow-lg">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
-                  Membership
-                </p>
-                <Badge tone="green">{EARLY_ACCESS.memberBadge}</Badge>
-              </div>
-              <p className="mt-2 font-display text-2xl font-extrabold text-slate-900">
-                {communityAccessLabel(community.pricing)}
+              <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
+                Join this community
               </p>
-              <p className="mt-2 text-xs leading-5 text-slate-500">
-                {connected
-                  ? "Free for early access. Membership is recorded securely and no payment is collected."
-                  : "Free for early access. Membership is local preview state and no payment is collected."}
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Meet people with shared interests, follow the learning path and take part as the community grows.
               </p>
               <Button
                 className="mt-4 w-full"
