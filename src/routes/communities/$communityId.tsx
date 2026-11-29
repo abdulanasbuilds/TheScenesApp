@@ -172,7 +172,7 @@ function PublicCommunityPage() {
                     ? "Invite only"
                     : screeningQuestions.length
                       ? "Answer questions to join free"
-                      : EARLY_ACCESS.joinLabel}
+                      : "Join community"}
               </Button>
               {showScreening && !joined && screeningQuestions.length ? (
                 <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
