@@ -1,0 +1,262 @@
+import "@tanstack/react-start/server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "../../../db/database.types";
+import { applyPrivateNoStoreResponse } from "../http/errors.server";
+import { CreatorRepository } from "../repositories/creator.repository.server";
+import { getVerifiedPrincipal } from "../supabase/auth.server";
+import { createRequestSupabaseClient } from "../supabase/server-client.server";
+import { PublicAppError } from "../../features/shared/safe-handler";
+import { assertRateLimit, consumeRateLimit } from "../security/rate-limit.server";
+import type {
+  AddResourceInput,
+  CreateCommunityInput,
+  CreateCourseInput,
+  CreateModuleInput,
+  CreateLessonInput,
+  CreatorWorkspaceSnapshot,
+  UpdateCommunityInput,
+  UpdateCourseInput,
+  UpdateLessonInput,
+} from "../../features/creator/contracts";
+
+/**
+ * Creator publishing service.
+ *
+ * Every mutation is caller-bound at the database (auth.uid() is derived inside the command), the
+ * caller must be a manager of the target workspace, and the result is re-read through RLS so the
+ * studio always sees the committed state. A client never receives a write grant.
+ */
+
+const EMPTY_SNAPSHOT: CreatorWorkspaceSnapshot = {
+  workspace: null,
+  categories: [],
+  community: null,
+  courses: [],
+};
+
+/** Map a bounded database code onto the public, non-leaking error envelope. */
+function mapFailure(code: string | undefined): PublicAppError {
+  switch (code) {
+    case "not_authenticated":
+      return new PublicAppError("UNAUTHENTICATED", "Sign in to manage your creator workspace.");
+    case "forbidden":
+      return new PublicAppError("FORBIDDEN", "You do not have access to this workspace.");
+    case "not_found":
+      return new PublicAppError("NOT_FOUND", "That item no longer exists.");
+    case "conflict":
+      return new PublicAppError("CONFLICT", "That name is already taken. Try a different one.");
+    case "empty":
+      return new PublicAppError(
+        "CONFLICT",
+        "Add at least one lesson before publishing this course.",
+      );
+    case "invalid":
+      return new PublicAppError(
+        "UNAVAILABLE",
+        "Some details are invalid. Review the form and try again.",
+      );
+    default:
+      return new PublicAppError("UNAVAILABLE", "Could not save your changes. Please try again.");
+  }
+}
+
+function mutationGuard(repo: CreatorRepository, result: { ok: boolean; code?: string }): void {
+  if (!result.ok) throw mapFailure(result.code);
+}
+
+function toJson(value: unknown): Json {
+  return value as Json;
+}
+
+export async function getCreatorWorkspace(): Promise<CreatorWorkspaceSnapshot> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) return EMPTY_SNAPSHOT;
+  const repo = new CreatorRepository(createRequestSupabaseClient());
+  return repo.findWorkspaceSnapshot();
+}
+
+type CreatorContext = Readonly<{ repo: CreatorRepository; userId: string }>;
+
+async function requireCreator(message: string): Promise<CreatorContext> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) throw new PublicAppError("UNAUTHENTICATED", message);
+  assertRateLimit(
+    await consumeRateLimit("creator-write", principal.userId),
+    "Please wait a moment before making more changes.",
+  );
+  const client: SupabaseClient<Database> = createRequestSupabaseClient();
+  return { repo: new CreatorRepository(client), userId: principal.userId };
+}
+
+/** Re-read after a successful command so the caller receives the committed snapshot. */
+async function snapshotAfter(repo: CreatorRepository): Promise<CreatorWorkspaceSnapshot> {
+  return repo.findWorkspaceSnapshot();
+}
+
+export async function ensureCreatorWorkspace(
+  name: string,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to create a creator workspace.");
+  mutationGuard(repo, await repo.ensureWorkspace(name, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function createCommunity(
+  input: CreateCommunityInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to create a community.");
+  const workspace = await repo.findWorkspaceSnapshot();
+  if (!workspace.workspace) {
+    throw new PublicAppError("CONFLICT", "Create your creator workspace first.");
+  }
+  mutationGuard(
+    repo,
+    await repo.createCommunity(
+      {
+        workspaceId: workspace.workspace.id,
+        name: input.name,
+        tagline: input.tagline,
+        description: input.description,
+        privacy: input.privacy,
+        joinPolicy: input.joinPolicy,
+        accentHue: input.accentHue,
+        languages: input.languages,
+        categoryId: input.categoryId ?? null,
+      },
+      requestId,
+    ),
+  );
+  return snapshotAfter(repo);
+}
+
+export async function updateCommunity(
+  input: UpdateCommunityInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to update your community.");
+  mutationGuard(repo, await repo.updateCommunity(input, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function setCommunityStatus(
+  communityId: string,
+  status: "draft" | "published" | "archived",
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to publish your community.");
+  mutationGuard(repo, await repo.setCommunityStatus(communityId, status, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function createCourse(
+  input: CreateCourseInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to create a course.");
+  mutationGuard(repo, await repo.createCourse(input, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function updateCourse(
+  input: UpdateCourseInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to update your course.");
+  mutationGuard(repo, await repo.updateCourse(input, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function setCourseStatus(
+  courseId: string,
+  status: "draft" | "published" | "archived",
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to publish your course.");
+  mutationGuard(repo, await repo.setCourseStatus(courseId, status, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function createModule(
+  input: CreateModuleInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to add a module.");
+  mutationGuard(repo, await repo.createModule(input.courseId, input.title, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function updateModule(
+  input: { moduleId: string; title: string },
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to update a module.");
+  mutationGuard(repo, await repo.updateModule(input.moduleId, input.title, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function deleteModule(
+  moduleId: string,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to remove a module.");
+  mutationGuard(repo, await repo.deleteModule(moduleId, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function createLesson(
+  input: CreateLessonInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to add a lesson.");
+  mutationGuard(repo, await repo.createLesson(input, toJson(input.body), requestId));
+  return snapshotAfter(repo);
+}
+
+export async function updateLesson(
+  input: UpdateLessonInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to update a lesson.");
+  mutationGuard(repo, await repo.updateLesson(input, toJson(input.body), requestId));
+  return snapshotAfter(repo);
+}
+
+export async function deleteLesson(
+  lessonId: string,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to remove a lesson.");
+  mutationGuard(repo, await repo.deleteLesson(lessonId, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function setCourseOutcomes(
+  input: { courseId: string; outcomes: string[] },
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to update course outcomes.");
+  mutationGuard(repo, await repo.setOutcomes(input.courseId, input.outcomes, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function addLessonResource(
+  input: AddResourceInput,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to add a resource.");
+  mutationGuard(repo, await repo.addResource(input, requestId));
+  return snapshotAfter(repo);
+}
+
+export async function deleteLessonResource(
+  resourceId: string,
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to remove a resource.");
+  mutationGuard(repo, await repo.deleteResource(resourceId, requestId));
+  return snapshotAfter(repo);
+}
