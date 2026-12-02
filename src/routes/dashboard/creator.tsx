@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   ArrowRight,
   BookOpen,
@@ -10,12 +10,25 @@ import {
 } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
 import { Badge, Card, EmptyState, Progress, buttonClass } from "@/components/ui";
+import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { CreatorStudio } from "@/features/creator/creator-studio";
 import { CreatorFirstCourseChecklist } from "@/features/onboarding/getting-started";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { EARLY_ACCESS } from "@/lib/early-access";
 import { useApp } from "@/store/app-store";
 import { useState } from "react";
 
 export const Route = createFileRoute("/dashboard/creator")({
+  loader: async () => {
+    if ((await resolveRuntimeDataMode()) === "fixtures") return;
+    const result = await getCurrentViewer({ data: undefined });
+    if (!result.ok || !result.data) {
+      throw redirect({
+        to: "/login",
+        search: { confirmation: undefined, reset: undefined, next: "/dashboard/creator" },
+      });
+    }
+  },
   head: () => ({ meta: [{ title: "Creator workspace — The Scenes" }] }),
   component: CreatorDashboardPage,
 });
@@ -68,29 +81,8 @@ const setupSteps = [
 function CreatorDashboardPage() {
   const { dataMode } = useApp();
 
-  if (dataMode === "supabase-production") {
-    return (
-      <CreatorShell active="overview">
-        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
-            <Badge tone="slate">Coming soon</Badge>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
-              Your creator home is being prepared.
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              We are connecting community and course publishing so your work is saved securely and
-              your published content reaches the people you invite.
-            </p>
-            <a
-              href="/dashboard/creator"
-              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Back to your creator home
-            </a>
-          </Card>
-        </div>
-      </CreatorShell>
-    );
+  if (dataMode !== "fixtures") {
+    return <CreatorStudio section="overview" />;
   }
 
   return <CreatorDashboardLocalDashboard />;

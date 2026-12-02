@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -31,10 +31,23 @@ import {
   buttonClass,
 } from "@/components/ui";
 import type { Course, Lesson } from "@/data/types";
+import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { CreatorStudio } from "@/features/creator/creator-studio";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { createLocalId, formatCompact } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/courses")({
+  loader: async () => {
+    if ((await resolveRuntimeDataMode()) === "fixtures") return;
+    const result = await getCurrentViewer({ data: undefined });
+    if (!result.ok || !result.data) {
+      throw redirect({
+        to: "/login",
+        search: { confirmation: undefined, reset: undefined, next: "/dashboard/courses" },
+      });
+    }
+  },
   head: () => ({ meta: [{ title: "Courses — The Scenes creator workspace" }] }),
   component: CourseManagementPage,
 });
@@ -48,33 +61,8 @@ const workspaceCourses = (): Course[] => [];
 function CourseManagementPage() {
   const { dataMode } = useApp();
 
-  if (dataMode === "supabase-production") {
-    return (
-      <CreatorShell active="courses">
-        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
-            <Badge tone="slate">Coming soon</Badge>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
-              Course publishing is being prepared.
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Course drafts, lessons and learning resources will be saved to your account when
-              secure creator publishing is connected. Nothing you enter is saved yet.
-            </p>
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              We will make this available only when changes are securely saved and visible to the
-              right people.
-            </p>
-            <a
-              href="/dashboard/creator"
-              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Back to your creator home
-            </a>
-          </Card>
-        </div>
-      </CreatorShell>
-    );
+  if (dataMode !== "fixtures") {
+    return <CreatorStudio section="courses" />;
   }
 
   return <CourseManagementLocalEditor />;

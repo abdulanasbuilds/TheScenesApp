@@ -29,6 +29,7 @@ import {
   type OnboardingProfile,
   type OnboardingRole,
 } from "./contracts";
+import { saveOnboardingState } from "./onboarding.functions";
 import { saveOnboardingProfile } from "./profile-store";
 
 const STEP_LABELS = ["Goals & focus", "Profile", "First step"] as const;
@@ -131,9 +132,24 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
 
     setSubmitting(true);
     const result = await updateOwnProfile({ data: { displayName: trimmed } });
-    setSubmitting(false);
     if (!result.ok) {
+      setSubmitting(false);
       setError(result.error.message);
+      return;
+    }
+    const onboarding = await saveOnboardingState({
+      data: {
+        role,
+        focusAreas,
+        avatarHue,
+        firstCourseId: selectedCourse?.id ?? null,
+        currentStep: 3,
+        completed: true,
+      },
+    });
+    setSubmitting(false);
+    if (!onboarding.ok) {
+      setError(onboarding.error.message);
       return;
     }
     await router.invalidate();

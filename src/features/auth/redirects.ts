@@ -1,4 +1,11 @@
-const APPROVED_AUTH_NEXT_PATHS = ["/home", "/onboarding", "/settings"] as const;
+const APPROVED_AUTH_NEXT_PATHS = [
+  "/home",
+  "/onboarding",
+  "/settings",
+  "/dashboard/creator",
+  "/dashboard/community",
+  "/dashboard/courses",
+] as const;
 
 export type AuthNextPath = (typeof APPROVED_AUTH_NEXT_PATHS)[number];
 

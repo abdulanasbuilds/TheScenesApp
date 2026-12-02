@@ -9,9 +9,9 @@ import {
  * A tiny localStorage-backed store for first-run onboarding selections.
  *
  * The store is intentionally framework-light: the onboarding route writes it, and the learner home
- * and creator overview read it. It is the documented fixture-mode persistence ("localStorage in
- * fixture mode"); connected mode also persists the display name through the existing profile
- * function, but role/focus stay browser-local until a reviewed profile field exists.
+ * and creator overview read it. In fixture mode it is the persistence layer. In connected mode the
+ * backend onboarding command is authoritative and this store is a same-session mirror so the home
+ * and creator surfaces render immediately after the redirect; it never substitutes for the server.
  */
 
 let cache: OnboardingProfile | null = null;
