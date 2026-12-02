@@ -769,8 +769,135 @@ export type Database = {
         Args: { p_lesson_id: string; p_request_id: string }
         Returns: Json
       }
+      creator_add_lesson_resource: {
+        Args: {
+          p_lesson_id: string
+          p_label: string
+          p_kind: string
+          p_url: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_create_community: {
+        Args: {
+          p_workspace_id: string
+          p_name: string
+          p_tagline: string
+          p_description: string
+          p_privacy: string
+          p_join_policy: string
+          p_accent_hue: number
+          p_languages: string[]
+          p_category_id: string | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_create_course: {
+        Args: {
+          p_community_id: string
+          p_title: string
+          p_subtitle: string
+          p_description: string
+          p_level: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_create_lesson: {
+        Args: {
+          p_module_id: string
+          p_title: string
+          p_summary: string
+          p_kind: string
+          p_duration_minutes: number
+          p_is_preview: boolean
+          p_body: Json | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_create_module: {
+        Args: { p_course_id: string; p_title: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_delete_lesson: {
+        Args: { p_lesson_id: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_delete_lesson_resource: {
+        Args: { p_resource_id: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_delete_module: {
+        Args: { p_module_id: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_ensure_workspace: {
+        Args: { p_name: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_set_community_status: {
+        Args: { p_community_id: string; p_status: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_set_course_outcomes: {
+        Args: { p_course_id: string; p_outcomes: string[]; p_request_id: string }
+        Returns: Json
+      }
+      creator_set_course_status: {
+        Args: { p_course_id: string; p_status: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_update_community: {
+        Args: {
+          p_community_id: string
+          p_tagline: string
+          p_description: string
+          p_privacy: string
+          p_join_policy: string
+          p_accent_hue: number
+          p_languages: string[]
+          p_category_id: string | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_update_course: {
+        Args: {
+          p_course_id: string
+          p_title: string
+          p_subtitle: string
+          p_description: string
+          p_level: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_update_lesson: {
+        Args: {
+          p_lesson_id: string
+          p_title: string
+          p_summary: string
+          p_kind: string
+          p_duration_minutes: number
+          p_is_preview: boolean
+          p_body: Json | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_update_module: {
+        Args: { p_module_id: string; p_title: string; p_request_id: string }
+        Returns: Json
+      }
       enrol_in_course: {
         Args: { p_course_id: string; p_request_id: string }
+        Returns: Json
+      }
+      get_my_onboarding: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       join_community: {
@@ -779,6 +906,18 @@ export type Database = {
       }
       leave_community: {
         Args: { p_community_id: string; p_request_id: string }
+        Returns: Json
+      }
+      save_my_onboarding: {
+        Args: {
+          p_role: string
+          p_focus_areas: string[]
+          p_avatar_hue: number
+          p_first_course_id: string | null
+          p_current_step: number
+          p_completed: boolean
+          p_request_id: string
+        }
         Returns: Json
       }
     }
