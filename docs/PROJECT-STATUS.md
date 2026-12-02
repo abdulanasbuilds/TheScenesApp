@@ -1,11 +1,45 @@
 # The Scenes — Current Project Status
 
-**Last updated:** 19 November 2026
+**Last updated:** 2 December 2026
 **Current stage:** Phase 3A Waves 1–4 complete and the learning vertical slice accepted; Wave 5 capacity/recovery evidence formally deferred by founder decision (ADR-041); Phase 4 revision 2 approved for P4-S1 account email/password recovery (ADR-042 code/local; ADR-043 hosted account-email config on THE SCENES) and for the code/local scope of P4-S2 to P4-S5 one slice at a time (ADR-044); P4-S2 rate limiting, P4-S3 connected in-app notifications, P4-S4 feedback channel and P4-S5 PWA are implemented code/local, and deployment configuration is now driven by the runtime environment (ADR-045); P4-S2 now additionally has **local development** connected to a temporary Upstash Redis database with 26/26 proof checks passing (19 November 2026, see below) — this is not staging or production use; P4-S6 (web push) and P4-S7 (R2) remain not approved
 **Production status:** not deployed; THE SCENES Supabase project is the final long-term project but remains PRE-PRODUCTION until the release gate passes
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
+
+## MVP creator publishing and persisted onboarding — 2 December 2026
+
+Branch `mvp/real-product-onboarding-and-publishing`. This work makes the creator workspace and first-run
+onboarding real in connected modes while keeping fixtures in local/dev/tests. No push, merge or deploy
+was performed, and no hosted database was mutated.
+
+Status by category:
+
+- **IMPLEMENTED AND TESTED (code/local):** creator server functions and a server-only service/repository
+  that are caller-bound (verified principal required, per-identity rate limit consumed, verified
+  snapshot re-read through RLS after every write); the connected CreatorStudio UI (create workspace,
+  edit/publish/unpublish/archive community, draft modules/lessons/outcomes/resources, draft/publish
+  courses); persisted onboarding through `save_my_onboarding`; schema-level validation for every
+  payload; a bounded non-leaking error envelope; and a loader auth guard on the three creator routes.
+  Verification on this tree: `tsc --noEmit` (app and scripts), `eslint .`, `bun test scripts tests/unit`
+  (299 passed, 0 failed) and the production `vite build` all pass.
+- **IMPLEMENTED BUT NOT EXTERNALLY VERIFIED:** the two additive migrations
+  (`20261120120000_mvp_0020_creator_publishing.sql`, `20261120120500_mvp_0021_onboarding.sql`) and the
+  rolled-back pgTAP suite `supabase/tests/0006_creator_onboarding_test.sql`. They are authored and
+  reviewed, but not applied or executed here because no local database runtime (Docker) is available
+  and hosted mutation of THE SCENES is not authorized. Live RLS/grant/command behaviour therefore
+  remains owed.
+- **REQUIRES FOUNDER CONFIGURATION:** nothing new is required to run the creator workspace locally; the
+  existing P4-S1/S2/S4 provider items (Resend, Upstash hosted secrets, GitHub feedback repo) are
+  unchanged and still pending.
+- **COMING SOON (unchanged placeholders):** creator Analytics, Earnings and Live sessions are shown as
+  coming-soon badges in the studio; no fake controls back them.
+- **BLOCKED:** applying the migrations and running the pgTAP suite against a real database, and any
+  deployment, remain blocked pending founder authorization and a database runtime.
+
+Scope boundaries preserved: production still starts empty of fictional users/communities/courses; no
+pricing surface was added; unimplemented dashboard sections present honest coming-soon states; and the
+creator shell shows its Preview badge only in fixtures mode.
 
 ## Feedback switched to GitHub Issues — 26 November 2026 (ADR-049)
 
@@ -388,9 +422,11 @@ The deferred Wave 5 rehearsal must run before any staging load test or public la
   Site URL is `http://127.0.0.1:5000/login`. Details in `docs/ACCOUNT-EMAIL-SETUP.md`. The Supabase MCP
   here resolves to VOICE SYSTEM and must not be used until corrected. The deferred Wave 5 rehearsal still
   needs Docker/credit before any staging load test or public launch;
-- working tree: **uncommitted fixture media and copy pass on `main` (16 November 2026)**; Phase 4
-  revision-2 review committed at `9cc91e3`; P4-S1 code/local committed; hosted account-email config
-  approved (ADR-043) and pending the founder dashboard/Resend steps; P4-S2 to P4-S5 code/local
+- working tree: **clean on `mvp/real-product-onboarding-and-publishing` (2 December 2026)** — the MVP
+  creator-publishing/onboarding work is committed in four logical commits (`fe452dd` database commands,
+  `8b9f7c7` server functions, `6f9f3d5` studio/routes/onboarding wiring, `3d05467` tests), not pushed;
+  Phase 4 revision-2 review committed at `9cc91e3`; P4-S1 code/local committed; hosted account-email
+  config approved (ADR-043) and pending the founder dashboard/Resend steps; P4-S2 to P4-S5 code/local
   approved (ADR-044), one slice at a time;
 - fixture media/copy pass (16 November 2026): real CC0/public-domain covers with provenance in
   `docs/ASSET-PROVENANCE.md`, four real app screenshots on the public landing page, uploadable
