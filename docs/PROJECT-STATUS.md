@@ -10,12 +10,12 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
-## Community posts and comments - 4 December 2026 (authored, not applied)
+## Community posts and comments - 4 December 2026
 
 This pass addresses the "Community must work" part of the workspace mandate. The connected creator
 workspace could manage a community's settings, but a community could not carry a conversation because
-no posts or comments table existed. This adds that vertical slice, authored locally and **not yet
-applied to any hosted database**.
+no posts or comments table existed. This adds that vertical slice. The migration is applied to THE
+SCENES and the code is deployed after founder approval on 4 December 2026.
 
 **Implemented locally**
 
@@ -32,21 +32,20 @@ applied to any hosted database**.
   comment threads, and deletion. No fabricated rows and no simulated success.
 - Contracts, repository reads (RLS-scoped), service layer, server functions and a 12-case unit test.
 
-**Awaiting approval**
+**Applied to THE SCENES**
 
-1. Apply `supabase/migrations/20261204100000_mvp_0023_community_posts.sql` to THE SCENES. It is
+1. Migration `20261204100000_mvp_0023_community_posts.sql` was applied on 4 December 2026. It is
    additive: two new tables, two policies, six functions, and it changes no existing table, policy or
-   grant. Until it is applied the creator Community tab will show a load error for posts, so the
-   migration must be applied before this commit is deployed.
-2. Push and deploy the commit after the migration is applied.
+   grant. Verified in the hosted database: both tables exist and have RLS enabled, both policies
+   exist, all six functions are SECURITY DEFINER and executable only by `authenticated` (not `anon`),
+   and the tables grant SELECT to `authenticated` with zero INSERT/UPDATE/DELETE grants.
 
 **Verification on this tree**
 
 - `bun run typecheck`, `bun run lint`, `bun run build`: pass.
 - Unit suite: **326 passed, 0 failed** across 27 files (was 314/26).
-- Not run: the migration itself against a live database (no local Postgres/Docker), and hosted
-  browser flows that need a signed-in manager. Both are deferred to the approved hosted apply and the
-  founder's live test.
+- Not run: hosted browser flows that need a signed-in manager. The founder tests posting in the live
+  creator workspace.
 
 **Still not implemented**
 
