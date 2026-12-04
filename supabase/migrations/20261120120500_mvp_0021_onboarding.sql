@@ -101,7 +101,11 @@ begin
   end if;
   if p_focus_areas is not null then
     foreach v_item in array p_focus_areas loop
-      if char_length(v_item) < 1 or char_length(v_item) > 40 then
+      -- A null or blank element must be rejected: char_length(null) is null and would slip past a
+      -- bare range check, and whitespace-only tags would store unusable interests.
+      if v_item is null
+         or char_length(btrim(v_item)) < 1
+         or char_length(v_item) > 40 then
         return jsonb_build_object('ok', false, 'code', 'invalid');
       end if;
     end loop;

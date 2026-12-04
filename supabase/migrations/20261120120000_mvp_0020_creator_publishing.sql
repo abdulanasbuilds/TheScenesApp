@@ -39,6 +39,25 @@ $$;
 
 revoke all on function private.creator_slugify(text) from public;
 
+-- Bounded validator for a lesson body. The CASE expression guarantees the array-length call is only
+-- reached for an array, so a scalar or object body cannot raise a raw "cannot get array length"
+-- error from an authenticated RPC call. A null body means "leave unchanged"/"no body yet"; an empty
+-- array is a valid, explicit "no paragraphs" value.
+create or replace function private.is_valid_lesson_body(p_body jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_body is null then true
+    when jsonb_typeof(p_body) <> 'array' then false
+    else jsonb_array_length(p_body) <= 100
+  end;
+$$;
+
+revoke all on function private.is_valid_lesson_body(jsonb) from public;
+
 -- ------------------------------------------------------------------------------------------------
 -- 3. Manager read access to protected lesson content.
 --
@@ -168,9 +187,23 @@ begin
     v_slug := left(v_base, 45) || '-' || v_attempt::text;
   end loop;
 
-  insert into public.workspaces (kind, name, slug, status, created_by)
-  values ('creator', btrim(p_name), v_slug, 'active', v_uid)
-  returning * into v_ws;
+  -- The slug-check loop above is advisory: a concurrent caller can insert the same slug between that
+  -- check and this insert. Retry on the unique violation so a double-submit cannot surface a raw
+  -- constraint error to the caller.
+  loop
+    begin
+      insert into public.workspaces (kind, name, slug, status, created_by)
+      values ('creator', btrim(p_name), v_slug, 'active', v_uid)
+      returning * into v_ws;
+      exit;
+    exception when unique_violation then
+      v_attempt := v_attempt + 1;
+      if v_attempt > 50 then
+        return jsonb_build_object('ok', false, 'code', 'conflict');
+      end if;
+      v_slug := left(v_base, 45) || '-' || v_attempt::text;
+    end;
+  end loop;
 
   insert into public.workspace_memberships (workspace_id, user_id, role, status)
   values (v_ws.id, v_uid, 'owner', 'active');
@@ -332,8 +365,9 @@ begin
   where id = p_community_id
   returning * into v_comm;
 
+  -- Replace the primary category. A null category clears the selection instead of being ignored.
+  delete from public.community_categories where community_id = p_community_id;
   if p_category_id is not null then
-    delete from public.community_categories where community_id = p_community_id;
     insert into public.community_categories (community_id, category_id, is_primary)
     values (p_community_id, p_category_id, true)
     on conflict do nothing;
@@ -716,6 +750,18 @@ begin
     return jsonb_build_object('ok', false, 'code', 'forbidden');
   end if;
 
+  -- Deleting a module cascades to its lessons and their contents/resources. Learner completions are
+  -- protected by ON DELETE RESTRICT, so refuse with a bounded code when any lesson has completions
+  -- rather than surfacing a raw constraint violation to the creator.
+  if exists (
+    select 1
+    from public.lesson_completions lc
+    join public.lessons l on l.id = lc.lesson_id
+    where l.module_id = p_module_id
+  ) then
+    return jsonb_build_object('ok', false, 'code', 'in_use');
+  end if;
+
   delete from public.course_modules where id = p_module_id;
 
   insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
@@ -773,6 +819,10 @@ begin
   if p_duration_minutes is null or p_duration_minutes < 1 or p_duration_minutes > 600 then
     return jsonb_build_object('ok', false, 'code', 'invalid');
   end if;
+  -- A malformed body is rejected before the lesson is created; an empty array means "no body yet".
+  if not private.is_valid_lesson_body(p_body) then
+    return jsonb_build_object('ok', false, 'code', 'invalid');
+  end if;
 
   v_base := private.creator_slugify(p_title);
   if char_length(v_base) < 3 then
@@ -804,9 +854,7 @@ begin
   )
   returning * into v_lesson;
 
-  if p_body is not null
-     and jsonb_typeof(p_body) = 'array'
-     and jsonb_array_length(p_body) between 1 and 100 then
+  if p_body is not null and jsonb_array_length(p_body) > 0 then
     insert into public.lesson_contents (lesson_id, body_version, body)
     values (v_lesson.id, 1, p_body);
   end if;
@@ -861,6 +909,10 @@ begin
   if p_duration_minutes is null or p_duration_minutes < 1 or p_duration_minutes > 600 then
     return jsonb_build_object('ok', false, 'code', 'invalid');
   end if;
+  -- Reject a malformed body before any write, so a rejected request never persists a partial update.
+  if not private.is_valid_lesson_body(p_body) then
+    return jsonb_build_object('ok', false, 'code', 'invalid');
+  end if;
 
   update public.lessons
   set title = btrim(p_title),
@@ -871,13 +923,16 @@ begin
   where id = p_lesson_id
   returning * into v_lesson;
 
-  if p_body is not null
-     and jsonb_typeof(p_body) = 'array'
-     and jsonb_array_length(p_body) between 1 and 100 then
-    insert into public.lesson_contents (lesson_id, body_version, body)
-    values (p_lesson_id, 1, p_body)
-    on conflict (lesson_id) do update
-      set body = excluded.body, body_version = 1;
+  if p_body is not null then
+    if jsonb_array_length(p_body) = 0 then
+      -- Clearing every paragraph removes the stored content instead of silently keeping the old body.
+      delete from public.lesson_contents where lesson_id = p_lesson_id;
+    else
+      insert into public.lesson_contents (lesson_id, body_version, body)
+      values (p_lesson_id, 1, p_body)
+      on conflict (lesson_id) do update
+        set body = excluded.body, body_version = 1;
+    end if;
   end if;
 
   insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
@@ -917,6 +972,13 @@ begin
   select * into v_course from public.courses where id = v_lesson.course_id;
   if not private.is_workspace_member(v_course.workspace_id, array['owner', 'admin', 'editor']) then
     return jsonb_build_object('ok', false, 'code', 'forbidden');
+  end if;
+
+  -- Deleting a lesson cascades to lesson_resources and lesson_contents, but lesson_completions are
+  -- deliberately protected by an ON DELETE RESTRICT foreign key. Refuse with a bounded code instead
+  -- of letting a raw constraint violation reach the caller and wiping a learner's history.
+  if exists (select 1 from public.lesson_completions where lesson_id = p_lesson_id) then
+    return jsonb_build_object('ok', false, 'code', 'in_use');
   end if;
 
   delete from public.lessons where id = p_lesson_id;

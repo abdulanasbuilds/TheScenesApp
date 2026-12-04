@@ -1,6 +1,6 @@
 # The Scenes — Current Project Status
 
-**Last updated:** 2 December 2026
+**Last updated:** 4 December 2026
 **Current stage:** Phase 3A Waves 1–4 complete and the learning vertical slice accepted; Wave 5 capacity/recovery evidence formally deferred by founder decision (ADR-041); Phase 4 revision 2 approved for P4-S1 account email/password recovery (ADR-042 code/local; ADR-043 hosted account-email config on THE SCENES) and for the code/local scope of P4-S2 to P4-S5 one slice at a time (ADR-044); P4-S2 rate limiting, P4-S3 connected in-app notifications, P4-S4 feedback channel and P4-S5 PWA are implemented code/local, and deployment configuration is now driven by the runtime environment (ADR-045); P4-S2 now additionally has **local development** connected to a temporary Upstash Redis database with 26/26 proof checks passing (19 November 2026, see below) — this is not staging or production use; P4-S6 (web push) and P4-S7 (R2) remain not approved
 **Production status:** not deployed; THE SCENES Supabase project is the final long-term project but remains PRE-PRODUCTION until the release gate passes
 
@@ -40,6 +40,31 @@ Status by category:
 Scope boundaries preserved: production still starts empty of fictional users/communities/courses; no
 pricing surface was added; unimplemented dashboard sections present honest coming-soon states; and the
 creator shell shows its Preview badge only in fixtures mode.
+
+### Release-readiness corrections — 4 December 2026
+
+On the same branch, the CI failure (`bun run audit` exiting 1 on dependency advisories) was fixed with
+`overrides` (cross-spawn, ws, minimatch); `bun audit` now reports no vulnerabilities across 506
+packages. Stale fixture assertions in `e2e/critical-flows.spec.ts` were corrected to the intended
+pricing-redirect, marketplace coming-soon and empty-search behaviour. The fixture Playwright suite now
+forces the process-local rate limiter and in-memory feedback inbox (a developer's Upstash/GitHub
+`.env` can no longer make the suite non-deterministic) and warms the dev server before the parallel
+run; the full suite passes (`44 passed, 22 skipped, 0 failed`).
+
+Confirmed creator/onboarding defects were fixed in code and migrations: a malformed lesson body is
+rejected instead of raising or being silently ignored; clearing a lesson body now deletes the stored
+content; a null community category now clears the selection; deleting a lesson or module a learner has
+completed returns a bounded `in_use` error instead of a raw FK violation; workspace creation retries
+slug races; onboarding focus areas reject null/blank elements; and the connected onboarding save only
+mirrors completion into the browser store after the server save succeeds. New pgTAP coverage is in
+`supabase/tests/0007_creator_corrections_test.sql` (authored; not executed here because no local
+database runtime exists).
+
+Verification on this tree: `eslint .`, `tsc --noEmit` (app and scripts), `bun audit` (0
+vulnerabilities), `bun test scripts tests/unit` (299 passed), `vite build`, and the full fixture
+Playwright suite all pass. `db/database.types.ts` was normalised to LF. Applying the migrations and
+running the pgTAP suite, plus any push/merge/deploy, remain blocked on founder authorization and a
+database runtime.
 
 ## Feedback switched to GitHub Issues — 26 November 2026 (ADR-049)
 

@@ -45,6 +45,11 @@ function mapFailure(code: string | undefined): PublicAppError {
       return new PublicAppError("NOT_FOUND", "That item no longer exists.");
     case "conflict":
       return new PublicAppError("CONFLICT", "That name is already taken. Try a different one.");
+    case "in_use":
+      return new PublicAppError(
+        "CONFLICT",
+        "Learners have completed this content, so it can't be removed. Unpublish or archive the course instead.",
+      );
     case "empty":
       return new PublicAppError(
         "CONFLICT",

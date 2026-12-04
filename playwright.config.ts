@@ -12,6 +12,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.PORT ?? 5000);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 const isExternalServer = Boolean(process.env.PLAYWRIGHT_BASE_URL);
+const dataMode = process.env.VITE_DATA_MODE ?? "fixtures";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -19,6 +20,7 @@ export default defineConfig({
     process.env.VITE_DATA_MODE === "supabase-local"
       ? []
       : ["**/auth-flow.spec.ts", "**/security-contract.spec.ts"],
+  globalSetup: "./e2e/global-setup.ts",
   outputDir: "./.playwright/test-results",
   timeout: 60_000,
   expect: { timeout: 20_000 },
@@ -65,7 +67,13 @@ export default defineConfig({
         reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === "1",
         env: {
           ...process.env,
-          VITE_DATA_MODE: process.env.VITE_DATA_MODE ?? "fixtures",
+          VITE_DATA_MODE: dataMode,
+          // The fixture browser suite must be deterministic and must never consume a hosted
+          // provider: force the process-local limiter and the in-memory feedback inbox even when a
+          // developer's `.env` points at Upstash/GitHub. Connected modes keep their own settings.
+          ...(dataMode === "fixtures"
+            ? { RATE_LIMIT_DRIVER: "memory", FEEDBACK_PROVIDER: "memory" }
+            : {}),
         },
         timeout: 120_000,
       },

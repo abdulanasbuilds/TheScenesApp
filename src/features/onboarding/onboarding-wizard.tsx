@@ -106,9 +106,10 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
       firstCourseId: selectedCourse?.id ?? null,
       completedAt: new Date().toISOString(),
     };
-    saveOnboardingProfile(profile);
 
     if (dataMode === "fixtures") {
+      // Fixture/local mode keeps progress in the browser store; it is the persistence layer here.
+      saveOnboardingProfile(profile);
       signInDemo();
       if (selectedCourse) {
         try {
@@ -152,6 +153,9 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
       setError(onboarding.error.message);
       return;
     }
+    // The connected server save is authoritative; mirror it into the browser store only after it
+    // succeeds, so a failed save never leaves this browser marked as complete.
+    saveOnboardingProfile(profile);
     await router.invalidate();
     toast(
       "Profile updated",

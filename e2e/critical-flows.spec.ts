@@ -10,12 +10,11 @@ test("landing search honestly reports an empty catalogue", async ({ page }) => {
   await search.getByRole("button", { name: "Explore The Scenes" }).click();
 
   await expect(page).toHaveURL(/\/search\?.*q=agent/);
-  await expect(
-    page.getByRole("heading", { name: "Find a scene, lesson, person or resource." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a community or a course." })).toBeVisible();
 
   await page.getByRole("button", { name: "Courses", exact: true }).click();
-  await expect(page.getByText("No results found")).toBeVisible();
+  // The catalogue is genuinely empty, so the honest empty state invites the first creator.
+  await expect(page.getByText("Be the first to publish")).toBeVisible();
 });
 
 test("landing page shows honest empty states instead of fabricated content", async ({ page }) => {
@@ -26,19 +25,14 @@ test("landing page shows honest empty states instead of fabricated content", asy
   await expect(page.getByText("No courses yet")).toBeVisible();
 });
 
-test("pricing page presents free early access with no plan tags", async ({ page }) => {
+test("pricing path sends visitors to free signup with no plan tags", async ({ page }) => {
   await page.goto("/pricing");
   await waitForApp(page);
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: /free while we build it/i }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("The Scenes is currently free to join, learn, and teach.", { exact: false }),
-  ).toBeVisible();
-  await expect(page.getByText("Free for Early Access", { exact: true }).first()).toBeVisible();
+  // The public pricing page is intentionally retired; /pricing redirects to signup.
+  await expect(page).toHaveURL(/\/register(\?.*)?$/);
 
-  // No paid plan tags, prices or platform-fee percentages on the public page.
+  // No paid plan tags, prices or platform-fee percentages anywhere on the public surface.
   for (const forbidden of [
     "$29",
     "$99",
@@ -94,11 +88,18 @@ test("marketplace stays honest without sample products", async ({ page }) => {
   await page.goto("/marketplace");
   await waitForApp(page);
 
-  await expect(page.getByText("No resources yet")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Useful resources deserve a good home." }),
+  ).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
 
-  // The previously fabricated sample product is no longer routable.
+  // The previously fabricated sample product is no longer routable; it redirects here.
   await page.goto("/marketplace/agent-blueprint-pack");
-  await expect(page.getByRole("heading", { name: "This page has left the stage." })).toBeVisible();
+  await waitForApp(page);
+  await expect(page).toHaveURL(/\/marketplace$/);
+  await expect(
+    page.getByRole("heading", { name: "Useful resources deserve a good home." }),
+  ).toBeVisible();
 });
 
 test("onboarding hands a new learner to the home surface", async ({ page }) => {
