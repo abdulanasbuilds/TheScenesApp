@@ -1,4 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { getSetupStatus } from "@/features/shared/setup.functions";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, MapPin, Star, Users } from "lucide-react";
 import { CommunityCard, CourseCard, ProductCard } from "@/components/domain/cards";
@@ -19,6 +20,12 @@ import { formatCompact } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/creators/$handle")({
+  beforeLoad: async () => {
+    const configuration = await getSetupStatus({ data: undefined });
+    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
+      throw redirect({ href: "/help#status" });
+    }
+  },
   loader: ({ params }) => {
     const creator = getCreator(params.handle);
     if (!creator) throw notFound();

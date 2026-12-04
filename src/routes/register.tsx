@@ -27,7 +27,7 @@ function RegisterPage() {
   const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [values, setValues] = useState({ name: "", handle: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const isHostedPreProduction = dataMode === "supabase-staging";
+  const isHostedConnected = dataMode === "supabase-staging" || dataMode === "supabase-production";
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -45,7 +45,7 @@ function RegisterPage() {
       if (fields.email?.[0]) next.email = fields.email[0];
       if (fields.password?.[0]) next.password = fields.password[0];
     }
-    if (!agreed) next.agreed = "Accept the preview terms to continue.";
+    if (!agreed) next.agreed = "Accept the account and community terms to continue.";
     setErrors(next);
     if (Object.keys(next).length || !parsed.success) return;
     setLoading(true);
@@ -88,8 +88,8 @@ function RegisterPage() {
           confirmationRequired
             ? "Check your email to continue."
             : role === "creator"
-              ? "Your creator preview is ready."
-              : "Your preview account is ready."
+              ? "Your creator account is ready."
+              : "Your account is ready."
         }
         description={
           confirmationRequired
@@ -114,8 +114,8 @@ function RegisterPage() {
               ? "Your profile is reserved, but no session will start until your email is confirmed."
               : dataMode === "fixtures"
                 ? "Your local demo session is active. Nothing was sent to a backend."
-                : isHostedPreProduction
-                  ? "Your test account and profile are saved in the pre-production environment."
+                : isHostedConnected
+                  ? "Your account and profile are saved securely."
                   : "Your account and profile are saved in the isolated local learning environment."}
           </p>
           <a
@@ -138,12 +138,12 @@ function RegisterPage() {
       }
       description={
         dataMode !== "fixtures"
-          ? isHostedPreProduction
-            ? "Create a pre-production test account. Email confirmation is required; no payment or production deployment is connected."
+          ? isHostedConnected
+            ? "Create your The Scenes account. Confirm your email to keep your account secure."
             : "Create a local account for the connected learning proof. No email provider, payment method or production service is used."
           : role === "creator"
-            ? "Start teaching free during early access — publish for free and pay zero platform fees during launch."
-            : "Start with a local preview profile. Production authentication will connect only after the frontend phase is accepted."
+            ? "Bring your knowledge together with people who want to learn from you."
+            : "Create an account to explore communities and keep your learning progress in one place."
       }
       footer={
         <>
@@ -217,15 +217,15 @@ function RegisterPage() {
           label={
             dataMode === "fixtures"
               ? "I agree to the preview terms"
-              : isHostedPreProduction
-                ? "I agree to the pre-production test terms"
+              : isHostedConnected
+                ? "I agree to the account and community terms"
                 : "I agree to the local proof terms"
           }
           description={
             dataMode === "fixtures"
               ? "This is a preview account; no payment method is created."
-              : isHostedPreProduction
-                ? "This creates a test account in the pre-production project. No payment method is collected."
+              : isHostedConnected
+                ? "Your account details are used to provide sign-in, membership and learning progress."
                 : "This creates only an isolated local account. No email or payment provider is contacted."
           }
         />

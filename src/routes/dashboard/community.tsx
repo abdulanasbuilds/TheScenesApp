@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import {
   AlertTriangle,
@@ -35,11 +35,24 @@ import {
 import { MediaUploadField } from "@/components/domain/media-upload";
 import { categories } from "@/data/seed";
 import type { CommunitySpace } from "@/data/types";
+import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { CreatorStudio } from "@/features/creator/creator-studio";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { EARLY_ACCESS } from "@/lib/early-access";
 import { createLocalId } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/community")({
+  loader: async () => {
+    if ((await resolveRuntimeDataMode()) === "fixtures") return;
+    const result = await getCurrentViewer({ data: undefined });
+    if (!result.ok || !result.data) {
+      throw redirect({
+        to: "/login",
+        search: { confirmation: undefined, reset: undefined, next: "/dashboard/community" },
+      });
+    }
+  },
   head: () => ({ meta: [{ title: "Community settings — The Scenes creator workspace" }] }),
   component: CommunitySettingsPage,
 });
@@ -77,6 +90,16 @@ const emptyCommunity = {
 };
 
 function CommunitySettingsPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode !== "fixtures") {
+    return <CreatorStudio section="community" />;
+  }
+
+  return <CommunitySettingsLocalEditor />;
+}
+
+function CommunitySettingsLocalEditor() {
   const community = emptyCommunity;
   const { toast } = useToast();
   const { creatorCategories } = useApp();

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   ArrowRight,
   BookOpen,
@@ -10,12 +10,25 @@ import {
 } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
 import { Badge, Card, EmptyState, Progress, buttonClass } from "@/components/ui";
+import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { CreatorStudio } from "@/features/creator/creator-studio";
 import { CreatorFirstCourseChecklist } from "@/features/onboarding/getting-started";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { EARLY_ACCESS } from "@/lib/early-access";
 import { useApp } from "@/store/app-store";
 import { useState } from "react";
 
 export const Route = createFileRoute("/dashboard/creator")({
+  loader: async () => {
+    if ((await resolveRuntimeDataMode()) === "fixtures") return;
+    const result = await getCurrentViewer({ data: undefined });
+    if (!result.ok || !result.data) {
+      throw redirect({
+        to: "/login",
+        search: { confirmation: undefined, reset: undefined, next: "/dashboard/creator" },
+      });
+    }
+  },
   head: () => ({ meta: [{ title: "Creator workspace — The Scenes" }] }),
   component: CreatorDashboardPage,
 });
@@ -66,6 +79,16 @@ const setupSteps = [
 ];
 
 function CreatorDashboardPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode !== "fixtures") {
+    return <CreatorStudio section="overview" />;
+  }
+
+  return <CreatorDashboardLocalDashboard />;
+}
+
+function CreatorDashboardLocalDashboard() {
   const { communities } = useApp();
   const [completed, setCompleted] = useState<string[]>([]);
   const done = completed.length;

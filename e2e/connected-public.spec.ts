@@ -13,14 +13,12 @@ test("hosted catalogue and public community metadata are real", async ({ page })
 
   await page.goto("/explore");
   await waitForApp(page);
-  await expect(page.getByText("Connected pre-production catalogue").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Product Design Studio" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "AI Builders Guild" })).toBeVisible();
 
   await page.goto("/communities/product-design-studio");
   await waitForApp(page);
   await expect(page.getByRole("heading", { name: "Product Design Studio" })).toBeVisible();
-  await expect(page.getByText("Connected pre-production catalogue", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

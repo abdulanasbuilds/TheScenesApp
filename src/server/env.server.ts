@@ -4,7 +4,13 @@ import { readRuntimeEnv, type RuntimeEnvSource } from "./runtime-env.server";
 
 export type ConfigurationDiagnostic = Readonly<{
   ok: boolean;
-  dataMode: "fixtures" | "supabase-local" | "supabase-staging" | "missing" | "invalid";
+  dataMode:
+    | "fixtures"
+    | "supabase-local"
+    | "supabase-staging"
+    | "supabase-production"
+    | "missing"
+    | "invalid";
   missingVariables: readonly string[];
   message: string;
 }>;
@@ -27,6 +33,15 @@ export function inspectServerConfiguration(
 ): ConfigurationDiagnostic {
   try {
     const env = getServerEnv(source);
+    const appRuntime = source.APP_RUNTIME?.trim().toLowerCase();
+    if (appRuntime === "production" && env.dataMode !== "supabase-production") {
+      return {
+        ok: false,
+        dataMode: "invalid" as const,
+        missingVariables: [],
+        message: "The Scenes is being prepared. Please check back soon.",
+      };
+    }
     return {
       ok: true,
       dataMode: env.dataMode,
@@ -36,7 +51,9 @@ export function inspectServerConfiguration(
           ? "Fixture mode is ready. No provider connection will be created."
           : env.dataMode === "supabase-local"
             ? "Local Supabase configuration is valid and ready for a request."
-            : "Hosted Supabase staging configuration is valid and ready for a request.",
+            : env.dataMode === "supabase-staging"
+              ? "Hosted staging configuration is valid and ready for a request."
+              : "Production Supabase configuration is valid and ready for a request.",
     };
   } catch (error) {
     const code = error instanceof EnvValidationError ? error.code : "UNKNOWN";
@@ -45,12 +62,14 @@ export function inspectServerConfiguration(
       ...(code === "SUPABASE_URL_REQUIRED" ? ["VITE_SUPABASE_URL"] : []),
       ...(code === "SUPABASE_KEY_REQUIRED" ? ["VITE_SUPABASE_PUBLISHABLE_KEY"] : []),
     ];
+    const publicProduction = source.APP_RUNTIME?.trim().toLowerCase() === "production";
     return {
       ok: false,
       dataMode: code === "MODE_MISSING" ? "missing" : "invalid",
-      missingVariables,
-      message:
-        missingVariables.length > 0
+      missingVariables: publicProduction ? [] : missingVariables,
+      message: publicProduction
+        ? "The Scenes is being prepared. Please check back soon."
+        : missingVariables.length > 0
           ? `Configuration is incomplete. Add ${missingVariables.join(", ")} to the ignored local environment file or the hosting dashboard variables.`
           : "Configuration is invalid. Check the documented data mode and provider settings.",
     };

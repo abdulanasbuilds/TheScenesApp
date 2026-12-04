@@ -1,0 +1,176 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { nonThrowingTypedPassthrough } from "../shared/contracts";
+import { withSafeHandler } from "../shared/safe-handler";
+import {
+  addResourceSchema,
+  createCommunitySchema,
+  createCourseSchema,
+  createLessonSchema,
+  createModuleSchema,
+  creatorWorkspaceSchema,
+  deleteItemSchema,
+  outcomesSchema,
+  publicationSchema,
+  updateCommunitySchema,
+  updateCourseSchema,
+  updateLessonSchema,
+  updateModuleSchema,
+} from "./contracts";
+
+const noInputSchema = z.object({});
+
+export const getCreatorWorkspace = createServerFn({ method: "GET" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(noInputSchema, async () => {
+      const { getCreatorWorkspace: read } =
+        await import("../../server/services/creator.service.server");
+      return read();
+    }),
+  );
+
+export const ensureCreatorWorkspace = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(creatorWorkspaceSchema, async ({ data, requestId }) => {
+      const { ensureCreatorWorkspace: ensure } =
+        await import("../../server/services/creator.service.server");
+      return ensure(data.name, requestId);
+    }),
+  );
+
+export const createCreatorCommunity = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(createCommunitySchema, async ({ data, requestId }) => {
+      const { createCommunity } = await import("../../server/services/creator.service.server");
+      return createCommunity(data, requestId);
+    }),
+  );
+
+export const updateCreatorCommunity = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(updateCommunitySchema, async ({ data, requestId }) => {
+      const { updateCommunity } = await import("../../server/services/creator.service.server");
+      return updateCommunity(data, requestId);
+    }),
+  );
+
+export const setCreatorCommunityStatus = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(publicationSchema, async ({ data, requestId }) => {
+      const { setCommunityStatus } = await import("../../server/services/creator.service.server");
+      return setCommunityStatus(data.id, data.status, requestId);
+    }),
+  );
+
+export const createCreatorCourse = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(createCourseSchema, async ({ data, requestId }) => {
+      const { createCourse } = await import("../../server/services/creator.service.server");
+      return createCourse(data, requestId);
+    }),
+  );
+
+export const updateCreatorCourse = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(updateCourseSchema, async ({ data, requestId }) => {
+      const { updateCourse } = await import("../../server/services/creator.service.server");
+      return updateCourse(data, requestId);
+    }),
+  );
+
+export const setCreatorCourseStatus = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(publicationSchema, async ({ data, requestId }) => {
+      const { setCourseStatus } = await import("../../server/services/creator.service.server");
+      return setCourseStatus(data.id, data.status, requestId);
+    }),
+  );
+
+export const createCreatorModule = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(createModuleSchema, async ({ data, requestId }) => {
+      const { createModule } = await import("../../server/services/creator.service.server");
+      return createModule(data, requestId);
+    }),
+  );
+
+export const updateCreatorModule = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(updateModuleSchema, async ({ data, requestId }) => {
+      const { updateModule } = await import("../../server/services/creator.service.server");
+      return updateModule(data, requestId);
+    }),
+  );
+
+export const deleteCreatorModule = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(deleteItemSchema, async ({ data, requestId }) => {
+      const { deleteModule } = await import("../../server/services/creator.service.server");
+      return deleteModule(data.id, requestId);
+    }),
+  );
+
+export const createCreatorLesson = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(createLessonSchema, async ({ data, requestId }) => {
+      const { createLesson } = await import("../../server/services/creator.service.server");
+      return createLesson(data, requestId);
+    }),
+  );
+
+export const updateCreatorLesson = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(updateLessonSchema, async ({ data, requestId }) => {
+      const { updateLesson } = await import("../../server/services/creator.service.server");
+      return updateLesson(data, requestId);
+    }),
+  );
+
+export const deleteCreatorLesson = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(deleteItemSchema, async ({ data, requestId }) => {
+      const { deleteLesson } = await import("../../server/services/creator.service.server");
+      return deleteLesson(data.id, requestId);
+    }),
+  );
+
+export const setCreatorCourseOutcomes = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(outcomesSchema, async ({ data, requestId }) => {
+      const { setCourseOutcomes } = await import("../../server/services/creator.service.server");
+      return setCourseOutcomes(data, requestId);
+    }),
+  );
+
+export const addCreatorLessonResource = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(addResourceSchema, async ({ data, requestId }) => {
+      const { addLessonResource } = await import("../../server/services/creator.service.server");
+      return addLessonResource(data, requestId);
+    }),
+  );
+
+export const deleteCreatorLessonResource = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(deleteItemSchema, async ({ data, requestId }) => {
+      const { deleteLessonResource } = await import("../../server/services/creator.service.server");
+      return deleteLessonResource(data.id, requestId);
+    }),
+  );

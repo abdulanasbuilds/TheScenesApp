@@ -56,6 +56,36 @@ describe("Wave 2 server boundary", () => {
     ).toMatchObject({ ok: true, dataMode: "supabase-staging" });
   });
 
+  test("production runtime rejects fixture and staging data modes", () => {
+    expect(
+      inspectServerConfiguration({ APP_RUNTIME: "production", VITE_DATA_MODE: "fixtures" }),
+    ).toMatchObject({
+      ok: false,
+      dataMode: "invalid",
+      missingVariables: [],
+      message: "The Scenes is being prepared. Please check back soon.",
+    });
+    expect(
+      inspectServerConfiguration({
+        APP_RUNTIME: "production",
+        VITE_DATA_MODE: "supabase-staging",
+        VITE_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+        VITE_SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
+      }),
+    ).toMatchObject({ ok: false, dataMode: "invalid" });
+  });
+
+  test("production runtime accepts only a dedicated production Supabase project", () => {
+    expect(
+      inspectServerConfiguration({
+        APP_RUNTIME: "production",
+        VITE_DATA_MODE: "supabase-production",
+        VITE_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+        VITE_SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
+      }),
+    ).toMatchObject({ ok: true, dataMode: "supabase-production" });
+  });
+
   test("keeps valid request IDs and replaces hostile values", () => {
     const id = "11111111-1111-4111-8111-111111111111";
     expect(resolveRequestId(id.toUpperCase())).toBe(id);

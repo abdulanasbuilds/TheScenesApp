@@ -16,24 +16,31 @@ Use for hosting, edge delivery, security/perimeter controls, and domain/DNS wher
 
 ## Supabase
 
-**Current status:** selected and connected for the accepted Phase 3A learning slice. THE SCENES
-(`okdzuqgzgnmmbtjxdaci`) is classified as **PRE-PRODUCTION**; 18 migrations and the founder-approved
-fictional catalogue are present. This is not production, deployment, payment or real-customer approval.
-Wave 5 capacity/recovery evidence remains deferred under ADR-041.
+**Pre-production:** THE SCENES (`okdzuqgzgnmmbtjxdaci`) remains the approved pre-production project for
+the Phase 3A learner proof and its fictional test catalogue. Do not place production customer data in
+this project and do not promote it by changing a runtime mode.
 
-Use for:
+**Production:** create a separate business-controlled Supabase project with fresh credentials and a
+reviewed production region/plan. The production Worker accepts only `APP_RUNTIME=production` together
+with `VITE_DATA_MODE=supabase-production`. It rejects fixture and pre-production modes and displays
+a customer-facing preparation page until the production URL and publishable key are valid.
+
+The production project must receive the reviewed migration chain, RLS/grants/function checks, Auth
+configuration, backups and recovery rehearsal. **Do not run `supabase/seed.sql` against production**:
+production must start with no demo creators, communities, courses, posts, events, ratings or activity.
+
+Use Supabase for:
 
 - authentication;
 - PostgreSQL;
-- realtime;
+- realtime only when a specific approved feature requires it;
 - relational backend;
-- learning/progress persistence.
+- membership, course and learning/progress persistence.
 
-Do not expose service-role credentials to the client.
-
-Start with the HTTPS Data API and user-scoped SSR sessions. Add direct SQL/Hyperdrive or an ORM only
-after measured need. Free tier is for development only; production requires an approved region,
-backup/recovery target and budget.
+Do not expose service-role credentials to the client. Use the HTTPS Data API and user-scoped SSR sessions.
+Add direct SQL/Hyperdrive or an ORM only after measured need. A pre-production/free development plan is
+not a production backup/recovery plan; production requires an approved region, backup target, RPO/RTO
+and budget.
 
 ## Cloudflare R2
 
@@ -95,11 +102,11 @@ The implementation ships a `memory` provider (local preview, reported `disabled`
 deployment) and a `github` provider selected by `FEEDBACK_PROVIDER=github`. GitHub needs two
 server-only variables:
 
-| Name | Kind | Notes |
-|---|---|---|
-| `GITHUB_FEEDBACK_REPO` | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback` |
-| `GITHUB_FEEDBACK_TOKEN` | Secret | Fine-grained token scoped to the feedback repository with Issues read/write |
-| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com` |
+| Name                       | Kind     | Notes                                                                       |
+| -------------------------- | -------- | --------------------------------------------------------------------------- |
+| `GITHUB_FEEDBACK_REPO`     | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback`  |
+| `GITHUB_FEEDBACK_TOKEN`    | Secret   | Fine-grained token scoped to the feedback repository with Issues read/write |
+| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com`                              |
 
 The server reports the feedback channel `ready` only when all required values are present, and
 `misconfigured` (fail-closed) when any is missing; it never silently falls back to the memory

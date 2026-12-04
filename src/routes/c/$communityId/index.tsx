@@ -114,39 +114,54 @@ function CommunityFeedPage() {
         <div className="min-w-0 space-y-4">
           {dataMode === "fixtures" ? <StartHereChecklist communitySlug={community.slug} /> : null}
           <Card className="p-4">
-            <div className="flex gap-3">
-              <Avatar name={currentMember?.name ?? "Member"} size={40} online />
-              <a
-                href={`/c/${community.slug}/posts/new`}
-                className="flex h-10 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 px-4 text-sm text-slate-500 hover:border-slate-400 hover:bg-white"
-              >
-                {dataMode === "fixtures"
-                  ? "Share a question, build log or useful note…"
-                  : "Community posts are coming soon."}
-              </a>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-              <p className="text-xs text-slate-500">
-                {dataMode === "fixtures"
-                  ? "Posts are saved for this preview."
-                  : "Connected posting is coming soon."}
-              </p>
-              <a
-                href={`/c/${community.slug}/posts/new`}
-                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
-              >
-                <FilePlus2 className="h-3.5 w-3.5" /> New post
-              </a>
-            </div>
+            {dataMode === "fixtures" ? (
+              <>
+                <div className="flex gap-3">
+                  <Avatar name={currentMember?.name ?? "Member"} size={40} online />
+                  <a
+                    href={`/c/${community.slug}/posts/new`}
+                    className="flex h-10 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 px-4 text-sm text-slate-500 hover:border-slate-400 hover:bg-white"
+                  >
+                    Share a question, build log or useful note…
+                  </a>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <p className="text-xs text-slate-500">Posts are saved for this preview.</p>
+                  <a
+                    href={`/c/${community.slug}/posts/new`}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
+                  >
+                    <FilePlus2 className="h-3.5 w-3.5" /> New post
+                  </a>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Community conversations are coming soon.
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">
+                    Your learning space is ready to explore while we prepare the tools that keep
+                    member conversations safe.
+                  </p>
+                </div>
+                <Badge tone="slate">Coming soon</Badge>
+              </div>
+            )}
           </Card>
 
           {visiblePosts.length ? (
             visiblePosts.map((post) => <PostCard key={post.id} post={post} />)
           ) : (
             <Card className="p-8 text-center">
-              <p className="font-display text-lg font-bold text-slate-900">No posts in this view</p>
+              <p className="font-display text-lg font-bold text-slate-900">
+                {dataMode === "fixtures" ? "No posts in this view" : "The conversation starts soon"}
+              </p>
               <p className="mt-1 text-sm text-slate-500">
-                Change the category or try a different search.
+                {dataMode === "fixtures"
+                  ? "Change the category or try a different search."
+                  : "Community posts and comments will open when the member-safety tools are ready."}
               </p>
               <Button
                 variant="secondary"

@@ -196,8 +196,10 @@ function SettingsPage() {
                 <Badge tone={dataMode === "fixtures" ? "amber" : "green"}>
                   {dataMode === "fixtures"
                     ? "Preview build"
-                    : dataMode === "supabase-staging"
-                      ? "Pre-production connected"
+                    : dataMode === "supabase-staging" || dataMode === "supabase-production"
+                      ? dataMode === "supabase-production"
+                        ? "Production connected"
+                        : "Pre-production connected"
                       : "Connected local proof"}
                 </Badge>
               </div>
@@ -205,8 +207,7 @@ function SettingsPage() {
                 Settings
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Your profile, security preferences and notification choices. Nothing here writes to
-                a production account.
+                Your profile, security preferences and notification choices.
               </p>
             </div>
           </div>
@@ -365,7 +366,7 @@ function SettingsPage() {
                     </h2>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-slate-600">
-                    {dataMode === "supabase-staging"
+                    {dataMode === "supabase-staging" || dataMode === "supabase-production"
                       ? "Used for sign-in and confirmation. Email changes are coming soon."
                       : "Used for sign-in and important account messages. Verification email is coming soon."}
                   </p>
@@ -475,8 +476,10 @@ function SettingsPage() {
                       <p className="mt-0.5 text-xs text-slate-500">
                         {dataMode === "fixtures"
                           ? "Demo session · saved for this preview"
-                          : dataMode === "supabase-staging"
-                            ? "Verified pre-production session"
+                          : dataMode === "supabase-staging" || dataMode === "supabase-production"
+                            ? dataMode === "supabase-production"
+                              ? "Verified account session"
+                              : "Verified pre-production session"
                             : "Verified isolated local session"}
                       </p>
                     </div>

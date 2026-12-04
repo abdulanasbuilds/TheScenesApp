@@ -24,7 +24,7 @@ import {
 } from "@/components/ui";
 import { getCreator } from "@/data/seed";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
-import { EARLY_ACCESS, courseAccessLabel } from "@/lib/early-access";
+
 import { cn, formatCompact } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
@@ -107,9 +107,6 @@ function CourseOverview() {
               <Badge className="bg-white/10 text-slate-200 ring-1 ring-white/15">
                 {course.hours} hours
               </Badge>
-              {course.price === "included" ? (
-                <Badge tone="green">Included with membership</Badge>
-              ) : null}
             </div>
             <h1 className="mt-5 max-w-3xl font-display text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
               {course.title}
@@ -280,21 +277,14 @@ function CourseOverview() {
             ) : (
               <>
                 <p className="text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">
-                  Course access
-                </p>
-                <p className="mt-2 font-display text-2xl font-extrabold text-slate-900">
-                  {courseAccessLabel(course.price)}
+                  Ready to learn?
                 </p>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Free for early access. Enrol now and start learning — no payment is collected.
+                  Enrol to keep your place and track your progress as you work through the lessons.
                 </p>
                 <Button className="mt-5 w-full" size="lg" onClick={handleEnroll} disabled={pending}>
-                  {EARLY_ACCESS.enrollLabel}
+                  Enrol in course
                 </Button>
-                <p className="mt-3 text-center text-[11px] leading-4 text-slate-500">
-                  Free for early access. Your enrolment is recorded on your account and no payment
-                  is processed.
-                </p>
               </>
             )}
           </Card>

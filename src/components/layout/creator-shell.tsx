@@ -87,7 +87,7 @@ export function CreatorShell({
           <div className="hidden items-center gap-2 text-sm text-slate-500 lg:flex">
             <span>/</span>
             <span className="font-semibold text-slate-700">Creator workspace</span>
-            <Badge tone="clay">Preview</Badge>
+            {dataMode === "fixtures" ? <Badge tone="clay">Preview</Badge> : null}
           </div>
           <div className="ml-auto flex items-center gap-2">
             <a href="/marketplace" className={buttonClass("ghost", "sm", "hidden sm:inline-flex")}>

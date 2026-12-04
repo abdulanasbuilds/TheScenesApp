@@ -13,8 +13,7 @@ import {
 import { CommunityCard, CourseCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Badge, Card, EmptyState, Eyebrow, SectionHeading, buttonClass } from "@/components/ui";
-import { categories, communities, courses, creators } from "@/data/seed";
-import { communityAccessLabel } from "@/lib/early-access";
+import { useApp } from "@/store/app-store";
 import { formatCompact } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -70,6 +69,7 @@ function ScreenshotFrame({
 }
 
 function Home() {
+  const { categories, communities, courses } = useApp();
   const featuredCommunities = communities.filter((community) => community.featured).slice(0, 3);
   const featuredCourses = courses.slice(0, 3);
 
@@ -82,11 +82,11 @@ function Home() {
               Built in Africa · open to the world
             </Badge>
             <h1 className="mt-5 max-w-3xl font-display text-[2.65rem] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance sm:text-6xl lg:text-[4rem]">
-              Learn practical skills with people doing the work.
+              What you know can take someone further.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-indigo-100 sm:text-xl sm:leading-8">
-              Focused communities, useful courses and honest working notes — all in one place. Join
-              the people building, teaching and applying what they know.
+              Create a home for what you know. Bring people together around a skill, share lessons
+              that move them forward, and keep the conversation going.
             </p>
             <form action="/search" method="get" className="mt-8 max-w-xl" role="search">
               <label htmlFor="hero-search" className="sr-only">
@@ -108,15 +108,26 @@ function Home() {
                 </button>
               </div>
             </form>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-indigo-100">
+            <div className="mt-5 flex flex-wrap gap-3">
+              <a href="/register" className={buttonClass("clay", "lg")}>
+                Get started free <ArrowRight className="h-4 w-4" />
+              </a>
+              <a
+                href="/explore"
+                className="inline-flex h-11 items-center rounded-full border border-white/30 px-5 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                Explore communities
+              </a>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-indigo-100">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4" /> Free communities available
+                <CheckCircle2 className="h-4 w-4" /> Free to get started
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4" /> Creator-led, moderated spaces
+                <ShieldCheck className="h-4 w-4" /> Your learning, in one place
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Globe2 className="h-4 w-4" /> Learn from anywhere
+                <Globe2 className="h-4 w-4" /> Built for curious people everywhere
               </span>
             </div>
           </div>
@@ -125,10 +136,10 @@ function Home() {
             <div className="flex items-center justify-between gap-4 px-1 pb-4">
               <div>
                 <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-200 uppercase">
-                  Live on The Scenes
+                  Your first scene starts here
                 </p>
                 <p className="mt-1 text-sm font-semibold text-white">
-                  Communities learning together
+                  Bring your people and lessons together
                 </p>
               </div>
               <Badge className="bg-emerald-400/15 text-emerald-100 ring-1 ring-emerald-300/30">
@@ -136,21 +147,20 @@ function Home() {
                   className="mr-1.5 inline-block h-2 w-2 rounded-full bg-current align-middle"
                   aria-hidden="true"
                 />
-                Preview data
+                Start here
               </Badge>
             </div>
             <div className="overflow-hidden rounded-xl bg-white text-slate-900">
-              <div className="grid grid-cols-[1.7fr_0.65fr_0.65fr] border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[10px] font-bold tracking-[0.12em] text-slate-500 uppercase">
+              <div className="grid grid-cols-[1.7fr_0.65fr] border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[10px] font-bold tracking-[0.12em] text-slate-500 uppercase">
                 <span>Community</span>
                 <span className="text-right">Members</span>
-                <span className="text-right">Access</span>
               </div>
               {communities.length ? (
                 communities.slice(0, 5).map((community) => (
                   <a
                     key={community.id}
                     href={`/communities/${community.slug}`}
-                    className="grid grid-cols-[1.7fr_0.65fr_0.65fr] items-center gap-2 border-b border-slate-100 px-4 py-3 text-xs last:border-0 hover:bg-slate-50"
+                    className="grid grid-cols-[1.7fr_0.65fr] items-center gap-2 border-b border-slate-100 px-4 py-3 text-xs last:border-0 hover:bg-slate-50"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -162,29 +172,36 @@ function Home() {
                     <span className="text-right font-semibold tabular-nums text-slate-700">
                       {formatCompact(community.members)}
                     </span>
-                    <span className="text-right font-semibold text-slate-900">
-                      {communityAccessLabel(community.pricing, { compact: true })}
-                    </span>
                   </a>
                 ))
               ) : (
-                <p className="px-4 py-6 text-xs leading-5 text-slate-500">
-                  No communities have been published yet. The first scenes are being prepared —
-                  check back soon.
-                </p>
+                <div className="px-4 py-6 text-xs leading-5 text-slate-600">
+                  <p className="font-semibold text-slate-900">
+                    A new space starts with one person.
+                  </p>
+                  <p className="mt-1">
+                    Be the first to bring your people together around something worth learning.
+                  </p>
+                  <a
+                    href="/register?role=creator"
+                    className="mt-3 inline-flex items-center gap-1 font-bold text-indigo-700"
+                  >
+                    Create the first community <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               )}
             </div>
-            <div className="mt-3 grid grid-cols-3 divide-x divide-white/15 rounded-xl border border-white/10 bg-indigo-950/20 px-2 py-3 text-center">
-              {[
-                [String(communities.length), "published communities"],
-                [String(courses.length), "published courses"],
-                [String(creators.length), "working creators"],
-              ].map(([value, label]) => (
-                <div key={label} className="px-2">
-                  <p className="font-display text-lg font-extrabold tabular-nums">{value}</p>
-                  <p className="mt-0.5 text-[10px] leading-tight text-indigo-200">{label}</p>
-                </div>
-              ))}
+            <div className="mt-3 rounded-xl border border-white/10 bg-indigo-950/20 px-4 py-4">
+              <p className="text-sm font-semibold text-white">Your idea belongs here.</p>
+              <p className="mt-1 text-xs leading-5 text-indigo-100">
+                Start with a community. Add your first course when you are ready.
+              </p>
+              <a
+                href="/register?role=creator"
+                className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-white underline decoration-white/50 underline-offset-4"
+              >
+                Build your first scene <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
         </div>
@@ -226,23 +243,23 @@ function Home() {
           <SectionHeading
             eyebrow="See the app"
             title="The room, the classroom and the numbers in one place."
-            description="These are screenshots from the working product, filled with sample data so you can judge the fit before you create an account."
+            description="Take a look at how a learning space can feel — then create one around the skills, ideas and people you care about."
             action={
               <a href="/explore" className={buttonClass("secondary", "md")}>
-                Open the preview <ArrowRight className="h-4 w-4" />
+                See how it works <ArrowRight className="h-4 w-4" />
               </a>
             }
           />
           <div className="mt-10 grid gap-5 lg:grid-cols-3">
             <ScreenshotFrame
               src="/media/screens/creator-overview.jpg"
-              alt="Creator overview showing member counts, weekly posts, course learners and sample gross sales."
+              alt="Illustrative creator workspace showing how a community and its learning content can be organised."
               label="Creator overview"
               className="lg:col-span-3"
             />
             <ScreenshotFrame
               src="/media/screens/community-home.jpg"
-              alt="Community home for the AI Builders Guild with the post feed, upcoming events and member activity."
+              alt="Illustrative community layout with example posts and learning areas."
               label="Community home"
             />
             <ScreenshotFrame
@@ -257,8 +274,8 @@ function Home() {
             />
           </div>
           <p className="mt-5 text-xs leading-5 text-slate-500">
-            Captured from the running app with sample data. Payments, image uploads and live video
-            are coming soon.
+            Illustrative screens use fictional example content. Your own space starts empty and
+            fills only when you publish.
           </p>
         </div>
       </section>
@@ -284,10 +301,10 @@ function Home() {
               className="col-span-full"
               icon={<Users className="h-5 w-5" />}
               title="No communities yet"
-              description="The first scenes are being prepared. When creators publish, they will appear here."
+              description="There are no public communities yet. Create the first one and give people a place to learn together."
               action={
-                <a href="/become-a-teacher" className={buttonClass("primary", "md")}>
-                  Become a teacher <ArrowRight className="h-4 w-4" />
+                <a href="/register?role=creator" className={buttonClass("primary", "md")}>
+                  Create the first community <ArrowRight className="h-4 w-4" />
                 </a>
               }
             />
@@ -368,10 +385,10 @@ function Home() {
               className="col-span-full"
               icon={<BookOpen className="h-5 w-5" />}
               title="No courses yet"
-              description="Courses will appear here as soon as creators publish their first classrooms."
+              description="No courses have been published yet. Create your first course and make your knowledge easier to follow."
               action={
-                <a href="/explore" className={buttonClass("secondary", "md")}>
-                  Explore The Scenes <ArrowRight className="h-4 w-4" />
+                <a href="/register?role=creator" className={buttonClass("primary", "md")}>
+                  Create the first course <ArrowRight className="h-4 w-4" />
                 </a>
               }
             />
@@ -388,8 +405,8 @@ function Home() {
                 Turn what you know into a place people return to.
               </h2>
               <p className="mt-4 max-w-xl text-base leading-7 text-slate-300">
-                Run a community, publish a classroom, host events and understand your audience from
-                one calm workspace. Plans are set out below; checkout is coming soon.
+                Bring your audience together, organise what you teach and give every learner a clear
+                next step — all in one welcoming space.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="/register?role=creator" className={buttonClass("clay", "lg")}>
@@ -403,21 +420,21 @@ function Home() {
                     "border-slate-700 bg-transparent text-white hover:border-slate-500 hover:bg-slate-900",
                   )}
                 >
-                  Preview the workspace
+                  Explore the product
                 </a>
               </div>
             </div>
             <div className="relative min-h-64 overflow-hidden border-t border-slate-800 lg:border-t-0 lg:border-l">
               <img
                 src="/media/screens/creator-overview.jpg"
-                alt="Creator overview showing community performance and sample sales at a glance."
+                alt="Illustrative creator workspace layout showing community and learning tools."
                 loading="lazy"
                 decoding="async"
                 className="absolute inset-0 h-full w-full object-cover object-top"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
               <span className="absolute inset-x-6 bottom-6 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-slate-200 backdrop-blur-sm">
-                Creator overview · sample data
+                Illustrative creator workspace
               </span>
             </div>
           </div>

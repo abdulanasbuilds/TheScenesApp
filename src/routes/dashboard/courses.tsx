@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -31,10 +31,23 @@ import {
   buttonClass,
 } from "@/components/ui";
 import type { Course, Lesson } from "@/data/types";
+import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { CreatorStudio } from "@/features/creator/creator-studio";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { createLocalId, formatCompact } from "@/lib/utils";
-import { useToast } from "@/store/app-store";
+import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/courses")({
+  loader: async () => {
+    if ((await resolveRuntimeDataMode()) === "fixtures") return;
+    const result = await getCurrentViewer({ data: undefined });
+    if (!result.ok || !result.data) {
+      throw redirect({
+        to: "/login",
+        search: { confirmation: undefined, reset: undefined, next: "/dashboard/courses" },
+      });
+    }
+  },
   head: () => ({ meta: [{ title: "Courses — The Scenes creator workspace" }] }),
   component: CourseManagementPage,
 });
@@ -46,6 +59,16 @@ export const Route = createFileRoute("/dashboard/courses")({
 const workspaceCourses = (): Course[] => [];
 
 function CourseManagementPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode !== "fixtures") {
+    return <CreatorStudio section="courses" />;
+  }
+
+  return <CourseManagementLocalEditor />;
+}
+
+function CourseManagementLocalEditor() {
   const { toast } = useToast();
   const [courseList, setCourseList] = useState<Course[]>(workspaceCourses);
   const [query, setQuery] = useState("");

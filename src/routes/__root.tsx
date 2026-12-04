@@ -97,7 +97,7 @@ function RootComponent() {
   if (configuration.requestedMode === "invalid") {
     return (
       <RootDocument>
-        <ConfigurationNotice configuration={configuration} />
+        <ConfigurationNotice />
       </RootDocument>
     );
   }
@@ -129,30 +129,28 @@ function RootComponent() {
   );
 }
 
-function ConfigurationNotice({
-  configuration,
-}: Readonly<{ configuration: { missingVariables: readonly string[]; message: string } }>) {
+function ConfigurationNotice() {
   return (
-    <main id="main-content" className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="w-full max-w-lg rounded-2xl border border-amber-300 bg-amber-50 p-8">
-        <p className="text-xs font-semibold tracking-[0.18em] text-amber-700 uppercase">
-          Configuration required
+    <main
+      id="main-content"
+      className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-16"
+    >
+      <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-700 font-display text-lg font-extrabold text-white">
+          S
+        </span>
+        <p className="mt-6 text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
+          The Scenes
         </p>
-        <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-slate-900">
-          This deployment is not fully configured
+        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950">
+          A better place to learn is almost ready.
         </h1>
-        <p className="mt-3 text-sm text-slate-700">{configuration.message}</p>
-        {configuration.missingVariables.length > 0 ? (
-          <ul className="mt-4 space-y-1 text-sm text-slate-800">
-            {configuration.missingVariables.map((name) => (
-              <li key={name} className="rounded-md bg-white/70 px-3 py-1.5 font-mono text-xs">
-                {name}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="mt-4 text-xs text-slate-600">
-          Set the hosting environment variables and redeploy. No secret value is shown here.
+        <p className="mt-3 text-sm leading-6 text-slate-600">
+          We are preparing the account and learning services for launch. Sign-ups will open as soon
+          as everything is connected and ready to protect your account and progress.
+        </p>
+        <p className="mt-6 text-xs font-medium text-slate-500">
+          Thank you for your patience. The Scenes
         </p>
       </div>
     </main>
@@ -195,7 +193,7 @@ function NotFound() {
         </Link>
         <Link
           to="/explore"
-          search={{ q: "", category: "all", price: "all", sort: "featured" }}
+          search={{ q: "", category: "all", sort: "featured" }}
           className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-400"
         >
           Explore communities

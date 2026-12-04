@@ -1,0 +1,203 @@
+import { z } from "zod";
+import { connectedLessonBlockSchema } from "../learning/contracts";
+
+/**
+ * Creator publishing contracts.
+ *
+ * These schemas are shared by the server functions and the studio UI. They mirror the database
+ * constraints so an invalid draft is rejected with a field message before any write happens.
+ */
+
+export const accentHueSchema = z.number().int().min(0).max(359);
+export const languageTagSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z]{2,3}(?:-[a-z]{2})?$/, "Use a language tag like en or pt-br.");
+
+export const creatorWorkspaceSchema = z.object({
+  name: z.string().trim().min(2, "Use at least 2 characters.").max(100),
+});
+
+const communitySettingsShape = {
+  tagline: z.string().trim().min(1, "Add a one-line tagline.").max(160),
+  description: z.string().trim().min(1, "Describe who this community is for.").max(4000),
+  privacy: z.enum(["public", "private"]),
+  joinPolicy: z.enum(["open", "invite"]),
+  accentHue: accentHueSchema.default(246),
+  languages: z.array(languageTagSchema).min(1).max(8).default(["en"]),
+  categoryId: z.string().uuid().nullable().optional(),
+};
+
+/**
+ * Mirrors the database constraints so an invalid combination is a field error rather than a failed
+ * command: a private community must be invite-only, and duplicate language tags are rejected.
+ */
+function refineCommunitySettings(
+  value: { privacy: "public" | "private"; joinPolicy: "open" | "invite"; languages: string[] },
+  ctx: z.RefinementCtx,
+): void {
+  if (value.privacy === "private" && value.joinPolicy !== "invite") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["joinPolicy"],
+      message: "A private community must be invite-only.",
+    });
+  }
+  if (new Set(value.languages).size !== value.languages.length) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["languages"],
+      message: "Remove duplicate languages.",
+    });
+  }
+}
+
+export const createCommunitySchema = z
+  .object({
+    name: z.string().trim().min(2, "Use at least 2 characters.").max(100),
+    ...communitySettingsShape,
+  })
+  .superRefine(refineCommunitySettings);
+
+export const updateCommunitySchema = z
+  .object({
+    communityId: z.string().uuid(),
+    ...communitySettingsShape,
+  })
+  .superRefine(refineCommunitySettings);
+
+export const publicationSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["draft", "published", "archived"]),
+});
+
+export const createCourseSchema = z.object({
+  communityId: z.string().uuid(),
+  title: z.string().trim().min(2, "Use at least 2 characters.").max(140),
+  subtitle: z.string().trim().min(1, "Add a short subtitle.").max(220),
+  description: z.string().trim().min(1, "Describe what the course covers.").max(5000),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+});
+
+export const updateCourseSchema = createCourseSchema.omit({ communityId: true }).extend({
+  courseId: z.string().uuid(),
+});
+
+export const createModuleSchema = z.object({
+  courseId: z.string().uuid(),
+  title: z.string().trim().min(2, "Use at least 2 characters.").max(140),
+});
+
+export const updateModuleSchema = z.object({
+  moduleId: z.string().uuid(),
+  title: z.string().trim().min(2).max(140),
+});
+
+export const deleteItemSchema = z.object({ id: z.string().uuid() });
+
+export const lessonBodySchema = z.array(connectedLessonBlockSchema).max(100);
+
+export const createLessonSchema = z.object({
+  moduleId: z.string().uuid(),
+  title: z.string().trim().min(2, "Use at least 2 characters.").max(180),
+  summary: z.string().trim().min(1, "Add a one-line summary.").max(500),
+  kind: z.enum(["video", "reading", "exercise"]),
+  durationMinutes: z.number().int().min(1).max(600),
+  isPreview: z.boolean().default(false),
+  body: lessonBodySchema.default([]),
+});
+
+export const updateLessonSchema = createLessonSchema.omit({ moduleId: true }).extend({
+  lessonId: z.string().uuid(),
+});
+
+export const outcomesSchema = z.object({
+  courseId: z.string().uuid(),
+  outcomes: z.array(z.string().trim().min(1).max(240)).max(12),
+});
+
+export const addResourceSchema = z.object({
+  lessonId: z.string().uuid(),
+  label: z.string().trim().min(1).max(120),
+  kind: z.enum(["link", "pdf", "sheet", "repo"]),
+  url: z
+    .string()
+    .trim()
+    .url("Use a full https:// address.")
+    .startsWith("https://", "Use a secure https:// address.")
+    .max(2048),
+});
+
+export type CreateCommunityInput = z.infer<typeof createCommunitySchema>;
+export type UpdateCommunityInput = z.infer<typeof updateCommunitySchema>;
+export type CreateCourseInput = z.infer<typeof createCourseSchema>;
+export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
+export type CreateModuleInput = z.infer<typeof createModuleSchema>;
+export type CreateLessonInput = z.infer<typeof createLessonSchema>;
+export type UpdateLessonInput = z.infer<typeof updateLessonSchema>;
+export type AddResourceInput = z.infer<typeof addResourceSchema>;
+
+export type CreatorWorkspace = Readonly<{
+  id: string;
+  name: string;
+  slug: string;
+}>;
+
+export type CreatorCategory = Readonly<{
+  id: string;
+  slug: string;
+  name: string;
+}>;
+
+export type CreatorLesson = Readonly<{
+  id: string;
+  title: string;
+  summary: string;
+  kind: "video" | "reading" | "exercise";
+  durationMinutes: number;
+  isPreview: boolean;
+  position: number;
+  body: z.infer<typeof connectedLessonBlockSchema>[];
+  resources: ReadonlyArray<{ id: string; label: string; kind: string; url: string }>;
+}>;
+
+export type CreatorModule = Readonly<{
+  id: string;
+  title: string;
+  position: number;
+  lessons: CreatorLesson[];
+}>;
+
+export type CreatorCourse = Readonly<{
+  id: string;
+  slug: string;
+  communityId: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  level: "beginner" | "intermediate" | "advanced";
+  status: "draft" | "published" | "archived";
+  outcomes: string[];
+  modules: CreatorModule[];
+}>;
+
+export type CreatorCommunity = Readonly<{
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  privacy: "public" | "private";
+  joinPolicy: "open" | "invite";
+  status: "draft" | "published" | "archived";
+  accentHue: number;
+  languages: string[];
+  categoryId: string | null;
+}>;
+
+export type CreatorWorkspaceSnapshot = {
+  workspace: CreatorWorkspace | null;
+  categories: CreatorCategory[];
+  community: CreatorCommunity | null;
+  courses: CreatorCourse[];
+};

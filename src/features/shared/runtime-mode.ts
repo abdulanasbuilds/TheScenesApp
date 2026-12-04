@@ -13,7 +13,13 @@ import { getSetupStatus } from "./setup.functions";
  */
 export type RuntimeConfigurationStatus = Readonly<{
   dataMode: DataMode;
-  requestedMode: "fixtures" | "supabase-local" | "supabase-staging" | "missing" | "invalid";
+  requestedMode:
+    | "fixtures"
+    | "supabase-local"
+    | "supabase-staging"
+    | "supabase-production"
+    | "missing"
+    | "invalid";
   ok: boolean;
   missingVariables: readonly string[];
   message: string;
@@ -29,7 +35,9 @@ const UNAVAILABLE: RuntimeConfigurationStatus = Object.freeze({
 });
 
 function toEffectiveMode(requestedMode: RuntimeConfigurationStatus["requestedMode"]): DataMode {
-  return requestedMode === "supabase-local" || requestedMode === "supabase-staging"
+  return requestedMode === "supabase-local" ||
+    requestedMode === "supabase-staging" ||
+    requestedMode === "supabase-production"
     ? requestedMode
     : "fixtures";
 }

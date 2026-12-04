@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Badge, Card, buttonClass } from "@/components/ui";
-import { categories, communities, courses, creators } from "@/data/seed";
+import { useApp } from "@/store/app-store";
 import { formatCompact } from "@/lib/utils";
 
 export const Route = createFileRoute("/about")({
@@ -59,7 +59,7 @@ const surfaces = [
   {
     icon: Compass,
     title: "Discover",
-    body: "Find communities, courses and creators by category, price and activity — with enough context to judge fit before joining.",
+    body: "Find communities and courses by subject and outcome, with the context you need to choose your next step.",
     href: "/explore",
     link: "Explore the catalogue",
   },
@@ -80,13 +80,14 @@ const surfaces = [
   {
     icon: Layers,
     title: "Teach and operate",
-    body: "A creator workspace for community settings, members, courses, events and commerce — with local-only preview actions.",
+    body: "A growing creator home for shaping your community and organising the lessons you want to share.",
     href: "/dashboard/creator",
     link: "Open creator workspace",
   },
 ];
 
 function AboutPage() {
+  const { categories, communities, courses } = useApp();
   return (
     <PublicShell active="/about">
       <section className="border-b border-slate-200 bg-white">
@@ -104,18 +105,17 @@ function AboutPage() {
               education into one place — without pretending every subject needs a feed.
             </p>
             <div className="mt-7 flex flex-wrap gap-2">
-              <a href="/explore" className={buttonClass("primary", "md")}>
-                Explore communities <ArrowRight className="h-4 w-4" />
+              <a href="/register" className={buttonClass("primary", "md")}>
+                Get started free <ArrowRight className="h-4 w-4" />
               </a>
-              <a href="/pricing" className={buttonClass("secondary", "md")}>
-                Free during early access
+              <a href="/explore" className={buttonClass("secondary", "md")}>
+                Explore communities
               </a>
             </div>
-            <dl className="mt-8 grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-4">
+            <dl className="mt-8 grid max-w-xl grid-cols-3 gap-4">
               {[
                 ["Communities", communities.length],
                 ["Courses", courses.length],
-                ["Creators", creators.length],
                 ["Categories", categories.length],
               ].map(([label, value]) => (
                 <div key={String(label)}>
@@ -355,9 +355,8 @@ function AboutPage() {
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
               <p className="font-bold">Coming soon</p>
               <p className="mt-1">
-                Production authentication, payments, payouts, email delivery, file storage, video
-                hosting and browser push. Every affected screen says Coming soon instead of faking
-                success.
+                Native video and file hosting, payments, payouts, marketplace sales, AI assistance,
+                messaging and advanced analytics.
               </p>
             </div>
           </Card>
@@ -372,7 +371,7 @@ function AboutPage() {
                 Join a community, open the next lesson, or publish a working note.
               </p>
               <a href="/register" className={buttonClass("secondary", "md", "mt-4 w-full")}>
-                Create a demo account
+                Get started free
               </a>
             </Card>
             <Card className="p-5">
@@ -385,22 +384,17 @@ function AboutPage() {
                 href="/dashboard/creator"
                 className={buttonClass("secondary", "md", "mt-3 w-full")}
               >
-                Preview the workspace
+                Start your creator journey
               </a>
             </Card>
             <Card className="p-5">
               <h2 className="text-sm font-bold text-slate-900">Need the details?</h2>
               <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                Read what free early access includes, or check which services are connected.
+                Get help with getting started, learning and growing your community.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a href="/pricing" className={buttonClass("ghost", "sm")}>
-                  Early access
-                </a>
-                <a href="/help" className={buttonClass("ghost", "sm")}>
-                  Help centre
-                </a>
-              </div>
+              <a href="/help" className={buttonClass("ghost", "sm", "mt-3")}>
+                Visit the help centre
+              </a>
             </Card>
           </div>
         </div>

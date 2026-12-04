@@ -1,4 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { getSetupStatus } from "@/features/shared/setup.functions";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   Bell,
@@ -27,6 +28,12 @@ import { formatDate, formatTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/c/$communityId/events/$eventId")({
+  beforeLoad: async () => {
+    const configuration = await getSetupStatus({ data: undefined });
+    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
+      throw redirect({ href: "/help#status" });
+    }
+  },
   loader: ({ params }) => {
     const community = getCommunity(params.communityId);
     const event = getEvent(params.eventId);

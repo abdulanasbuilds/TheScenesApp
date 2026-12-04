@@ -30,6 +30,8 @@ export type RateLimitPolicyName =
   | "community-join"
   | "course-enrol"
   | "lesson-complete"
+  | "creator-write"
+  | "onboarding-save"
   | "feedback";
 
 export type RateLimitPolicy = Readonly<{
@@ -79,6 +81,20 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
   "lesson-complete": Object.freeze({
     name: "lesson-complete",
     limit: 120,
+    windowMs: 300_000,
+    subject: "identity",
+    onProviderFailure: "fail-open",
+  }),
+  "creator-write": Object.freeze({
+    name: "creator-write",
+    limit: 120,
+    windowMs: 300_000,
+    subject: "identity",
+    onProviderFailure: "fail-open",
+  }),
+  "onboarding-save": Object.freeze({
+    name: "onboarding-save",
+    limit: 60,
     windowMs: 300_000,
     subject: "identity",
     onProviderFailure: "fail-open",
@@ -316,7 +332,9 @@ export function createRateLimitService(options: RateLimitServiceOptions = {}): R
 
   if (
     config.driver === "memory" &&
-    (options.dataMode ?? readRuntimeEnv().VITE_DATA_MODE) === "supabase-staging"
+    ["supabase-staging", "supabase-production"].includes(
+      options.dataMode ?? readRuntimeEnv().VITE_DATA_MODE ?? "",
+    )
   ) {
     log("warn", "rate_limit_memory_driver_in_staging", {
       note: "Distributed limiting is not configured; limits are per process.",

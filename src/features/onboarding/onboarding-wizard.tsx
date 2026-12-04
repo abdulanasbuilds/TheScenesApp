@@ -29,6 +29,7 @@ import {
   type OnboardingProfile,
   type OnboardingRole,
 } from "./contracts";
+import { saveOnboardingState } from "./onboarding.functions";
 import { saveOnboardingProfile } from "./profile-store";
 
 const STEP_LABELS = ["Goals & focus", "Profile", "First step"] as const;
@@ -105,9 +106,10 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
       firstCourseId: selectedCourse?.id ?? null,
       completedAt: new Date().toISOString(),
     };
-    saveOnboardingProfile(profile);
 
     if (dataMode === "fixtures") {
+      // Fixture/local mode keeps progress in the browser store; it is the persistence layer here.
+      saveOnboardingProfile(profile);
       signInDemo();
       if (selectedCourse) {
         try {
@@ -131,11 +133,29 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
 
     setSubmitting(true);
     const result = await updateOwnProfile({ data: { displayName: trimmed } });
-    setSubmitting(false);
     if (!result.ok) {
+      setSubmitting(false);
       setError(result.error.message);
       return;
     }
+    const onboarding = await saveOnboardingState({
+      data: {
+        role,
+        focusAreas,
+        avatarHue,
+        firstCourseId: selectedCourse?.id ?? null,
+        currentStep: 3,
+        completed: true,
+      },
+    });
+    setSubmitting(false);
+    if (!onboarding.ok) {
+      setError(onboarding.error.message);
+      return;
+    }
+    // The connected server save is authoritative; mirror it into the browser store only after it
+    // succeeds, so a failed save never leaves this browser marked as complete.
+    saveOnboardingProfile(profile);
     await router.invalidate();
     toast(
       "Profile updated",

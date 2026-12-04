@@ -27,7 +27,7 @@ import {
   Stat,
   buttonClass,
 } from "@/components/ui";
-import { useToast } from "@/store/app-store";
+import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/referrals")({
   head: () => ({ meta: [{ title: "Referrals — Creator workspace" }] }),
@@ -67,6 +67,37 @@ type Invite = {
 const seedInvites: Invite[] = [];
 
 function ReferralsPage() {
+  const { dataMode } = useApp();
+
+  if (dataMode === "supabase-production") {
+    return (
+      <CreatorShell active="referrals">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
+            <Badge tone="slate">Coming soon</Badge>
+            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
+              Referral tools are coming soon.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Referral links, attribution and rewards will open only when eligibility, abuse
+              controls and the entitlement ledger are connected.
+            </p>
+            <a
+              href="/dashboard/creator"
+              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Back to your creator home
+            </a>
+          </Card>
+        </div>
+      </CreatorShell>
+    );
+  }
+
+  return <ReferralsLocalPage />;
+}
+
+function ReferralsLocalPage() {
   const { toast } = useToast();
   const [commission, setCommission] = useState(30);
   const [invites, setInvites] = useState<Invite[]>(seedInvites);

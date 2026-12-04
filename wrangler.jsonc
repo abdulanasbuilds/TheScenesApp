@@ -19,18 +19,22 @@
   // same environment the dashboard shows; Cloudflare warns if dashboard variables and the
   // committed config drift apart. Secrets must never be added here.
   "vars": {
-    "VITE_DATA_MODE": "fixtures",
-    "RATE_LIMIT_DRIVER": "memory",
-    "FEEDBACK_PROVIDER": "memory"
+    "APP_RUNTIME": "production",
+    "VITE_DATA_MODE": "supabase-production",
+    "RATE_LIMIT_DRIVER": "upstash",
+    // Feedback delivery stays disabled until the GitHub issue repository and its fine-grained
+    // token are provisioned as Worker secrets. `memory` reports "disabled" in production instead
+    // of advertising a misconfigured GitHub integration.
+    "FEEDBACK_PROVIDER": "memory",
   },
   "assets": {
     "binding": "ASSETS",
-    "directory": "./.output/public"
+    "directory": "./.output/public",
   },
   "rules": [
     {
       "type": "ESModule",
-      "globs": ["**/*.mjs", "**/*.js"]
-    }
-  ]
+      "globs": ["**/*.mjs", "**/*.js"],
+    },
+  ],
 }

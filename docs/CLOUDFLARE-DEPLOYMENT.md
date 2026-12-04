@@ -1,11 +1,15 @@
 # Cloudflare deployment and runtime configuration
 
-**Status:** a **fixtures-mode preview** is deployed and public at
-`https://thescenesapp.abdulanas.workers.dev/` (Cloudflare Worker `thescenesapp`, account
-`e42e083bcff4407bb54742be6c390108`). It carries no connected backend: `VITE_DATA_MODE=fixtures`.
-Connected/staging deployment remains a separately approved operation and has not been performed. This
-document describes how the built application is configured on Cloudflare.
+**Status:** the currently deployed Worker remains the older fixtures-mode preview until a reviewed
+production release is merged and deployed. The production configuration on branch
+`mvp/real-product-onboarding-and-publishing` sets `APP_RUNTIME=production` and
+`VITE_DATA_MODE=supabase-production`. That branch has not been merged or deployed. With the production
+Supabase URL/key absent, the app intentionally displays a customer-facing preparation page and does
+not create fixture accounts. No production database or credentials have been created by this change.
 
+The existing Supabase project `okdzuqgzgnmmbtjxdaci` remains PRE-PRODUCTION and must never be used for
+production customer data. Create a separate, business-controlled Supabase production project with
+fresh credentials before the release is enabled.
 Related: `docs/INTEGRATIONS.md`, `docs/PHASE-4-PLAN.md`, ADR-045.
 
 ## How this repository deploys (GitHub-connected Workers Builds)
@@ -54,40 +58,43 @@ Supabase SSR client and the runtime environment reader rely on the Node compatib
 
 ## Variables to set in the Cloudflare dashboard
 
-Set these under **Workers → (worker) → Settings → Variables and Secrets**. Use *Secret* for every value
-that must not be readable in the dashboard log, and *Variable* for non-secret modes/names.
+Set these under **Workers → (worker) → Settings → Variables and Secrets**. Use _Secret_ for every value
+that must not be readable in the dashboard log, and _Variable_ for non-secret modes/names.
 
-### Required for a connected deployment
+### Required for the production Worker
 
-| Name | Kind | Example / rule |
-|---|---|---|
-| `VITE_DATA_MODE` | Variable | `supabase-staging` (or `fixtures` for a public preview with no backend) |
-| `VITE_SUPABASE_URL` | Variable | `https://okdzuqgzgnmmbtjxdaci.supabase.co` (must match `https://<20-char>.supabase.co`) |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | `sb_publishable_...` (publishable key only; never a secret/service key) |
+| Name                            | Kind     | Required value                                                                     |
+| ------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `APP_RUNTIME`                   | Variable | `production`                                                                       |
+| `VITE_DATA_MODE`                | Variable | `supabase-production`                                                              |
+| `VITE_SUPABASE_URL`             | Variable | HTTPS URL of the NEW production Supabase project; never the pre-production project |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | Publishable key for that same production project only                              |
+| `APP_ORIGIN`                    | Variable | Exact canonical HTTPS origin for The Scenes, with no path or wildcard              |
 
-`VITE_` values are the only configuration the browser may see. The publishable key is designed to be
-public; Row Level Security is what protects data.
+Production runtime rejects fixture and staging modes. It will not silently fall back to browser-local accounts or seeded content. Until a valid production URL and publishable key are configured, visitors see the friendly preparation page.
+
+`VITE_` values are visible to the browser. The publishable key is designed to be public; database grants and RLS protect the data. NEVER place a secret/service-role key behind a `VITE_` name.
 
 ### Rate limiting (P4-S2) — required before public launch
 
-| Name | Kind | Notes |
-|---|---|---|
-| `RATE_LIMIT_DRIVER` | Variable | `upstash` to enable the distributed limiter |
-| `UPSTASH_REDIS_REST_URL` | Secret | Scoped Upstash REST endpoint |
-| `UPSTASH_REDIS_REST_TOKEN` | Secret | Scoped Upstash REST token |
-| `RATE_LIMIT_HASH_SECRET` | Secret | At least 16 characters; used to hash limiter subjects |
+| Name                       | Kind     | Notes                                                 |
+| -------------------------- | -------- | ----------------------------------------------------- |
+| `RATE_LIMIT_DRIVER`        | Variable | `upstash` to enable the distributed limiter           |
+| `UPSTASH_REDIS_REST_URL`   | Secret   | Scoped Upstash REST endpoint                          |
+| `UPSTASH_REDIS_REST_TOKEN` | Secret   | Scoped Upstash REST token                             |
+| `RATE_LIMIT_HASH_SECRET`   | Secret   | At least 16 characters; used to hash limiter subjects |
 
 If `RATE_LIMIT_DRIVER=upstash` is set but any value is missing or invalid, the limiter reports
 `misconfigured` (it does not silently fall back to per-instance memory in a hosted deployment).
 
 ### Feedback (P4-S4 / ADR-049) — optional GitHub Issue channel
 
-| Name | Kind | Notes |
-|---|---|---|
-| `FEEDBACK_PROVIDER` | Variable | `github` creates Issues; `memory` keeps a local preview inbox (default; reported `disabled` in hosted mode) |
-| `GITHUB_FEEDBACK_REPO` | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback` |
-| `GITHUB_FEEDBACK_TOKEN` | Secret | Fine-grained token scoped to the feedback repository with Issues read/write |
-| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com` |
+| Name                       | Kind     | Notes                                                                                                       |
+| -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `FEEDBACK_PROVIDER`        | Variable | `github` creates Issues; `memory` keeps a local preview inbox (default; reported `disabled` in hosted mode) |
+| `GITHUB_FEEDBACK_REPO`     | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback`                                  |
+| `GITHUB_FEEDBACK_TOKEN`    | Secret   | Fine-grained token scoped to the feedback repository with Issues read/write                                 |
+| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com`                                                              |
 
 A complete GitHub configuration reports `ready`; an incomplete one reports `misconfigured` and
 submissions fail closed with `UNAVAILABLE` instead of silently going nowhere. Success is claimed only
@@ -104,11 +111,11 @@ runtime does not read SMTP credentials.
 These are reported `disabled` in **Settings → Account → Connected services**, regardless of variables,
 because their code path is not enabled in this build:
 
-| Integration | Variables it would read | Why it stays disabled |
-|---|---|---|
-| Web push (P4-S6) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Needs founder approval plus a Cloudflare/workerd compatibility proof |
-| Application email (Resend) | `RESEND_API_KEY`, `EMAIL_FROM` | No approved application-originated email event |
-| Platform object storage (P4-S7) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | No approved concrete platform-managed object |
+| Integration                     | Variables it would read                                                                 | Why it stays disabled                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Web push (P4-S6)                | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                | Needs founder approval plus a Cloudflare/workerd compatibility proof |
+| Application email (Resend)      | `RESEND_API_KEY`, `EMAIL_FROM`                                                          | No approved application-originated email event                       |
+| Platform object storage (P4-S7) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | No approved concrete platform-managed object                         |
 
 Adding these variables alone will not activate the feature. Do not set them expecting an effect.
 
@@ -126,7 +133,7 @@ Adding these variables alone will not activate the feature. Do not set them expe
    - **Settings → Account → Connected services** reports Supabase `Ready`, rate limiting `Ready` when
      Upstash is configured, and account email `Ready`;
    - feedback creates a GitHub Issue (one founder-controlled test message) and reports `ready` in the
-      integration report;
+     integration report;
 5. Record the run as evidence under `docs/evidence/phase-4/`.
 
 If a connected mode is misconfigured, the root renders a **Configuration required** page listing the
