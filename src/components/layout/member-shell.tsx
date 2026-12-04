@@ -27,7 +27,7 @@ const nav = [
 ];
 
 export function MemberShell({ active, children }: { active: MemberSection; children: ReactNode }) {
-  const { currentMember, unreadCount, state } = useApp();
+  const { currentMember, unreadCount, state, dataMode } = useApp();
   useGlobalSearchShortcut();
   return (
     <div className="min-h-screen bg-slate-50">
@@ -71,9 +71,9 @@ export function MemberShell({ active, children }: { active: MemberSection; child
             </a>
             <a
               href="/settings"
-              aria-label={`${initials(currentMember?.name ?? "Preview member")} — open your profile`}
+              aria-label={`${initials(currentMember?.name ?? "Member")} — open your profile`}
             >
-              <Avatar name={currentMember?.name ?? "Preview member"} size={34} online />
+              <Avatar name={currentMember?.name ?? "Member"} size={34} online />
             </a>
           </div>
         </div>
@@ -135,17 +135,21 @@ export function MemberShell({ active, children }: { active: MemberSection; child
           <div className="mt-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-indigo-700" />
-              <p className="text-xs font-bold text-slate-900">Preview session</p>
+              <p className="text-xs font-bold text-slate-900">
+                {dataMode === "fixtures" ? "Preview session" : "Your account"}
+              </p>
             </div>
             <p className="mt-1 text-[11px] leading-4 text-slate-500">
-              Activity and progress live only in browser memory.
+              {dataMode === "fixtures"
+                ? "Activity and progress live only in browser memory."
+                : "Learning progress and activity are saved to your account."}
             </p>
             <Badge tone="green" className="mt-2">
               <span
                 className="mr-1.5 inline-block h-2 w-2 rounded-full bg-current align-middle"
                 aria-hidden="true"
               />
-              Local state
+              {dataMode === "fixtures" ? "Local state" : "Synced"}
             </Badge>
           </div>
         </div>

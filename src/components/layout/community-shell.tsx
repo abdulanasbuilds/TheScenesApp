@@ -143,9 +143,9 @@ export function CommunityShell({
                 <button
                   type="button"
                   className="flex items-center gap-1 rounded-full p-0.5 pr-1 text-slate-500 hover:bg-slate-100"
-                  aria-label={`${initials(currentMember?.name ?? "Preview learner")} — ${currentMember?.name ?? "Preview learner"} account menu`}
+                  aria-label={`${initials(currentMember?.name ?? "Member")} — ${currentMember?.name ?? "Member"} account menu`}
                 >
-                  <Avatar name={currentMember?.name ?? "Preview learner"} size={34} online />
+                  <Avatar name={currentMember?.name ?? "Member"} size={34} online />
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
               </DropdownTrigger>

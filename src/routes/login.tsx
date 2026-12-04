@@ -76,7 +76,7 @@ function LoginPage() {
           ? "Use the prefilled demo details or any valid-looking email. This form validates locally and never sends a password."
           : dataMode === "supabase-staging" || dataMode === "supabase-production"
             ? "Sign in with your The Scenes account and continue where you left off."
-            : "Sign in to the isolated local learning environment. Live accounts are coming soon."
+            : "Sign in with your The Scenes account and continue where you left off."
       }
       footer={
         <>

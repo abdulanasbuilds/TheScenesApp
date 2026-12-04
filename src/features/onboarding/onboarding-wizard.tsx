@@ -465,7 +465,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                       href={firstLessonHref(selectedCourse)}
                       className="font-bold underline underline-offset-2"
                     >
-                      Preview it now
+                      Open it now
                     </a>
                   </p>
                 ) : null}
@@ -525,8 +525,8 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                 </ol>
                 <p className="mt-4 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-4 text-slate-500">
                   <Users className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  Publishing, payments and live sessions stay in preview until their integrations
-                  are connected.
+                  Course publishing is available from your creator workspace. Payments and live
+                  sessions are coming soon.
                 </p>
               </Card>
             </div>

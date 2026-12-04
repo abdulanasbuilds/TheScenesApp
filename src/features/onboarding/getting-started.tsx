@@ -232,7 +232,8 @@ export function LearnerGettingStarted() {
  * most valuable action: publishing a first course.
  */
 export function CreatorFirstCourseChecklist() {
-  const { profile, hydrated } = useOnboardingProfile();
+  const { dataMode } = useApp();
+  const { profile, hydrated } = useOnboardingProfile(dataMode === "fixtures");
   const [dismissed, setDismissed] = useState(false);
   const [done, setDone] = useState<string[]>([]);
 
@@ -354,8 +355,9 @@ export function CreatorFirstCourseChecklist() {
       </ul>
       <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-4 text-slate-500">
         <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Progress here lasts this session. Publishing stays in preview until its integrations are
-        connected.
+        {dataMode === "fixtures"
+          ? "Progress here lasts this session. Publishing is demonstrated locally in preview mode."
+          : "Your progress is saved to your account. Publishing is available from your creator workspace."}
       </p>
     </Card>
   );
