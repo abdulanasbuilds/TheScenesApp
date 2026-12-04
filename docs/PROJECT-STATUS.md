@@ -14,7 +14,8 @@ but their old status paragraphs do not override this page, `AGENTS.md` or accept
 
 This pass addressed the founder's workspace objective: real creator/member functionality with no
 fake controls, no simulated success and no "Coming soon" placeholders in the connected experience.
-All changes are local and uncommitted at the time of writing; no push, deploy or hosted mutation ran.
+It is committed as `b42da17`, pushed to `main`, and deployed to production on 4 December 2026 after
+founder approval.
 
 **Implemented and verified locally**
 
@@ -38,13 +39,17 @@ All changes are local and uncommitted at the time of writing; no push, deploy or
   Public status and marketing copy that previously said "Coming soon" now says "Not available yet",
   which makes no timing promise. Fixture-mode previews keep their deterministic sample data.
 
-**Awaiting founder approval**
+**Applied to THE SCENES**
 
-1. Apply additive migration `supabase/migrations/20261204090000_mvp_0022_creator_member_directory.sql`
-   to THE SCENES. It only creates/replaces one SECURITY DEFINER function and grants execute to
-   `authenticated`; it changes no table, policy or existing grant. Until it is applied, the Members
-   panel and the Overview member count show an unavailable state. No hosted migration has been run.
-2. Community posts/comments, tags, events and file uploads still have no production tables or storage
+1. Migration `20261204090000_mvp_0022_creator_member_directory.sql` was applied on 4 December 2026.
+   It creates one SECURITY DEFINER function with an empty `search_path`, revokes execute from
+   `public` and grants execute only to `authenticated`; it changes no table, policy or existing
+   grant. Verified in the hosted database: the function exists, is SECURITY DEFINER, and only
+   `authenticated` can execute it.
+
+**Still not implemented**
+
+1. Community posts/comments, tags, events and file uploads still have no production tables or storage
    bucket. They remain unimplemented and no placeholder control is shown for them.
 
 **Verification on this tree**
@@ -54,8 +59,18 @@ All changes are local and uncommitted at the time of writing; no push, deploy or
 - Fixture browser suite: desktop **21 passed, 6 expected skips**; mobile **19 passed, 8 expected
   skips**; 0 failed. The canonical-route and discovered-internal-link checks pass, so no nav or footer
   link returns a missing page.
-- Not run: connected/hosted browser flows and the members RPC, because the migration is not applied
-  and no local database runtime (Docker) is available.
+- Not run: connected/hosted browser flows that require a signed-in manager, because no account
+  credentials were used here. The founder tests those in the live app.
+
+**Live verification after deploy**
+
+- `/marketplace` and `/help` now serve the new not-available copy; the previous "Coming soon"
+  wording is gone from those responses.
+- 63 same-origin links discovered on `/`, `/explore`, `/help`, `/about`, `/pricing`,
+  `/become-a-teacher` and `/marketplace` were requested; every page link returned HTTP 200 and no
+  page rendered the not-found screen.
+- `/categories/ai-automation` correctly returns 404 because the hosted taxonomy uses `ai`, `design`,
+  `web-product`, `business-freelancing` and `content`; the old slug only exists in fixture data.
 
 ## Public launch â€” 4 December 2026
 
