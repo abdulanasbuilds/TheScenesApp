@@ -25,11 +25,14 @@ The founder authorized immediate public launch. Completed:
 - The fixture catalogue still exists for deterministic local tests but contains no invented creators,
   communities, courses, posts, events or products; connected routes read Supabase only.
 
-Live verification after the production build: `/`, `/explore`, `/login` and `/register` return HTTP 200
-with no fixture, preview, demo or legacy-branding text. The hosted catalogue contains 0 communities, 0
-courses, 0 lessons and 5 categories. The remote repository keeps only `main`; all 35 stale branches were
-deleted and the 16 legacy pull requests were closed. Connected onboarding no longer reads or writes
-`localStorage`; the server command is authoritative and only a same-session in-memory mirror remains.
+Live verification after the final production build (`2c4b0bb`): `/`, `/explore`, `/login`, `/register`,
+`/pricing`, `/about`, `/help`, `/become-a-teacher`, `/search` and `/categories/ai` return HTTP 200 with no
+fixture, demo, legacy-branding or "preview build / live accounts coming soon" text. Public auth pages now
+state that the platform is live. The hosted catalogue contains 0 communities, 0 courses, 0 lessons and 5
+categories. The remote repository keeps only `main`; all 35 stale branches were deleted and the 16 legacy
+pull requests were closed. Local stale branches and worktrees were also removed. Connected onboarding no
+longer reads or writes `localStorage`; the server command is authoritative and only a same-session
+in-memory mirror remains.
 **Accepted risk:** Wave 5 representative-load, burst/recovery and restore rehearsal has not run. The
 public launch therefore makes no scale or issue-free promise. Feedback delivery and real-account
 email delivery still require founder-side provider verification after launch.
