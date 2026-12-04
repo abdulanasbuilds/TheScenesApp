@@ -3,7 +3,12 @@ import { getRequestUrl } from "@tanstack/react-start/server";
 import { PublicAppError } from "../../features/shared/safe-handler";
 import type { z } from "zod";
 import { buildEmailConfirmationRedirect } from "../../features/auth/redirects";
-import type { signInSchema, signUpSchema, updateProfileSchema } from "../../features/auth/schemas";
+import type {
+  signInSchema,
+  signUpSchema,
+  updateProfileSchema,
+  uploadProfileImageSchema,
+} from "../../features/auth/schemas";
 import { getServerEnv } from "../env.server";
 import { applyPrivateNoStoreResponse } from "../http/errors.server";
 import { readRuntimeEnv } from "../runtime-env.server";
@@ -11,10 +16,12 @@ import { ProfileRepository } from "../repositories/profile.repository.server";
 import { assertRateLimit, consumeRateLimit } from "../security/rate-limit.server";
 import { getVerifiedPrincipal } from "../supabase/auth.server";
 import { createRequestSupabaseClient } from "../supabase/server-client.server";
+import { assertUploadRateLimit, removeOwnedMedia, uploadImage } from "./media.service.server";
 
 type SignUpInput = z.infer<typeof signUpSchema>;
 type SignInInput = z.infer<typeof signInSchema>;
 type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+type UploadProfileImageInput = z.infer<typeof uploadProfileImageSchema>;
 
 export async function signUp(input: SignUpInput) {
   applyPrivateNoStoreResponse();
@@ -93,4 +100,45 @@ export async function updateProfile(input: UpdateProfileInput) {
   } catch {
     throw new PublicAppError("CONFLICT", "We could not save that profile update.");
   }
+}
+
+/**
+ * Replace the caller's avatar or cover image.
+ *
+ * The image is written to object storage under the caller's own folder and the profile row is then
+ * updated with the public URL. If the database write fails the freshly written object is removed, so
+ * a failed upload never leaves a stray file. The previous image, when it was also ours, is removed
+ * after the row is updated.
+ */
+export async function uploadProfileImage(input: UploadProfileImageInput) {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Please sign in again.");
+  await assertUploadRateLimit(principal.userId);
+
+  const client = createRequestSupabaseClient();
+  const repo = new ProfileRepository(client);
+  const existing = await repo.findPublicProfile(principal.userId);
+  if (!existing) throw new PublicAppError("UNAUTHENTICATED", "Please sign in again.");
+
+  const uploaded = await uploadImage({
+    userId: principal.userId,
+    kind: input.kind,
+    contentType: input.contentType,
+    dataBase64: input.dataBase64,
+  });
+
+  const column = input.kind === "avatar" ? "avatar_url" : "cover_url";
+  const profile = await repo
+    .updateOwnImage(principal.userId, column, uploaded.url)
+    .catch(async () => {
+      await removeOwnedMedia(principal.userId, uploaded.url);
+      throw new PublicAppError("CONFLICT", "We could not save that image. Please try again.");
+    });
+
+  const previous = input.kind === "avatar" ? existing.avatarUrl : existing.coverUrl;
+  if (previous && previous !== uploaded.url) {
+    await removeOwnedMedia(principal.userId, previous);
+  }
+  return { changed: true as const, profile };
 }

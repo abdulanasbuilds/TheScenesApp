@@ -213,10 +213,24 @@ const postTitleSchema = z
   .nullable();
 const commentBodySchema = z.string().trim().min(1, "Write a comment.").max(2_000);
 
+/**
+ * A post image URL. It must be an absolute URL; the service additionally rejects anything that does
+ * not live under this deployment's own media origin, so an arbitrary external image can never be
+ * persisted on a post.
+ */
+const postImageUrlSchema = z
+  .string()
+  .trim()
+  .url("Use the uploaded image address.")
+  .max(500)
+  .nullable()
+  .optional();
+
 export const createPostSchema = z.object({
   communityId: z.string().uuid(),
   title: postTitleSchema,
   body: postBodySchema,
+  imageUrl: postImageUrlSchema,
 });
 
 export const updatePostSchema = z.object({
@@ -224,7 +238,23 @@ export const updatePostSchema = z.object({
   postId: z.string().uuid(),
   title: postTitleSchema,
   body: postBodySchema,
+  imageUrl: postImageUrlSchema,
 });
+
+/**
+ * Image upload for a community post. Same bounded base64 contract as profile uploads; the server
+ * writes the bytes to object storage and returns the public URL that the composer then submits with
+ * the post.
+ */
+export const uploadPostImageSchema = z
+  .object({
+    communityId: z.string().uuid(),
+    contentType: z.enum(["image/png", "image/jpeg", "image/webp"], {
+      message: "Use a PNG, JPEG or WebP image.",
+    }),
+    dataBase64: z.string().min(1, "Choose an image.").max(8_000_000, "Keep images under 5 MB."),
+  })
+  .strict();
 
 export const deletePostSchema = z.object({
   communityId: z.string().uuid(),
@@ -254,6 +284,7 @@ export type DeletePostInput = z.infer<typeof deletePostSchema>;
 export type CreatePostCommentInput = z.infer<typeof createPostCommentSchema>;
 export type UpdatePostCommentInput = z.infer<typeof updatePostCommentSchema>;
 export type DeletePostCommentInput = z.infer<typeof deletePostCommentSchema>;
+export type UploadPostImageInput = z.infer<typeof uploadPostImageSchema>;
 
 export type CreatorPostComment = Readonly<{
   id: string;
@@ -274,8 +305,12 @@ export type CreatorPost = Readonly<{
   authorId: string;
   authorName: string;
   authorHandle: string;
+  /** Absolute public URL of the author's avatar, or null when they use initials. */
+  authorAvatarUrl: string | null;
   title: string | null;
   body: string;
+  /** Absolute public URL of an attached image stored on this deployment's media origin, or null. */
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
   /** True when the signed-in caller wrote this post and may edit it. */

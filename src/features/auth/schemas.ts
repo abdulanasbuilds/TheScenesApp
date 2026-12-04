@@ -35,6 +35,24 @@ export const updateProfileSchema = z
   })
   .strict();
 
+/**
+ * Profile image upload. The browser reads the chosen file as a base64 data URL and posts it here;
+ * the server validates the declared content type, decodes the bytes, enforces a size cap and writes
+ * to object storage. Keeping the payload bounded (≈5 MB decoded) protects the Worker from memory
+ * pressure and matches the storage service's own limit.
+ */
+const imageContentTypeSchema = z.enum(["image/png", "image/jpeg", "image/webp"], {
+  message: "Use a PNG, JPEG or WebP image.",
+});
+
+export const uploadProfileImageSchema = z
+  .object({
+    kind: z.enum(["avatar", "cover"]),
+    contentType: imageContentTypeSchema,
+    dataBase64: z.string().min(1, "Choose an image.").max(8_000_000, "Keep images under 5 MB."),
+  })
+  .strict();
+
 /** Recovery request input. Email is normalized exactly like sign-up/sign-in. */
 export const passwordRecoveryRequestSchema = z.object({ email: emailSchema }).strict();
 

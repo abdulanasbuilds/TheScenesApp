@@ -242,6 +242,7 @@ export type Database = {
           community_id: string
           created_at: string
           id: string
+          image_url: string | null
           title: string | null
           updated_at: string
         }
@@ -251,6 +252,7 @@ export type Database = {
           community_id: string
           created_at?: string
           id?: string
+          image_url?: string | null
           title?: string | null
           updated_at?: string
         }
@@ -260,6 +262,7 @@ export type Database = {
           community_id?: string
           created_at?: string
           id?: string
+          image_url?: string | null
           title?: string | null
           updated_at?: string
         }
@@ -727,7 +730,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           bio: string | null
+          cover_url: string | null
           created_at: string
           display_name: string
           handle: string
@@ -738,7 +743,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          avatar_url?: string | null
           bio?: string | null
+          cover_url?: string | null
           created_at?: string
           display_name: string
           handle: string
@@ -749,7 +756,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar_url?: string | null
           bio?: string | null
+          cover_url?: string | null
           created_at?: string
           display_name?: string
           handle?: string
@@ -995,6 +1004,14 @@ export type Database = {
       create_post_comment: {
         Args: { p_post_id: string; p_body: string; p_request_id: string }
         Returns: Json
+      }
+      set_community_post_image: {
+        Args: { p_post_id: string; p_image_url: string | null; p_request_id: string }
+        Returns: Json
+      }
+      can_post_in_community: {
+        Args: { p_community_id: string }
+        Returns: boolean
       }
       delete_community_post: {
         Args: { p_post_id: string; p_request_id: string }

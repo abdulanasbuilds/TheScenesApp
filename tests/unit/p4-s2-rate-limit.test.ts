@@ -50,6 +50,7 @@ describe("P4-S2 policies and subject hashing", () => {
       "creator-write",
       "onboarding-save",
       "account-write",
+      "media-upload",
       "feedback",
     ]);
     expect(RATE_LIMIT_POLICIES.signup).toMatchObject({ limit: 10, windowMs: 900_000 });
@@ -76,6 +77,11 @@ describe("P4-S2 policies and subject hashing", () => {
       limit: 120,
     });
     expect(RATE_LIMIT_POLICIES["account-write"].onProviderFailure).toBe("fail-open");
+    expect(RATE_LIMIT_POLICIES["media-upload"]).toMatchObject({
+      subject: "identity",
+      limit: 20,
+    });
+    expect(RATE_LIMIT_POLICIES["media-upload"].onProviderFailure).toBe("fail-closed");
   });
 
   test("hashes email subjects one way and normalizes case/whitespace", async () => {

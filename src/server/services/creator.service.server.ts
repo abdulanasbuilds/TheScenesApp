@@ -7,6 +7,8 @@ import { getVerifiedPrincipal } from "../supabase/auth.server";
 import { createRequestSupabaseClient } from "../supabase/server-client.server";
 import { PublicAppError } from "../../features/shared/safe-handler";
 import { assertRateLimit, consumeRateLimit } from "../security/rate-limit.server";
+import { isOwnMediaUrl } from "../storage/r2.server";
+import { assertUploadRateLimit, uploadImage } from "./media.service.server";
 import type {
   AddResourceInput,
   CreateCommunityInput,
@@ -25,6 +27,7 @@ import type {
   UpdateLessonInput,
   UpdatePostCommentInput,
   UpdatePostInput,
+  UploadPostImageInput,
 } from "../../features/creator/contracts";
 
 /**
@@ -75,6 +78,18 @@ function mapFailure(code: string | undefined): PublicAppError {
 
 function mutationGuard(repo: CreatorRepository, result: { ok: boolean; code?: string }): void {
   if (!result.ok) throw mapFailure(result.code);
+}
+
+/**
+ * Reject any post image that does not live on this deployment's own media origin. This keeps an
+ * arbitrary external URL (or a tracking pixel) from being persisted on a post even if a crafted
+ * request bypasses the composer.
+ */
+function assertOwnPostImage(imageUrl: string | null | undefined): void {
+  if (imageUrl == null) return;
+  if (!isOwnMediaUrl(imageUrl)) {
+    throw new PublicAppError("VALIDATION", "That image address is not allowed.");
+  }
 }
 
 function toJson(value: unknown): Json {
@@ -300,12 +315,14 @@ export async function getCommunityPosts(communityId: string): Promise<CreatorPos
 }
 
 export async function createPost(input: CreatePostInput, requestId: string): Promise<CreatorPosts> {
+  assertOwnPostImage(input.imageUrl);
   const { repo, userId } = await requireCreator("Sign in to post in your community.");
   mutationGuard(repo, await repo.createPost(input, requestId));
   return repo.listCommunityPosts(input.communityId, userId);
 }
 
 export async function updatePost(input: UpdatePostInput, requestId: string): Promise<CreatorPosts> {
+  assertOwnPostImage(input.imageUrl);
   const { repo, userId } = await requireCreator("Sign in to edit your post.");
   mutationGuard(repo, await repo.updatePost(input, requestId));
   return repo.listCommunityPosts(input.communityId, userId);
@@ -342,4 +359,37 @@ export async function deletePostComment(
   const { repo, userId } = await requireCreator("Sign in to remove a comment.");
   mutationGuard(repo, await repo.deleteComment(input.commentId, requestId));
   return repo.listCommunityPosts(input.communityId, userId);
+}
+
+/**
+ * Store one image for a community post and return its public URL.
+ *
+ * Authorization happens before any byte is stored: the caller must be able to post in the target
+ * community (checked by the database), and uploads are rate-limited per account. The composer then
+ * submits the returned URL with the create/update command.
+ */
+export async function uploadCommunityPostImage(
+  input: UploadPostImageInput,
+): Promise<Readonly<{ url: string }>> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to add an image.");
+  await assertUploadRateLimit(principal.userId);
+
+  const client = createRequestSupabaseClient();
+  const { data: allowed, error } = await client.rpc("can_post_in_community", {
+    p_community_id: input.communityId,
+  });
+  if (error) throw error;
+  if (allowed !== true) {
+    throw new PublicAppError("FORBIDDEN", "You cannot add an image to this community.");
+  }
+
+  const uploaded = await uploadImage({
+    userId: principal.userId,
+    kind: "post",
+    contentType: input.contentType,
+    dataBase64: input.dataBase64,
+  });
+  return { url: uploaded.url };
 }

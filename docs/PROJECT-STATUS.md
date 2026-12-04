@@ -10,6 +10,53 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Member image uploads on Cloudflare R2 - 4 December 2026
+
+On explicit founder instruction ("create a bucket and make sure everything upload is possible,
+cloudflare r2 not supabase"), platform-managed image storage moves to Cloudflare R2. This supersedes the
+earlier "no storage bucket" note for member images; the Supabase Storage buckets created earlier the same
+day are unused and pending deletion.
+
+**Implemented locally**
+
+- New R2 bucket `thescenes-media` (Western Europe, WEUR) with a custom domain `media.thescenes.app`,
+  created through the founder's own Cloudflare dashboard. Public reads are served from that origin; the
+  Worker never proxies image bytes.
+- Uploads use the Worker's R2 binding (`MEDIA`), configured in the committed `wrangler.jsonc`, so no
+  storage credential is stored in the application environment. `bunx wrangler deploy --dry-run` confirms
+  `env.MEDIA (thescenes-media) R2 Bucket` and `env.R2_PUBLIC_BASE_URL` are bound.
+- Server adapter (`src/server/storage/r2.server.ts`) and media service (`media.service.server.ts`):
+  PNG/JPEG/WebP only, decoded size capped at 5 MB, objects stored under the caller's own folder, and a
+  new `media-upload` rate-limit policy (20 / 5 min, fail-closed).
+- Profile avatar and cover uploads in Account Settings, and a post-image composer with preview and
+  author-only remove in the creator workspace. `CreatorPost` now carries the author avatar and post
+  image, rendered from the media origin.
+- Security: image URLs are only accepted when they live under this deployment's media origin
+  (`isOwnMediaUrl`); the post-image upload checks `can_post_in_community` before any byte is stored;
+  profile writes stay pinned to the caller's own active row through the existing `profiles_update_own`
+  policy and additive column grants.
+- Migration `20261204120000_mvp_0024_media_uploads.sql` (authored, not yet applied): adds
+  `profiles.avatar_url`/`profiles.cover_url`, `community_posts.image_url`, the author-only
+  `set_community_post_image` command, and a read-only `can_post_in_community` wrapper. Additive only.
+
+**Verification on this tree**
+
+- `bun run typecheck` (app + scripts), `bun run lint` (touched files), `bun run build`: pass.
+- Unit suite: **336 passed, 0 failed** across 27 files (new cases for the upload contracts and the
+  `media-upload` policy). `bun run verify:client-boundary`: verified.
+- `wrangler deploy --dry-run`: binding present (see above).
+- Not run: the live upload round-trip. It needs the migration applied to THE SCENES and a deployment,
+  both of which are separate founder-approved actions. Local development has no Worker binding, so
+  uploads fail closed with `UNAVAILABLE` instead of faking success.
+
+**Remaining for this slice**
+
+1. Apply `20261204120000_mvp_0024_media_uploads.sql` to THE SCENES, then deploy, then verify the upload
+   round-trip in the founder's browser.
+2. Delete the two unused Supabase Storage buckets created earlier the same day.
+3. Community and course *cover* pickers in the creator workspace remain preview-only (they predate this
+   slice and have no persisted column); they are not claimed to upload.
+
 ## Community posts and comments - 4 December 2026
 
 This pass addresses the "Community must work" part of the workspace mandate. The connected creator

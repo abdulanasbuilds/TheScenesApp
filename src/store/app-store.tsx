@@ -52,6 +52,8 @@ type SessionUser = {
   headline?: string | null;
   bio?: string | null;
   location?: string | null;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
 };
 
 type AppState = {
@@ -323,6 +325,8 @@ function viewerUser(viewer: ViewerDTO): SessionUser {
     headline: viewer.headline,
     bio: viewer.bio,
     location: viewer.location,
+    avatarUrl: viewer.avatarUrl,
+    coverUrl: viewer.coverUrl,
   };
 }
 
@@ -398,6 +402,8 @@ export function AppProvider({
       headline: state.user.headline ?? "",
       bio: state.user.bio ?? "",
       location: state.user.location ?? "",
+      ...(state.user.avatarUrl ? { avatarUrl: state.user.avatarUrl } : {}),
+      ...(state.user.coverUrl ? { coverUrl: state.user.coverUrl } : {}),
       joined: "",
       points: 0,
       level: 1,

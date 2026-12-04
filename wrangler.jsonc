@@ -29,11 +29,23 @@
     "VITE_SUPABASE_URL": "https://okdzuqgzgnmmbtjxdaci.supabase.co",
     "VITE_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_fmcj7KwH35meV8U3wHa57Q_MDBoSMvV",
     "RATE_LIMIT_DRIVER": "upstash",
+    // Public origin for uploaded media. The `MEDIA` R2 binding below is served through this
+    // bucket's custom domain; the app stores only absolute URLs under this origin.
+    "R2_PUBLIC_BASE_URL": "https://media.thescenes.app",
     // Feedback delivery stays disabled until the GitHub issue repository and its fine-grained
     // token are provisioned as Worker secrets. `memory` reports "disabled" in production instead
     // of advertising a misconfigured GitHub integration.
     "FEEDBACK_PROVIDER": "memory",
   },
+  // Object storage binding used for member image uploads. The binding (not an S3 key pair) keeps
+  // storage credentials out of the application environment. Public reads are served by the custom
+  // domain configured on the bucket, not proxied through the Worker.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "thescenes-media",
+    },
+  ],
   "assets": {
     "binding": "ASSETS",
     "directory": "./.output/public",

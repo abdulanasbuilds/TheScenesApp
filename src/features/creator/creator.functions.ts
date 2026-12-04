@@ -22,6 +22,7 @@ import {
   updateModuleSchema,
   updatePostCommentSchema,
   updatePostSchema,
+  uploadPostImageSchema,
 } from "./contracts";
 
 const noInputSchema = z.object({});
@@ -209,6 +210,17 @@ export const createCreatorCommunityPost = createServerFn({ method: "POST" })
     withSafeHandler(createPostSchema, async ({ data, requestId }) => {
       const { createPost } = await import("../../server/services/creator.service.server");
       return createPost(data, requestId);
+    }),
+  );
+
+/** Store one post image and return its public URL for the composer to submit with the post. */
+export const uploadCommunityPostImage = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(uploadPostImageSchema, async ({ data }) => {
+      const { uploadCommunityPostImage: upload } =
+        await import("../../server/services/creator.service.server");
+      return upload(data);
     }),
   );
 

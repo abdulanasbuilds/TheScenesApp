@@ -147,6 +147,10 @@ export type Member = {
   headline: string;
   bio: string;
   location: string;
+  /** Absolute public URL of the member's avatar image, when set. */
+  avatarUrl?: string;
+  /** Absolute public URL of the member's cover image, when set. */
+  coverUrl?: string;
   joined: string;
   points: number;
   level: number;

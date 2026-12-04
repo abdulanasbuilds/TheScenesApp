@@ -34,6 +34,7 @@ export type RateLimitPolicyName =
   | "creator-write"
   | "onboarding-save"
   | "account-write"
+  | "media-upload"
   | "feedback";
 
 export type RateLimitPolicy = Readonly<{
@@ -114,6 +115,13 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
     windowMs: 300_000,
     subject: "identity",
     onProviderFailure: "fail-open",
+  }),
+  "media-upload": Object.freeze({
+    name: "media-upload",
+    limit: 20,
+    windowMs: 300_000,
+    subject: "identity",
+    onProviderFailure: "fail-closed",
   }),
   feedback: Object.freeze({
     name: "feedback",

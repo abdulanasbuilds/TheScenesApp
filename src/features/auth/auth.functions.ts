@@ -9,6 +9,7 @@ import {
   signInSchema,
   signUpSchema,
   updateProfileSchema,
+  uploadProfileImageSchema,
 } from "./schemas";
 
 export const signUpWithPassword = createServerFn({ method: "POST" })
@@ -54,6 +55,16 @@ export const updateOwnProfile = createServerFn({ method: "POST" })
     withSafeHandler(updateProfileSchema, async ({ data }) => {
       const { updateProfile } = await import("../../server/services/auth.service.server");
       return updateProfile(data);
+    }),
+  );
+
+/** Upload or replace the caller's avatar or cover image, returning the updated public profile. */
+export const uploadOwnProfileImage = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(uploadProfileImageSchema, async ({ data }) => {
+      const { uploadProfileImage } = await import("../../server/services/auth.service.server");
+      return uploadProfileImage(data);
     }),
   );
 

@@ -1,6 +1,27 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CircleAlert, Loader2, MessageSquare, Pencil, Plus, Send, Trash2, X } from "lucide-react";
-import { Button, Card, EmptyState, Field, Input, Skeleton, Textarea } from "@/components/ui";
+import {
+  CircleAlert,
+  ImageOff,
+  ImagePlus,
+  Loader2,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  Avatar,
+  Button,
+  buttonClass,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Skeleton,
+  Textarea,
+} from "@/components/ui";
 import type { CreatorPost, CreatorPostComment, CreatorPosts } from "./contracts";
 import {
   createCreatorCommunityPost,
@@ -10,7 +31,13 @@ import {
   getCreatorCommunityPosts,
   updateCreatorCommunityPost,
   updateCreatorPostComment,
+  uploadCommunityPostImage,
 } from "./creator.functions";
+import {
+  ACCEPTED_IMAGE_ACCEPT,
+  readImageFile,
+  validateImageFile,
+} from "@/features/shared/image-upload";
 import { relativeTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
 
@@ -66,11 +93,39 @@ function useCommunityPosts(communityId: string) {
 
 export function CommunityPostsPanel({ communityId }: { communityId: string }) {
   const { posts, status, error, busy, load, mutate } = useCommunityPosts(communityId);
+  const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [postImageUrl, setPostImageUrl] = useState<string | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
   const [editingPost, setEditingPost] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editBody, setEditBody] = useState("");
+
+  const attachImage = async (file: File) => {
+    const problem = validateImageFile(file);
+    if (problem) {
+      toast("Choose a different image", problem);
+      return;
+    }
+    setImageBusy(true);
+    try {
+      const payload = await readImageFile(file);
+      const result = await uploadCommunityPostImage({ data: { communityId, ...payload } });
+      if (!result.ok) {
+        toast("Upload failed", result.error.message);
+        return;
+      }
+      setPostImageUrl(result.data.url);
+    } catch (uploadError) {
+      toast(
+        "Upload failed",
+        uploadError instanceof Error ? uploadError.message : "Please try again.",
+      );
+    } finally {
+      setImageBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -78,13 +133,19 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
     const ok = await mutate(
       () =>
         createCreatorCommunityPost({
-          data: { communityId, title: title.trim() || null, body: body.trim() },
+          data: {
+            communityId,
+            title: title.trim() || null,
+            body: body.trim(),
+            imageUrl: postImageUrl,
+          },
         }),
       "Post published",
     );
     if (ok) {
       setTitle("");
       setBody("");
+      setPostImageUrl(null);
     }
   };
 
@@ -139,6 +200,42 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
               className="min-h-24"
             />
           </Field>
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              className={buttonClass("secondary", "sm", imageBusy ? "opacity-60" : "")}
+              aria-disabled={imageBusy}
+            >
+              {imageBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
+              )}
+              {postImageUrl ? "Replace image" : "Add image"}
+              <input
+                type="file"
+                accept={ACCEPTED_IMAGE_ACCEPT}
+                className="sr-only"
+                disabled={imageBusy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void attachImage(file);
+                }}
+              />
+            </label>
+            {postImageUrl ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setPostImageUrl(null)}>
+                <X className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+              </Button>
+            ) : null}
+          </div>
+          {postImageUrl ? (
+            <img
+              src={postImageUrl}
+              alt="Attached image preview"
+              className="max-h-48 w-full rounded-lg object-cover"
+            />
+          ) : null}
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs text-slate-500">{body.trim().length}/8000</span>
             <Button type="submit" disabled={busy || !body.trim()}>
@@ -255,21 +352,49 @@ function PostCard({
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-slate-900">
-            {post.authorName}
-            {post.authorHandle ? (
-              <span className="ml-1.5 text-xs font-medium text-slate-400">
-                @{post.authorHandle}
-              </span>
-            ) : null}
-          </p>
-          <p className="text-xs text-slate-500">{relativeTime(post.createdAt)}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          <Avatar name={post.authorName} size={38} src={post.authorAvatarUrl ?? undefined} />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900">
+              {post.authorName}
+              {post.authorHandle ? (
+                <span className="ml-1.5 text-xs font-medium text-slate-400">
+                  @{post.authorHandle}
+                </span>
+              ) : null}
+            </p>
+            <p className="text-xs text-slate-500">{relativeTime(post.createdAt)}</p>
+          </div>
         </div>
         <div className="flex shrink-0 gap-1">
           {post.canEdit && !editing ? (
             <Button variant="ghost" size="sm" onClick={onStartEdit} aria-label="Edit post">
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          ) : null}
+          {post.canEdit && !editing && post.imageUrl ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                void mutate(
+                  () =>
+                    updateCreatorCommunityPost({
+                      data: {
+                        communityId,
+                        postId: post.id,
+                        title: post.title,
+                        body: post.body,
+                        imageUrl: null,
+                      },
+                    }),
+                  "Image removed",
+                )
+              }
+              aria-label="Remove image"
+            >
+              <ImageOff className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           ) : null}
           {!editing ? (
@@ -320,6 +445,14 @@ function PostCard({
             <h3 className="font-display text-base font-extrabold text-slate-900">{post.title}</h3>
           ) : null}
           <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{post.body}</p>
+          {post.imageUrl ? (
+            <img
+              src={post.imageUrl}
+              alt={post.title ? `Image for ${post.title}` : "Post image"}
+              className="max-h-96 w-full rounded-lg object-cover"
+              loading="lazy"
+            />
+          ) : null}
         </div>
       )}
 

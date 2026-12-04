@@ -3,7 +3,12 @@ import {
   buildEmailConfirmationRedirect,
   normalizeAuthNext,
 } from "../../src/features/auth/redirects";
-import { handleSchema, signUpSchema, updateProfileSchema } from "../../src/features/auth/schemas";
+import {
+  handleSchema,
+  signUpSchema,
+  updateProfileSchema,
+  uploadProfileImageSchema,
+} from "../../src/features/auth/schemas";
 import { buildProfileUpdate } from "../../src/server/repositories/profile.repository.server";
 import { LocalRateLimiter } from "../../src/server/security/local-rate-limit.server";
 
@@ -69,6 +74,37 @@ describe("Wave 3 auth schemas", () => {
       headline: null,
       bio: "Updated",
     });
+  });
+
+  test("profile image upload accepts supported types and rejects the rest", () => {
+    expect(
+      uploadProfileImageSchema.safeParse({
+        kind: "avatar",
+        contentType: "image/webp",
+        dataBase64: "aGVsbG8=",
+      }).success,
+    ).toBe(true);
+    expect(
+      uploadProfileImageSchema.safeParse({
+        kind: "cover",
+        contentType: "image/jpeg",
+        dataBase64: "aGVsbG8=",
+      }).success,
+    ).toBe(true);
+    expect(
+      uploadProfileImageSchema.safeParse({
+        kind: "avatar",
+        contentType: "image/gif",
+        dataBase64: "aGVsbG8=",
+      }).success,
+    ).toBe(false);
+    expect(
+      uploadProfileImageSchema.safeParse({
+        kind: "logo",
+        contentType: "image/png",
+        dataBase64: "aGVsbG8=",
+      }).success,
+    ).toBe(false);
   });
 
   test("rate limiter expires and bounds buckets", () => {

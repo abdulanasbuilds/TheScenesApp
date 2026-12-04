@@ -5,6 +5,7 @@ import {
   deletePostSchema,
   updatePostCommentSchema,
   updatePostSchema,
+  uploadPostImageSchema,
 } from "../../src/features/creator/contracts";
 
 const communityId = "3f1c2f4a-1111-4a2b-8c3d-4e5f60718293";
@@ -46,6 +47,43 @@ describe("community post contract", () => {
     expect(createPostSchema.safeParse({ communityId: "community-1", body: "ok" }).success).toBe(
       false,
     );
+  });
+
+  test("accepts an optional own-media image URL", () => {
+    const parsed = createPostSchema.safeParse({
+      communityId,
+      body: "With a picture.",
+      imageUrl: "https://media.thescenes.app/user/posts/1.png",
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.imageUrl).toContain("/user/posts/1.png");
+  });
+
+  test("accepts a null image to clear it", () => {
+    expect(
+      createPostSchema.safeParse({ communityId, body: "No image.", imageUrl: null }).success,
+    ).toBe(true);
+  });
+
+  test("rejects a malformed image URL", () => {
+    expect(
+      createPostSchema.safeParse({ communityId, body: "Bad image.", imageUrl: "not-a-url" })
+        .success,
+    ).toBe(false);
+  });
+
+  test("update accepts an image URL and null", () => {
+    expect(
+      updatePostSchema.safeParse({
+        communityId,
+        postId,
+        body: "Edited",
+        imageUrl: "https://media.thescenes.app/user/posts/2.webp",
+      }).success,
+    ).toBe(true);
+    expect(
+      updatePostSchema.safeParse({ communityId, postId, body: "Edited", imageUrl: null }).success,
+    ).toBe(true);
   });
 
   test("update requires a uuid post id", () => {
@@ -91,6 +129,58 @@ describe("community comment contract", () => {
     expect(
       updatePostCommentSchema.safeParse({ communityId, commentId: "comment-1", body: "Edited" })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe("community post image upload contract", () => {
+  test("accepts a supported image type", () => {
+    expect(
+      uploadPostImageSchema.safeParse({
+        communityId,
+        contentType: "image/png",
+        dataBase64: "aGVsbG8=",
+      }).success,
+    ).toBe(true);
+  });
+
+  test("rejects an unsupported image type", () => {
+    expect(
+      uploadPostImageSchema.safeParse({
+        communityId,
+        contentType: "image/gif",
+        dataBase64: "aGVsbG8=",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("rejects an empty payload", () => {
+    expect(
+      uploadPostImageSchema.safeParse({
+        communityId,
+        contentType: "image/jpeg",
+        dataBase64: "",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("rejects an oversized payload", () => {
+    expect(
+      uploadPostImageSchema.safeParse({
+        communityId,
+        contentType: "image/webp",
+        dataBase64: "a".repeat(8_000_001),
+      }).success,
+    ).toBe(false);
+  });
+
+  test("rejects a non-uuid community", () => {
+    expect(
+      uploadPostImageSchema.safeParse({
+        communityId: "community-1",
+        contentType: "image/png",
+        dataBase64: "aGVsbG8=",
+      }).success,
     ).toBe(false);
   });
 });

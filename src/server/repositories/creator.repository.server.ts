@@ -30,6 +30,7 @@ type RpcValue = {
   module?: { id: string };
   lesson?: { id: string };
   resource?: { id: string };
+  post?: { id: string; communityId?: string };
 };
 
 function unwrap(data: Json | null): RpcValue {
@@ -270,7 +271,12 @@ export class CreatorRepository {
   }
 
   async createPost(
-    input: { communityId: string; title?: string | null; body: string },
+    input: {
+      communityId: string;
+      title?: string | null;
+      body: string;
+      imageUrl?: string | null;
+    },
     requestId: string,
   ) {
     const { data, error } = await this.client.rpc("create_community_post", {
@@ -280,17 +286,57 @@ export class CreatorRepository {
       p_request_id: requestId,
     });
     if (error) throw error;
-    return unwrap(data);
+    const value = unwrap(data);
+    // The image is attached through a second author-bound command using the id returned by create.
+    // A failed attach is reported instead of being silently dropped.
+    if (value.ok && input.imageUrl) {
+      const postId = value.post?.id;
+      if (postId) {
+        const imageValue = await this.setPostImageRpc(postId, input.imageUrl, requestId);
+        if (!imageValue.ok) return imageValue;
+      }
+    }
+    return value;
   }
 
   async updatePost(
-    input: { postId: string; title?: string | null; body: string },
+    input: {
+      postId: string;
+      title?: string | null;
+      body: string;
+      imageUrl?: string | null;
+    },
     requestId: string,
   ) {
     const { data, error } = await this.client.rpc("update_community_post", {
       p_post_id: input.postId,
       p_title: input.title ?? null,
       p_body: input.body,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    const value = unwrap(data);
+    // `null` clears the image; a string replaces it; `undefined` leaves it unchanged.
+    if (value.ok && input.imageUrl !== undefined) {
+      const imageValue = await this.setPostImageRpc(
+        input.postId,
+        input.imageUrl ?? null,
+        requestId,
+      );
+      if (!imageValue.ok) return imageValue;
+    }
+    return value;
+  }
+
+  /** Author-only image attach/clear. Returns the raw command envelope for the caller to inspect. */
+  private async setPostImageRpc(
+    postId: string,
+    imageUrl: string | null,
+    requestId: string,
+  ): Promise<RpcValue> {
+    const { data, error } = await this.client.rpc("set_community_post_image", {
+      p_post_id: postId,
+      p_image_url: imageUrl,
       p_request_id: requestId,
     });
     if (error) throw error;
@@ -342,7 +388,7 @@ export class CreatorRepository {
   async listCommunityPosts(communityId: string, viewerId: string): Promise<CreatorPosts> {
     const { data: postRows, error: postError } = await this.client
       .from("community_posts")
-      .select("id, community_id, author_id, title, body, created_at, updated_at")
+      .select("id, community_id, author_id, title, body, image_url, created_at, updated_at")
       .eq("community_id", communityId)
       .order("created_at", { ascending: false })
       .limit(100);
@@ -365,11 +411,16 @@ export class CreatorRepository {
       new Set([...posts.map((post) => post.author_id), ...commentList.map((c) => c.author_id)]),
     );
 
-    let profiles: Array<{ id: string; display_name: string; handle: string }> = [];
+    let profiles: Array<{
+      id: string;
+      display_name: string;
+      handle: string;
+      avatar_url: string | null;
+    }> = [];
     if (authorIds.length) {
       const { data: profileRows, error: profileError } = await this.client
         .from("profiles")
-        .select("id, display_name, handle")
+        .select("id, display_name, handle, avatar_url")
         .in("id", authorIds);
       if (profileError) throw profileError;
       profiles = profileRows ?? [];
@@ -403,8 +454,10 @@ export class CreatorRepository {
           authorId: post.author_id,
           authorName: author?.display_name ?? "Community member",
           authorHandle: author?.handle ?? "",
+          authorAvatarUrl: author?.avatar_url ?? null,
           title: post.title,
           body: post.body,
+          imageUrl: post.image_url,
           createdAt: post.created_at,
           updatedAt: post.updated_at,
           canEdit: post.author_id === viewerId,

@@ -4,7 +4,13 @@ import type { SafeResult } from "./contracts";
 export class PublicAppError extends Error {
   constructor(
     readonly code:
-      "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "UNAVAILABLE",
+      | "VALIDATION"
+      | "UNAUTHENTICATED"
+      | "FORBIDDEN"
+      | "NOT_FOUND"
+      | "CONFLICT"
+      | "RATE_LIMITED"
+      | "UNAVAILABLE",
     message: string,
     readonly retryAfterSeconds?: number,
   ) {

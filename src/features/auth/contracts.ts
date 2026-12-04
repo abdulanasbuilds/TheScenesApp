@@ -7,6 +7,10 @@ export const publicProfileSchema = z.object({
   headline: z.string().nullable(),
   bio: z.string().nullable(),
   location: z.string().nullable(),
+  /** Absolute public URL of the member's avatar image, or null when they use initials. */
+  avatarUrl: z.string().nullable(),
+  /** Absolute public URL of the member's cover image, or null. */
+  coverUrl: z.string().nullable(),
 });
 
 export type PublicProfile = z.infer<typeof publicProfileSchema>;

@@ -6,6 +6,7 @@ import { readRuntimeEnv, type RuntimeEnvSource } from "../runtime-env.server";
 import { readRateLimitConfig } from "../security/rate-limit-config.server";
 import { describeFeedbackProvider, readFeedbackConfig } from "../feedback/feedback-config.server";
 import { readPwaMode } from "../pwa/pwa-config.server";
+import { isMediaStorageConfigured } from "../storage/r2.server";
 
 /**
  * Non-leaking integration health for the current deployment.
@@ -49,13 +50,7 @@ export type IntegrationsReport = Readonly<{
 }>;
 
 const VAPID_REQUIRED = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
-const R2_REQUIRED = [
-  "R2_ACCOUNT_ID",
-  "R2_ACCESS_KEY_ID",
-  "R2_SECRET_ACCESS_KEY",
-  "R2_BUCKET",
-  "R2_ENDPOINT",
-] as const;
+const R2_REQUIRED = ["R2_PUBLIC_BASE_URL"] as const;
 
 function supabaseHealth(configuration: ConfigurationDiagnostic): IntegrationHealth {
   const required = ["VITE_DATA_MODE", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"];
@@ -301,6 +296,48 @@ function pwaHealth(source: RuntimeEnvSource): IntegrationHealth {
   });
 }
 
+/**
+ * Object storage state.
+ *
+ * Uploads use the Worker's R2 binding rather than an S3 key pair, so there is no credential to
+ * report. The binding only exists on the deployed Worker, which is why local development reports
+ * `disabled` instead of pretending the upload path works.
+ */
+function objectStorageHealth(environment: RuntimeEnvSource): IntegrationHealth {
+  const base = {
+    name: "object-storage" as const,
+    label: "Platform object storage (R2)",
+    requiredVariables: Object.freeze([...R2_REQUIRED]),
+  };
+  const publicBase = environment.R2_PUBLIC_BASE_URL?.trim() ?? "";
+  const binding = isMediaStorageConfigured();
+
+  if (binding && publicBase.length > 0) {
+    return Object.freeze({
+      ...base,
+      state: "configured-unverified" as const,
+      detail:
+        "Member image uploads use the R2 bucket binding; public reads are served from the media origin.",
+      missingVariables: Object.freeze([]),
+    });
+  }
+  if (binding && publicBase.length === 0) {
+    return Object.freeze({
+      ...base,
+      state: "misconfigured" as const,
+      detail: "The R2 binding is present but R2_PUBLIC_BASE_URL is not set.",
+      missingVariables: Object.freeze(["R2_PUBLIC_BASE_URL"]),
+    });
+  }
+  return Object.freeze({
+    ...base,
+    state: "disabled" as const,
+    detail:
+      "Member image uploads need the deployed Worker's R2 binding; local development has no binding.",
+    missingVariables: Object.freeze([]),
+  });
+}
+
 export function inspectIntegrations(source?: RuntimeEnvSource): IntegrationsReport {
   const environment = source ?? readRuntimeEnv();
   const configuration = inspectServerConfiguration(environment);
@@ -328,14 +365,7 @@ export function inspectIntegrations(source?: RuntimeEnvSource): IntegrationsRepo
       requiredVariables: Object.freeze([...VAPID_REQUIRED]),
       missingVariables: Object.freeze([]),
     }),
-    Object.freeze({
-      name: "object-storage" as const,
-      label: "Platform object storage (R2)",
-      state: "disabled" as const,
-      detail: "No approved platform-managed object exists yet, so storage is not enabled.",
-      requiredVariables: Object.freeze([...R2_REQUIRED]),
-      missingVariables: Object.freeze([]),
-    }),
+    objectStorageHealth(environment),
   ]);
 
   const ok = integrations.every(

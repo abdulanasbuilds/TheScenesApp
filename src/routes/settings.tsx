@@ -2,9 +2,12 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   Bell,
+  Camera,
   Check,
   Download,
+  ImagePlus,
   KeyRound,
+  Loader2,
   LockKeyhole,
   LogOut,
   Mail,
@@ -18,6 +21,7 @@ import {
   Avatar,
   Badge,
   Button,
+  buttonClass,
   Card,
   EmptyState,
   Field,
@@ -37,7 +41,16 @@ import {
   signOutAllOtherSessions,
 } from "@/features/auth/account.functions";
 import type { AccountDataExport } from "@/features/auth/contracts";
-import { getCurrentViewer, updateOwnProfile } from "@/features/auth/auth.functions";
+import {
+  getCurrentViewer,
+  updateOwnProfile,
+  uploadOwnProfileImage,
+} from "@/features/auth/auth.functions";
+import {
+  ACCEPTED_IMAGE_ACCEPT,
+  readImageFile,
+  validateImageFile,
+} from "@/features/shared/image-upload";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   type NotificationPreferences,
@@ -83,6 +96,9 @@ function SettingsPage() {
   });
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [profileSaved, setProfileSaved] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(currentMember?.avatarUrl ?? null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(currentMember?.coverUrl ?? null);
+  const [imageBusy, setImageBusy] = useState<"avatar" | "cover" | null>(null);
 
   const [email, setEmail] = useState(user?.email ?? "");
   const [emailError, setEmailError] = useState("");
@@ -136,6 +152,35 @@ function SettingsPage() {
     }
     setProfileSaved(true);
     toast("Profile saved", "Your profile is saved for this preview.");
+  };
+
+  const changeProfileImage = async (kind: "avatar" | "cover", file: File) => {
+    if (dataMode === "fixtures") {
+      toast("Preview only", "Image uploads work in the connected app.");
+      return;
+    }
+    const problem = validateImageFile(file);
+    if (problem) {
+      toast("Choose a different image", problem);
+      return;
+    }
+    setImageBusy(kind);
+    try {
+      const payload = await readImageFile(file);
+      const result = await uploadOwnProfileImage({ data: { kind, ...payload } });
+      if (!result.ok) {
+        toast("Upload failed", result.error.message);
+        return;
+      }
+      if (kind === "avatar") setAvatarUrl(result.data.profile.avatarUrl);
+      else setCoverUrl(result.data.profile.coverUrl);
+      await router.invalidate();
+      toast(kind === "avatar" ? "Photo updated" : "Cover updated", "Your image is live.");
+    } catch (error) {
+      toast("Upload failed", error instanceof Error ? error.message : "Please try again.");
+    } finally {
+      setImageBusy(null);
+    }
   };
 
   const saveEmail = async (event: FormEvent) => {
@@ -281,17 +326,90 @@ function SettingsPage() {
                   This is what members see in the directory and on your posts.
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <Avatar name={profile.name || "Member"} size={56} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900">
-                      {profile.name || "Your name"}
-                    </p>
-                    <p className="text-xs text-slate-500">@{profile.handle || "handle"}</p>
+                <div className="mt-5 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Avatar
+                      name={profile.name || "Member"}
+                      size={56}
+                      src={avatarUrl ?? undefined}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-900">
+                        {profile.name || "Your name"}
+                      </p>
+                      <p className="text-xs text-slate-500">@{profile.handle || "handle"}</p>
+                    </div>
+                    {dataMode === "fixtures" ? (
+                      <p className="text-xs text-slate-500">
+                        Image uploads are available in the connected app.
+                      </p>
+                    ) : (
+                      <label
+                        className={buttonClass("secondary", "sm", imageBusy ? "opacity-60" : "")}
+                        aria-disabled={imageBusy !== null}
+                      >
+                        {imageBusy === "avatar" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Camera className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        Change photo
+                        <input
+                          type="file"
+                          accept={ACCEPTED_IMAGE_ACCEPT}
+                          className="sr-only"
+                          disabled={imageBusy !== null}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (file) void changeProfileImage("avatar", file);
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-500">
-                    Your initials are used until image uploads are enabled.
-                  </p>
+
+                  {dataMode !== "fixtures" ? (
+                    <div className="border-t border-slate-200 pt-4">
+                      <p className="text-xs font-semibold text-slate-700">Cover image</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Shown as a banner on your public profile.
+                      </p>
+                      {coverUrl ? (
+                        <img
+                          src={coverUrl}
+                          alt="Your cover"
+                          className="mt-2 h-24 w-full rounded-lg object-cover"
+                        />
+                      ) : null}
+                      <label
+                        className={buttonClass(
+                          "secondary",
+                          "sm",
+                          `mt-2 ${imageBusy ? "opacity-60" : ""}`,
+                        )}
+                        aria-disabled={imageBusy !== null}
+                      >
+                        {imageBusy === "cover" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        {coverUrl ? "Replace cover" : "Add cover"}
+                        <input
+                          type="file"
+                          accept={ACCEPTED_IMAGE_ACCEPT}
+                          className="sr-only"
+                          disabled={imageBusy !== null}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (file) void changeProfileImage("cover", file);
+                          }}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
                 </div>
 
                 <form onSubmit={saveProfile} className="mt-5 space-y-4" noValidate>
