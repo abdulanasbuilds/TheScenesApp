@@ -20,6 +20,17 @@ import {
 
 const noInputSchema = z.object({});
 
+const communityMembersQuerySchema = z.object({ communityId: z.string().uuid() });
+
+export const getCreatorCommunityMembers = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(communityMembersQuerySchema, async ({ data }) => {
+      const { getCommunityMembers } = await import("../../server/services/creator.service.server");
+      return getCommunityMembers(data.communityId);
+    }),
+  );
+
 export const getCreatorWorkspace = createServerFn({ method: "GET" })
   .validator(nonThrowingTypedPassthrough)
   .handler(

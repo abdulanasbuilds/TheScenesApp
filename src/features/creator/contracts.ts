@@ -201,3 +201,25 @@ export type CreatorWorkspaceSnapshot = {
   community: CreatorCommunity | null;
   courses: CreatorCourse[];
 };
+
+/**
+ * A community member as shown in the creator directory. This is a display projection only: no email
+ * or account identifiers beyond the public profile are exposed, and the list comes from a
+ * manager-scoped read that derives the caller inside the database.
+ */
+export const creatorCommunityMemberSchema = z.object({
+  id: z.string().uuid(),
+  displayName: z.string(),
+  handle: z.string(),
+  headline: z.string().nullable(),
+  role: z.enum(["member", "moderator", "manager"]),
+  status: z.enum(["active", "invited", "paused", "banned", "left"]),
+  joinedAt: z.string().nullable(),
+});
+
+export type CreatorCommunityMember = z.infer<typeof creatorCommunityMemberSchema>;
+
+export type CreatorCommunityMembers = Readonly<{
+  count: number;
+  members: CreatorCommunityMember[];
+}>;

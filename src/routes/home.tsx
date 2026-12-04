@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, CalendarDays, Compass, MessageSquareText } from "lucide-react";
+import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { CommunityCard, EventCard, MiniLearningCard, PostCard } from "@/components/domain/cards";
 import { MemberShell } from "@/components/layout/member-shell";
 import { Badge, Card, EmptyState, SectionHeading, buttonClass } from "@/components/ui";
@@ -8,6 +9,9 @@ import { LearnerGettingStarted } from "@/features/onboarding/getting-started";
 import { useApp, usePosts } from "@/store/app-store";
 
 export const Route = createFileRoute("/home")({
+  loader: async () => {
+    await requireAuthenticatedViewer("/home");
+  },
   head: () => ({ meta: [{ title: "Home — The Scenes" }] }),
   component: MemberHomePage,
 });

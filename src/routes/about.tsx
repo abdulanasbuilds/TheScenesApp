@@ -51,7 +51,7 @@ const principles = [
   {
     icon: ShieldCheck,
     title: "Clear boundaries",
-    body: "Honest by default. Anything still being built is marked Coming soon instead of pretending to be finished.",
+    body: "Honest by default. Anything still being built is marked Not available yet instead of pretending to be finished.",
   },
 ];
 
@@ -352,7 +352,7 @@ function AboutPage() {
               ))}
             </div>
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
-              <p className="font-bold">Coming soon</p>
+              <p className="font-bold">Not available yet</p>
               <p className="mt-1">
                 Native video and file hosting, payments, payouts, marketplace sales, community feed
                 and posts, live events, AI assistance, messaging and advanced analytics.

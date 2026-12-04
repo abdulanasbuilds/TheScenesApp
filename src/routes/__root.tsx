@@ -94,7 +94,10 @@ function RootComponent() {
     pwaMode,
   } = Route.useLoaderData();
 
-  if (configuration.requestedMode === "invalid") {
+  // Fail closed whenever the server could not resolve a valid configuration. This covers both an
+  // invalid value and a connected deployment with missing variables, so production never silently
+  // falls back to an unguarded fixture application.
+  if (!configuration.ok) {
     return (
       <RootDocument>
         <ConfigurationNotice />

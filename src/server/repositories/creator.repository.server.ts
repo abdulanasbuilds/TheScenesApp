@@ -5,13 +5,16 @@ import {
   connectedLessonBlockSchema,
   type ConnectedLesson,
 } from "../../features/learning/contracts";
-import type {
-  CreatorCategory,
-  CreatorCommunity,
-  CreatorCourse,
-  CreatorLesson,
-  CreatorModule,
-  CreatorWorkspaceSnapshot,
+import {
+  creatorCommunityMemberSchema,
+  type CreatorCategory,
+  type CreatorCommunity,
+  type CreatorCommunityMember,
+  type CreatorCommunityMembers,
+  type CreatorCourse,
+  type CreatorLesson,
+  type CreatorModule,
+  type CreatorWorkspaceSnapshot,
 } from "../../features/creator/contracts";
 
 type RpcValue = {
@@ -28,6 +31,31 @@ type RpcValue = {
 
 function unwrap(data: Json | null): RpcValue {
   return (data ?? { ok: false, code: "unavailable" }) as unknown as RpcValue;
+}
+
+type MembersRpcValue = {
+  ok: boolean;
+  code?: string;
+  count: number;
+  members: CreatorCommunityMember[];
+};
+
+function unwrapMembers(data: Json | null): MembersRpcValue {
+  const value = (data ?? { ok: false, code: "unavailable" }) as unknown as {
+    ok?: boolean;
+    code?: string;
+    count?: number;
+    members?: unknown;
+  };
+  const parsed = Array.isArray(value.members)
+    ? creatorCommunityMemberSchema.array().safeParse(value.members)
+    : null;
+  return {
+    ok: value.ok === true,
+    ...(typeof value.code === "string" ? { code: value.code } : {}),
+    count: typeof value.count === "number" ? value.count : 0,
+    members: parsed?.success ? parsed.data : [],
+  };
 }
 
 function parseBody(value: Json): ConnectedLesson["body"] {
@@ -236,6 +264,18 @@ export class CreatorRepository {
     });
     if (error) throw error;
     return unwrap(data);
+  }
+
+  /**
+   * Read the manager-scoped member directory for one community. The database function derives the
+   * caller and rejects anyone who does not manage the community's workspace.
+   */
+  async listCommunityMembers(communityId: string): Promise<MembersRpcValue> {
+    const { data, error } = await this.client.rpc("creator_list_community_members", {
+      p_community_id: communityId,
+    });
+    if (error) throw error;
+    return unwrapMembers(data);
   }
 
   /**

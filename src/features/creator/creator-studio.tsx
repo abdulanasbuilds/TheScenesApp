@@ -13,6 +13,8 @@ import {
   Plus,
   Rocket,
   Save,
+  Search,
+  Tag,
   Trash2,
   Undo2,
   Users,
@@ -36,7 +38,7 @@ import {
 } from "@/components/ui";
 import type { SafeError, SafeResult } from "@/features/shared/contracts";
 import { useToast } from "@/store/app-store";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import {
   addCreatorLessonResource,
   createCreatorCommunity,
@@ -47,6 +49,7 @@ import {
   deleteCreatorLessonResource,
   deleteCreatorModule,
   ensureCreatorWorkspace,
+  getCreatorCommunityMembers,
   getCreatorWorkspace as readCreatorWorkspace,
   setCreatorCommunityStatus,
   setCreatorCourseOutcomes,
@@ -65,13 +68,15 @@ import {
   creatorWorkspaceSchema,
   type CreateLessonInput,
   type CreatorCommunity,
+  type CreatorCommunityMember,
+  type CreatorCommunityMembers,
   type CreatorCourse,
   type CreatorLesson,
   type CreatorWorkspaceSnapshot,
   type UpdateLessonInput,
 } from "./contracts";
 
-type StudioSection = "overview" | "community" | "courses";
+type StudioSection = "overview" | "community" | "courses" | "categories" | "members";
 
 type RunMutation = (
   action: () => Promise<SafeResult<CreatorWorkspaceSnapshot>>,
@@ -136,6 +141,39 @@ function useCreatorWorkspace() {
   return { snapshot, status, error, reload: load, setSnapshot };
 }
 
+/**
+ * Member directory for the caller's community. Loads only when a community exists and the caller
+ * manages it; a non-manager receives an explicit error state rather than a fabricated list.
+ */
+function useCreatorMembers(communityId: string | null | undefined) {
+  const [directory, setDirectory] = useState<CreatorCommunityMembers>({ count: 0, members: [] });
+  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    if (!communityId) {
+      setStatus("idle");
+      return;
+    }
+    setStatus("loading");
+    const result = await getCreatorCommunityMembers({ data: { communityId } });
+    if (result.ok) {
+      setDirectory(result.data);
+      setStatus("ready");
+    } else {
+      setError(result.error.message);
+      setStatus("error");
+    }
+  }, [communityId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  return { directory, status, error, reload: load };
+}
+
 function useMutation(setSnapshot: (value: CreatorWorkspaceSnapshot) => void): {
   busy: boolean;
   run: RunMutation;
@@ -165,6 +203,7 @@ function useMutation(setSnapshot: (value: CreatorWorkspaceSnapshot) => void): {
 export function CreatorStudio({ section }: { section: StudioSection }) {
   const { snapshot, status, error, reload, setSnapshot } = useCreatorWorkspace();
   const { busy, run } = useMutation(setSnapshot);
+  const members = useCreatorMembers(snapshot?.community?.id);
 
   return (
     <CreatorShell active={section}>
@@ -175,9 +214,21 @@ export function CreatorStudio({ section }: { section: StudioSection }) {
       ) : !snapshot?.workspace ? (
         <WorkspaceGate onCreated={setSnapshot} />
       ) : section === "overview" ? (
-        <OverviewPanel snapshot={snapshot} />
+        <OverviewPanel
+          snapshot={snapshot}
+          memberCount={members.status === "ready" ? members.directory.count : null}
+        />
       ) : section === "community" ? (
         <CommunityPanel snapshot={snapshot} busy={busy} run={run} />
+      ) : section === "categories" ? (
+        <CategoriesPanel
+          key={snapshot.community?.categoryId ?? "no-category"}
+          snapshot={snapshot}
+          busy={busy}
+          run={run}
+        />
+      ) : section === "members" ? (
+        <MembersPanel snapshot={snapshot} members={members} />
       ) : (
         <CoursesPanel snapshot={snapshot} busy={busy} run={run} />
       )}
@@ -304,7 +355,13 @@ function WorkspaceGate({ onCreated }: { onCreated: (value: CreatorWorkspaceSnaps
   );
 }
 
-function OverviewPanel({ snapshot }: { snapshot: CreatorWorkspaceSnapshot }) {
+function OverviewPanel({
+  snapshot,
+  memberCount,
+}: {
+  snapshot: CreatorWorkspaceSnapshot;
+  memberCount: number | null;
+}) {
   const lessons = snapshot.courses.reduce(
     (total, course) =>
       total + course.modules.reduce((inner, module) => inner + module.lessons.length, 0),
@@ -327,7 +384,7 @@ function OverviewPanel({ snapshot }: { snapshot: CreatorWorkspaceSnapshot }) {
         }
       />
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat
             label="Community"
             value={snapshot.community ? STATUS_LABELS[snapshot.community.status] : "Not created"}
@@ -343,6 +400,17 @@ function OverviewPanel({ snapshot }: { snapshot: CreatorWorkspaceSnapshot }) {
             hint={`${publishedCourses} published`}
           />
           <Stat label="Lessons" value={lessons} hint="Across every course" />
+          <Stat
+            label="Members"
+            value={memberCount ?? "—"}
+            hint={
+              snapshot.community
+                ? memberCount === null
+                  ? "Directory unavailable"
+                  : "Joined your community"
+                : "Create a community first"
+            }
+          />
         </div>
 
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -443,6 +511,317 @@ function NextStep({
         ) : null}
       </span>
     </li>
+  );
+}
+
+/* ------------------------------------------------------------------ categories */
+
+function CategoriesPanel({
+  snapshot,
+  busy,
+  run,
+}: {
+  snapshot: CreatorWorkspaceSnapshot;
+  busy: boolean;
+  run: RunMutation;
+}) {
+  const community = snapshot.community;
+  const [categoryId, setCategoryId] = useState(community?.categoryId ?? "");
+
+  const selected = snapshot.categories.find((category) => category.id === categoryId) ?? null;
+  const dirty = (community?.categoryId ?? "") !== categoryId;
+
+  const save = async () => {
+    if (!community) return;
+    await run(
+      () =>
+        updateCreatorCommunity({
+          data: {
+            communityId: community.id,
+            tagline: community.tagline,
+            description: community.description,
+            privacy: community.privacy,
+            joinPolicy: community.joinPolicy,
+            accentHue: community.accentHue,
+            languages: community.languages,
+            categoryId: categoryId || null,
+          },
+        }),
+      {
+        title: "Category updated",
+        description: "Your community now appears under the selected category in discovery.",
+      },
+    );
+  };
+
+  return (
+    <>
+      <StudioFrame
+        eyebrow="Taxonomy"
+        title="Categories"
+        description="Categories are the reviewed, shared taxonomy that powers discovery. Pick the one that best describes your community."
+      />
+      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+        {community ? (
+          <Card className="p-5 sm:p-6">
+            <div className="flex items-center gap-2">
+              <Tag className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+              <h2 className="font-display text-lg font-extrabold text-slate-900">
+                Primary category
+              </h2>
+            </div>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              This is how members find {community.name} in Explore and category pages. You can
+              change it at any time.
+            </p>
+            <form
+              className="mt-5 space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <Field label="Category" htmlFor="studio-category">
+                <Select
+                  id="studio-category"
+                  value={categoryId}
+                  onChange={(event) => setCategoryId(event.target.value)}
+                >
+                  <option value="">No category yet</option>
+                  {snapshot.categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                <p className="text-xs text-slate-500">
+                  {selected ? `Currently: ${selected.name}` : "No category selected."}
+                </p>
+                <Button type="submit" disabled={busy || !dirty}>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  {busy ? "Saving..." : "Save category"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        ) : (
+          <Card className="p-6">
+            <EmptyState
+              icon={<Tag className="h-5 w-5" />}
+              title="Create your community first"
+              description="Categories describe a community. Create your community, then choose the category that fits it."
+              action={
+                <a href="/dashboard/community" className={buttonClass("primary", "md")}>
+                  Create a community <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              }
+            />
+          </Card>
+        )}
+
+        <Card className="mt-5 p-5 sm:p-6">
+          <h2 className="font-display text-lg font-extrabold text-slate-900">
+            Platform categories ({snapshot.categories.length})
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            These categories are maintained by The Scenes and shared across every creator. Select
+            one to preview it; save above to apply it.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {snapshot.categories.map((category) => (
+              <Chip
+                key={category.id}
+                active={category.id === categoryId}
+                onClick={() => setCategoryId(category.id)}
+              >
+                {category.name}
+              </Chip>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ members */
+
+function MembersPanel({
+  snapshot,
+  members,
+}: {
+  snapshot: CreatorWorkspaceSnapshot;
+  members: ReturnType<typeof useCreatorMembers>;
+}) {
+  const community = snapshot.community;
+  const { directory, status, error, reload } = members;
+  const [query, setQuery] = useState("");
+
+  const visible = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return directory.members;
+    return directory.members.filter((member) =>
+      `${member.displayName} ${member.handle} ${member.headline ?? ""}`
+        .toLowerCase()
+        .includes(normalized),
+    );
+  }, [directory.members, query]);
+
+  const roleLabel: Record<CreatorCommunityMember["role"], string> = {
+    manager: "Manager",
+    moderator: "Moderator",
+    member: "Member",
+  };
+
+  return (
+    <>
+      <StudioFrame
+        eyebrow="People"
+        title="Members"
+        description="Everyone who has joined your community. Role and invitation tools arrive with the moderation backend."
+      />
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+        {!community ? (
+          <Card className="p-6">
+            <EmptyState
+              icon={<Users className="h-5 w-5" />}
+              title="No community yet"
+              description="Members appear here after you create and publish a community for people to join."
+              action={
+                <a href="/dashboard/community" className={buttonClass("primary", "md")}>
+                  Create a community <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              }
+            />
+          </Card>
+        ) : status === "loading" || status === "idle" ? (
+          <Card className="p-6">
+            <div className="space-y-3" role="status" aria-live="polite">
+              <span className="sr-only">Loading members</span>
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="flex animate-pulse items-center gap-3 py-2">
+                  <span className="h-9 w-9 rounded-full bg-slate-200" />
+                  <span className="space-y-2">
+                    <span className="block h-3.5 w-40 rounded bg-slate-200" />
+                    <span className="block h-3 w-56 rounded bg-slate-100" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        ) : status === "error" ? (
+          <Card className="p-6">
+            <EmptyState
+              type="error"
+              icon={<CircleAlert className="h-5 w-5" />}
+              title="Members are unavailable"
+              description={error}
+              helperText="Your community and courses are unaffected."
+              action={
+                <Button variant="secondary" onClick={() => void reload()}>
+                  Try again
+                </Button>
+              }
+            />
+          </Card>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Stat label="Members" value={directory.count} hint="Active and invited" />
+              <Stat
+                label="Moderators"
+                value={directory.members.filter((member) => member.role !== "member").length}
+                hint="Managers and moderators"
+              />
+              <Stat
+                label="Newest join"
+                value={
+                  directory.members[0]?.joinedAt ? formatDate(directory.members[0].joinedAt) : "—"
+                }
+                hint="Most recent member"
+              />
+            </div>
+
+            <Card className="mt-5 overflow-hidden">
+              <div className="border-b border-slate-200 p-3">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <label htmlFor="studio-member-search" className="sr-only">
+                    Search members
+                  </label>
+                  <Input
+                    id="studio-member-search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search name, handle or headline"
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              {directory.members.length ? (
+                visible.length ? (
+                  <ul className="divide-y divide-slate-100">
+                    {visible.map((member) => (
+                      <li key={member.id} className="flex items-center gap-3 px-4 py-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-800">
+                          {member.displayName.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {member.displayName}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">
+                            @{member.handle}
+                            {member.headline ? ` · ${member.headline}` : ""}
+                          </p>
+                        </div>
+                        <Badge tone={member.role === "member" ? "outline" : "indigo"}>
+                          {roleLabel[member.role]}
+                        </Badge>
+                        {member.status !== "active" ? (
+                          <Badge tone="amber">{member.status}</Badge>
+                        ) : null}
+                        <span className="hidden text-xs text-slate-400 sm:block">
+                          {member.joinedAt ? formatDate(member.joinedAt) : "Pending"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState
+                    type="filtered"
+                    className="rounded-none border-0"
+                    icon={<Users className="h-5 w-5" />}
+                    title="No members match"
+                    description="Try another name or handle."
+                    action={
+                      <Button variant="secondary" onClick={() => setQuery("")}>
+                        Clear search
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                <EmptyState
+                  className="rounded-none border-0"
+                  icon={<Users className="h-5 w-5" />}
+                  title="No members yet"
+                  description="When someone joins your community, they appear here with the date they joined."
+                />
+              )}
+            </Card>
+
+            <p className="mt-3 text-xs leading-5 text-slate-500">
+              Member roles are read-only here. Changing a role or removing access requires the
+              moderation backend, so no control pretends to do it yet.
+            </p>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

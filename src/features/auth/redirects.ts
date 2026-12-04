@@ -1,19 +1,55 @@
+/**
+ * Paths an authenticated visitor may be returned to after signing in.
+ *
+ * Only same-origin, in-app destinations are accepted. A caller-supplied `next` value is never used
+ * directly: it must match an exact static path or one of the bounded dynamic patterns below. This
+ * prevents an open redirect while still returning people to the page they asked for.
+ */
 const APPROVED_AUTH_NEXT_PATHS = [
   "/home",
   "/onboarding",
   "/settings",
+  "/my-learning",
+  "/notifications",
+  "/marketplace",
   "/dashboard/creator",
   "/dashboard/community",
   "/dashboard/courses",
+  "/dashboard/categories",
+  "/dashboard/members",
+  "/dashboard/events",
+  "/dashboard/commerce",
+  "/dashboard/referrals",
 ] as const;
 
-export type AuthNextPath = (typeof APPROVED_AUTH_NEXT_PATHS)[number];
+/**
+ * Dynamic in-app destinations. Each pattern is anchored, allows only lowercase slug characters and
+ * hyphens, and caps the number of segments so a crafted value cannot smuggle a scheme, host or
+ * query string.
+ */
+const APPROVED_AUTH_NEXT_PATTERNS = [
+  /^\/communities\/[a-z0-9-]{1,120}$/,
+  /^\/creators\/[a-z0-9_-]{1,120}$/,
+  /^\/categories\/[a-z0-9-]{1,120}$/,
+  /^\/c\/[a-z0-9-]{1,120}$/,
+  /^\/c\/[a-z0-9-]{1,120}\/(classroom|calendar|members|leaderboard)$/,
+  /^\/c\/[a-z0-9-]{1,120}\/classroom\/[a-z0-9-]{1,120}$/,
+  /^\/c\/[a-z0-9-]{1,120}\/classroom\/[a-z0-9-]{1,120}\/[a-z0-9-]{1,120}$/,
+] as const;
+
+export type AuthNextPath = (typeof APPROVED_AUTH_NEXT_PATHS)[number] | string;
+
+export function isApprovedAuthNextPath(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (value.length === 0 || value.length > 512) return false;
+  if (!value.startsWith("/") || value.startsWith("//")) return false;
+  if (value.includes("\\") || value.includes("?") || value.includes("#")) return false;
+  if ((APPROVED_AUTH_NEXT_PATHS as readonly string[]).includes(value)) return true;
+  return APPROVED_AUTH_NEXT_PATTERNS.some((pattern) => pattern.test(value));
+}
 
 export function normalizeAuthNext(value: unknown, fallback: AuthNextPath = "/home"): AuthNextPath {
-  return typeof value === "string" &&
-    (APPROVED_AUTH_NEXT_PATHS as readonly string[]).includes(value)
-    ? (value as AuthNextPath)
-    : fallback;
+  return isApprovedAuthNextPath(value) ? value : fallback;
 }
 
 /**
@@ -65,12 +101,13 @@ export function normalizeApprovedHostedOrigin(value: unknown): string | null {
 export function buildEmailConfirmationRedirect(
   requestUrl: URL,
   configuredHostedOrigin?: unknown,
+  next: string = "/onboarding",
 ): string {
   const redirect = new URL(
     "/auth/confirm",
     resolveApprovedAccountEmailOrigin(requestUrl, configuredHostedOrigin),
   );
-  redirect.searchParams.set("next", "/onboarding");
+  redirect.searchParams.set("next", normalizeAuthNext(next, "/onboarding"));
   return redirect.toString();
 }
 

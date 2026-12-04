@@ -35,7 +35,7 @@ export const Route = createFileRoute("/forgot-password")({
 });
 
 const NOT_CONFIGURED_COPY =
-  "Email delivery is coming soon, so no reset email was sent yet. This preview still answers the same way whether or not an account exists.";
+  "Email delivery is unavailable in this preview, so no reset email was sent. This preview still answers the same way whether or not an account exists.";
 
 function ForgotPasswordPage() {
   const dataMode = useDataMode();
@@ -141,7 +141,7 @@ function ForgotPasswordPage() {
       title="Reset your password"
       description={
         dataMode === "fixtures"
-          ? "Password reset emails are coming soon. You can still see how the form behaves."
+          ? "Password reset email is unavailable in this preview. You can still see how the form behaves."
           : "Enter the email connected to your account. We give the same answer whether or not an account exists."
       }
       footer={
@@ -162,7 +162,9 @@ function ForgotPasswordPage() {
           <Badge tone="outline">
             <Mail className="h-3 w-3" /> Email reset
           </Badge>
-          {dataMode === "fixtures" ? <Badge tone="amber">Email delivery coming soon</Badge> : null}
+          {dataMode === "fixtures" ? (
+            <Badge tone="amber">Email unavailable in preview</Badge>
+          ) : null}
         </div>
 
         <Field label="Email address" htmlFor="reset-email" error={error} required>

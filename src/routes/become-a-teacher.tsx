@@ -149,7 +149,7 @@ function BecomeATeacherPage() {
                   </div>
                   {soon ? (
                     <Badge tone="outline" className="shrink-0">
-                      Coming soon
+                      Not available yet
                     </Badge>
                   ) : (
                     <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
@@ -230,7 +230,7 @@ function BecomeATeacherPage() {
             </h2>
             <p className="mt-4 text-sm leading-7 text-slate-600">
               We would rather tell you exactly what works than imply a service that is not there
-              yet. Anything still being built is labelled Coming soon.
+              yet. Anything still being built is labelled Not available yet.
             </p>
             <a href="/help#status" className={buttonClass("secondary", "md", "mt-6")}>
               Read the product status

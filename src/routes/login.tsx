@@ -35,15 +35,15 @@ function LoginPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const next: Record<string, string> = {};
+    const fieldErrors: Record<string, string> = {};
     const parsed = signInSchema.safeParse({ email, password });
     if (!parsed.success) {
       const fields = parsed.error.flatten().fieldErrors;
-      if (fields.email?.[0]) next.email = fields.email[0];
-      if (fields.password?.[0]) next.password = fields.password[0];
+      if (fields.email?.[0]) fieldErrors.email = fields.email[0];
+      if (fields.password?.[0]) fieldErrors.password = fields.password[0];
     }
-    setErrors(next);
-    if (Object.keys(next).length || !parsed.success) return;
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length || !parsed.success) return;
     setLoading(true);
     if (dataMode === "fixtures") {
       await new Promise((resolve) => window.setTimeout(resolve, 500));
@@ -54,7 +54,7 @@ function LoginPage() {
           ? "Your local session is active for this page load."
           : "No persistent session was stored.",
       );
-      void router.navigate({ href: "/home" });
+      void router.navigate({ href: normalizeAuthNext(next) });
       return;
     }
     const result = await signInWithPassword({ data: parsed.data });

@@ -173,9 +173,9 @@ function CreatorProfilePage() {
             </TabsContent>
             <TabsContent value="products">
               <Card className="p-10 text-center">
-                <Badge tone="indigo">Coming soon</Badge>
+                <Badge tone="indigo">Not available yet</Badge>
                 <p className="mt-3 font-display text-lg font-bold text-slate-900">
-                  Marketplace products are coming soon
+                  Marketplace products are not available yet
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
                   Purchases, receipts and creator payouts are not available yet.

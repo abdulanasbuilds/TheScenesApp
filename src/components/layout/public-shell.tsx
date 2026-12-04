@@ -8,12 +8,15 @@ import { useGlobalSearchShortcut } from "@/lib/use-global-search-shortcut";
 export function Brand({
   inverted = false,
   compact = false,
+  href = "/",
 }: {
   inverted?: boolean;
   compact?: boolean;
+  /** Home for the current surface. Authenticated shells point this at the member home. */
+  href?: string;
 }) {
   return (
-    <a href="/" className="inline-flex items-center gap-2.5">
+    <a href={href} className="inline-flex items-center gap-2.5">
       <span
         className={cn(
           "flex h-8 w-8 items-center justify-center rounded-lg font-display text-sm font-extrabold",

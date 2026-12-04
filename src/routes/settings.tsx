@@ -3,13 +3,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   Bell,
   Check,
-  FileDown,
+  Download,
   KeyRound,
   LockKeyhole,
   LogOut,
   Mail,
   Save,
-  Settings2,
   ShieldCheck,
   TriangleAlert,
   UserRound,
@@ -20,20 +19,24 @@ import {
   Badge,
   Button,
   Card,
-  ComingSoonBadge,
   EmptyState,
   Field,
   Input,
-  Modal,
-  Select,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   Textarea,
   Toggle,
-  buttonClass,
 } from "@/components/ui";
+import {
+  changeAccountPassword,
+  exportAccountData,
+  getAccountSession,
+  requestAccountEmailChange,
+  signOutAllOtherSessions,
+} from "@/features/auth/account.functions";
+import type { AccountDataExport } from "@/features/auth/contracts";
 import { getCurrentViewer, updateOwnProfile } from "@/features/auth/auth.functions";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -44,17 +47,12 @@ import {
   updateNotificationPreferences as saveNotificationPreferences,
 } from "@/features/notifications/notifications.functions";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
-import {
-  IntegrationHealthCard,
-  type IntegrationsReportData,
-} from "@/features/shared/integration-health-card";
-import { getIntegrationsHealth } from "@/features/shared/setup.functions";
-import { formatCompact, formatDate } from "@/lib/utils";
+import { formatDate, relativeTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/settings")({
   loader: async () => {
-    if ((await resolveRuntimeDataMode()) === "fixtures") return { integrations: null };
+    if ((await resolveRuntimeDataMode()) === "fixtures") return { session: null };
     const result = await getCurrentViewer({ data: undefined });
     if (!result.ok || !result.data) {
       throw redirect({
@@ -62,18 +60,16 @@ export const Route = createFileRoute("/settings")({
         search: { confirmation: undefined, reset: undefined, next: "/settings" },
       });
     }
-    const health = await getIntegrationsHealth({ data: undefined });
-    return { integrations: health.ok ? (health.data as IntegrationsReportData) : null };
+    const session = await getAccountSession({ data: undefined });
+    return { session: session.ok ? session.data : null };
   },
   head: () => ({ meta: [{ title: "Settings — The Scenes" }] }),
   component: SettingsPage,
 });
 
-type DangerMode = "deactivate" | "delete" | null;
-
 function SettingsPage() {
   const router = useRouter();
-  const { integrations } = Route.useLoaderData();
+  const { session } = Route.useLoaderData();
   const { currentMember, user, signOut, dataMode } = useApp();
   const { toast } = useToast();
   const [tab, setTab] = useState("profile");
@@ -84,36 +80,24 @@ function SettingsPage() {
     headline: currentMember?.headline ?? "",
     location: currentMember?.location ?? "",
     bio: currentMember?.bio ?? "",
-    expertise: "",
   });
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [profileSaved, setProfileSaved] = useState(false);
 
   const [email, setEmail] = useState(user?.email ?? "");
   const [emailError, setEmailError] = useState("");
+  const [emailPending, setEmailPending] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordSaved, setPasswordSaved] = useState(false);
 
-  const [notifications, setNotifications] = useState({
-    digest: true,
-    replies: true,
-    events: true,
-    creator: false,
-    product: false,
-    push: false,
-  });
-  const [privacy, setPrivacy] = useState({
-    publicProfile: true,
-    showOnline: true,
-    allowDms: false,
-    searchIndex: true,
-  });
-  const [activityVisibility, setActivityVisibility] = useState("communities");
-
-  const [dangerMode, setDangerMode] = useState<DangerMode>(null);
-  const [dangerText, setDangerText] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportSummary, setExportSummary] = useState<AccountDataExport | null>(null);
 
   const updateProfile = (field: keyof typeof profile, value: string) => {
     setProfile((current) => ({ ...current, [field]: value }));
@@ -154,68 +138,119 @@ function SettingsPage() {
     toast("Profile saved", "Your profile is saved for this preview.");
   };
 
-  const saveEmail = (event: FormEvent) => {
+  const saveEmail = async (event: FormEvent) => {
     event.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setEmailError("Enter a valid email address.");
       return;
     }
     setEmailError("");
-    toast("Email changes are coming soon", "Your current email is unchanged.");
+    setEmailPending("");
+    if (dataMode === "fixtures") {
+      toast("Preview only", "No email is changed in the preview session.");
+      return;
+    }
+    setEmailBusy(true);
+    const result = await requestAccountEmailChange({ data: { email } });
+    setEmailBusy(false);
+    if (!result.ok) {
+      setEmailError(result.error.message);
+      return;
+    }
+    setEmailPending(result.data.pendingEmail);
+    toast(
+      "Confirm your new address",
+      "We sent a confirmation link to the new address. Your current email stays active until it is confirmed.",
+    );
   };
 
-  const savePassword = (event: FormEvent) => {
+  const savePassword = async (event: FormEvent) => {
     event.preventDefault();
     const next: Record<string, string> = {};
     if (!currentPassword) next.current = "Enter your current password.";
     if (newPassword.length < 8) next.next = "Use at least 8 characters.";
+    if (newPassword === currentPassword) next.next = "Choose a different password.";
     if (confirmPassword !== newPassword) next.confirm = "Passwords do not match.";
     setPasswordErrors(next);
     if (Object.keys(next).length) return;
+    setPasswordSaved(false);
+    if (dataMode === "fixtures") {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast("Preview only", "No credential is stored or transmitted in the preview session.");
+      return;
+    }
+    setPasswordBusy(true);
+    const result = await changeAccountPassword({
+      data: { currentPassword, newPassword },
+    });
+    setPasswordBusy(false);
+    if (!result.ok) {
+      setPasswordErrors({ form: result.error.message });
+      return;
+    }
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
+    setPasswordSaved(true);
     toast(
-      "Password unchanged",
-      dataMode === "fixtures"
-        ? "Preview session. No credential was stored."
-        : "In-app password changes are coming soon. Use the recovery link on the sign-in page to reset your password.",
+      "Password changed",
+      result.data.sessionRevocation === "confirmed"
+        ? "Other devices were signed out. This browser stays signed in."
+        : "Your password changed, but other devices could not be confirmed as signed out.",
     );
   };
 
-  const closeDanger = () => {
-    setDangerMode(null);
-    setDangerText("");
+  const downloadExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    const result = await exportAccountData({ data: undefined });
+    setExporting(false);
+    if (!result.ok) {
+      toast("Export unavailable", result.error.message);
+      return;
+    }
+    setExportSummary(result.data);
+    const blob = new Blob([JSON.stringify(result.data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `the-scenes-account-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast("Export downloaded", "The file contains only records tied to your account.");
+  };
+
+  const signOutEverywhere = async () => {
+    const result = await signOutAllOtherSessions({ data: undefined });
+    if (!result.ok) {
+      toast("Could not sign out everywhere", result.error.message);
+      return;
+    }
+    await signOut().catch(() => undefined);
+    await router.invalidate();
+    toast("Signed out everywhere", "All sessions for this account were revoked.");
+    await router.navigate({ href: "/login" });
   };
 
   return (
     <MemberShell active="settings">
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
-                  Account
-                </p>
-                <Badge tone={dataMode === "fixtures" ? "amber" : "green"}>
-                  {dataMode === "fixtures"
-                    ? "Preview build"
-                    : dataMode === "supabase-staging" || dataMode === "supabase-production"
-                      ? dataMode === "supabase-production"
-                        ? "Production connected"
-                        : "Pre-production connected"
-                      : "Connected local proof"}
-                </Badge>
-              </div>
-              <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-950">
-                Settings
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Your profile, security preferences and notification choices.
-              </p>
-            </div>
-          </div>
+          <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
+            Account
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-950">
+            Settings
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+            Your profile, security and notification choices.
+          </p>
         </div>
       </section>
 
@@ -226,7 +261,6 @@ function SettingsPage() {
               <TabsTrigger value="profile">Profile</TabsTrigger>
               <TabsTrigger value="account">Account</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
-              <TabsTrigger value="privacy">Privacy</TabsTrigger>
               <TabsTrigger value="danger">Danger zone</TabsTrigger>
             </TabsList>
 
@@ -248,14 +282,16 @@ function SettingsPage() {
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <Avatar name={profile.name || "Member"} size={56} online />
+                  <Avatar name={profile.name || "Member"} size={56} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-slate-900">
                       {profile.name || "Your name"}
                     </p>
                     <p className="text-xs text-slate-500">@{profile.handle || "handle"}</p>
                   </div>
-                  <Badge tone="outline">Avatar uploads coming soon</Badge>
+                  <p className="text-xs text-slate-500">
+                    Your initials are used until image uploads are enabled.
+                  </p>
                 </div>
 
                 <form onSubmit={saveProfile} className="mt-5 space-y-4" noValidate>
@@ -306,32 +342,19 @@ function SettingsPage() {
                       invalid={Boolean(profileErrors.headline)}
                     />
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field
-                      label="Location"
-                      htmlFor="profile-location"
-                      error={profileErrors.location}
-                      required
-                    >
-                      <Input
-                        id="profile-location"
-                        value={profile.location}
-                        onChange={(event) => updateProfile("location", event.target.value)}
-                        invalid={Boolean(profileErrors.location)}
-                      />
-                    </Field>
-                    <Field
-                      label="Skills"
-                      htmlFor="profile-expertise"
-                      hint="Comma-separated. Used for directory search."
-                    >
-                      <Input
-                        id="profile-expertise"
-                        value={profile.expertise}
-                        onChange={(event) => updateProfile("expertise", event.target.value)}
-                      />
-                    </Field>
-                  </div>
+                  <Field
+                    label="Location"
+                    htmlFor="profile-location"
+                    error={profileErrors.location}
+                    required
+                  >
+                    <Input
+                      id="profile-location"
+                      value={profile.location}
+                      onChange={(event) => updateProfile("location", event.target.value)}
+                      invalid={Boolean(profileErrors.location)}
+                    />
+                  </Field>
                   <Field label="About you" htmlFor="profile-bio" error={profileErrors.bio} required>
                     <Textarea
                       id="profile-bio"
@@ -345,7 +368,7 @@ function SettingsPage() {
                     <p className="text-xs text-slate-500">
                       {dataMode === "fixtures"
                         ? "Changes reset when this preview reloads."
-                        : "Profile changes persist in the connected environment."}
+                        : "Profile changes persist in your account."}
                     </p>
                     <Button type="submit">
                       <Save className="h-4 w-4" /> Save profile
@@ -362,7 +385,6 @@ function SettingsPage() {
 
             <TabsContent value="account">
               <div className="mt-4 space-y-4">
-                {integrations ? <IntegrationHealthCard report={integrations} /> : null}
                 <Card className="p-5 sm:p-6">
                   <div className="flex items-center gap-2">
                     <Mail className="h-4 w-4 text-indigo-700" />
@@ -371,33 +393,41 @@ function SettingsPage() {
                     </h2>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-slate-600">
-                    {dataMode === "supabase-staging" || dataMode === "supabase-production"
-                      ? "Used for sign-in and confirmation. Email changes are coming soon."
-                      : "Used for sign-in and important account messages. Verification email is coming soon."}
+                    {dataMode === "fixtures"
+                      ? "Used for sign-in and account messages. The preview does not change or send email."
+                      : "Changing your email sends a confirmation link to the new address. Your current address stays active until you confirm."}
                   </p>
                   <form onSubmit={saveEmail} className="mt-4 space-y-4" noValidate>
                     <Field label="Email" htmlFor="account-email" error={emailError} required>
                       <Input
                         id="account-email"
                         type="email"
+                        autoComplete="email"
                         value={email}
-                        readOnly={dataMode !== "fixtures"}
+                        readOnly={dataMode === "fixtures"}
                         onChange={(event) => {
                           setEmail(event.target.value);
+                          setEmailPending("");
                           if (emailError) setEmailError("");
                         }}
                         invalid={Boolean(emailError)}
                       />
                     </Field>
-                    {dataMode === "fixtures" ? (
-                      <div className="flex justify-end">
-                        <Button type="submit" variant="secondary">
-                          Update email
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-500">Email changes are coming soon.</p>
-                    )}
+                    {emailPending ? (
+                      <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-950">
+                        Confirmation sent to <strong>{emailPending}</strong>. Open the link in that
+                        inbox to finish the change.
+                      </p>
+                    ) : null}
+                    <div className="flex justify-end">
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        disabled={emailBusy || dataMode === "fixtures"}
+                      >
+                        {emailBusy ? "Sending…" : "Change email"}
+                      </Button>
+                    </div>
                   </form>
                 </Card>
 
@@ -405,89 +435,102 @@ function SettingsPage() {
                   <div className="flex items-center gap-2">
                     <KeyRound className="h-4 w-4 text-indigo-700" />
                     <h2 className="font-display text-lg font-extrabold text-slate-900">Password</h2>
+                    {passwordSaved ? (
+                      <Badge tone="green">
+                        <Check className="h-3 w-3" /> Changed
+                      </Badge>
+                    ) : null}
                   </div>
                   <p className="mt-1 text-sm leading-6 text-slate-600">
                     {dataMode === "fixtures"
-                      ? "Password changes are coming soon. These fields are checked for format only."
-                      : "Password changes are coming soon, once secure recovery and transactional email are connected."}
+                      ? "The preview checks the form but does not store or transmit a password."
+                      : "Enter your current password, then choose a new one. Other devices are signed out after the change."}
                   </p>
-                  {dataMode === "fixtures" ? (
-                    <form onSubmit={savePassword} className="mt-4 space-y-4" noValidate>
+                  <form onSubmit={savePassword} className="mt-4 space-y-4" noValidate>
+                    <Field
+                      label="Current password"
+                      htmlFor="current-password"
+                      error={passwordErrors.current}
+                      required
+                    >
+                      <Input
+                        id="current-password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={currentPassword}
+                        onChange={(event) => setCurrentPassword(event.target.value)}
+                        invalid={Boolean(passwordErrors.current)}
+                      />
+                    </Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <Field
-                        label="Current password"
-                        htmlFor="current-password"
-                        error={passwordErrors.current}
+                        label="New password"
+                        htmlFor="new-password"
+                        hint="At least 8 characters."
+                        error={passwordErrors.next}
                         required
                       >
                         <Input
-                          id="current-password"
+                          id="new-password"
                           type="password"
-                          autoComplete="current-password"
-                          value={currentPassword}
-                          onChange={(event) => setCurrentPassword(event.target.value)}
-                          invalid={Boolean(passwordErrors.current)}
+                          autoComplete="new-password"
+                          value={newPassword}
+                          onChange={(event) => setNewPassword(event.target.value)}
+                          invalid={Boolean(passwordErrors.next)}
                         />
                       </Field>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <Field
-                          label="New password"
-                          htmlFor="new-password"
-                          hint="At least 8 characters."
-                          error={passwordErrors.next}
-                          required
-                        >
-                          <Input
-                            id="new-password"
-                            type="password"
-                            autoComplete="new-password"
-                            value={newPassword}
-                            onChange={(event) => setNewPassword(event.target.value)}
-                            invalid={Boolean(passwordErrors.next)}
-                          />
-                        </Field>
-                        <Field
-                          label="Confirm password"
-                          htmlFor="confirm-password"
-                          error={passwordErrors.confirm}
-                          required
-                        >
-                          <Input
-                            id="confirm-password"
-                            type="password"
-                            autoComplete="new-password"
-                            value={confirmPassword}
-                            onChange={(event) => setConfirmPassword(event.target.value)}
-                            invalid={Boolean(passwordErrors.confirm)}
-                          />
-                        </Field>
-                      </div>
-                      <div className="flex justify-end">
-                        <Button type="submit" variant="secondary">
-                          <LockKeyhole className="h-4 w-4" /> Update password
-                        </Button>
-                      </div>
-                    </form>
-                  ) : null}
+                      <Field
+                        label="Confirm password"
+                        htmlFor="confirm-password"
+                        error={passwordErrors.confirm}
+                        required
+                      >
+                        <Input
+                          id="confirm-password"
+                          type="password"
+                          autoComplete="new-password"
+                          value={confirmPassword}
+                          onChange={(event) => setConfirmPassword(event.target.value)}
+                          invalid={Boolean(passwordErrors.confirm)}
+                        />
+                      </Field>
+                    </div>
+                    {passwordErrors.form ? (
+                      <p role="alert" className="text-sm font-medium text-red-600">
+                        {passwordErrors.form}
+                      </p>
+                    ) : null}
+                    <div className="flex justify-end">
+                      <Button type="submit" variant="secondary" disabled={passwordBusy}>
+                        <LockKeyhole className="h-4 w-4" />
+                        {passwordBusy ? "Updating…" : "Update password"}
+                      </Button>
+                    </div>
+                  </form>
                 </Card>
 
                 <Card className="p-5 sm:p-6">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                    <h2 className="font-display text-lg font-extrabold text-slate-900">Session</h2>
+                    <h2 className="font-display text-lg font-extrabold text-slate-900">Sessions</h2>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">This browser session</p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {dataMode === "fixtures"
-                          ? "Demo session · saved for this preview"
-                          : dataMode === "supabase-staging" || dataMode === "supabase-production"
-                            ? dataMode === "supabase-production"
-                              ? "Verified account session"
-                              : "Verified pre-production session"
-                            : "Verified isolated local session"}
-                      </p>
-                    </div>
+                  <dl className="mt-3 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3">
+                    <SessionFact label="Account" value={session?.email ?? user?.email ?? "—"} />
+                    <SessionFact
+                      label="Account created"
+                      value={session?.joinedAt ? formatDate(session.joinedAt) : "—"}
+                    />
+                    <SessionFact
+                      label="Last sign-in"
+                      value={session?.lastSignInAt ? relativeTime(session.lastSignInAt) : "—"}
+                    />
+                  </dl>
+                  <p className="mt-3 text-xs leading-5 text-slate-500">
+                    {dataMode === "fixtures"
+                      ? "This is a local preview session."
+                      : "Signing out everywhere revokes refresh sessions for this account on all devices."}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
                       onClick={() =>
@@ -501,28 +544,49 @@ function SettingsPage() {
                     >
                       <LogOut className="h-4 w-4" /> Sign out
                     </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={dataMode === "fixtures"}
+                      onClick={() => void signOutEverywhere()}
+                    >
+                      <LogOut className="h-4 w-4" /> Sign out everywhere
+                    </Button>
                   </div>
                 </Card>
 
                 <Card className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <FileDown className="h-4 w-4 text-indigo-700" />
+                      <Download className="h-4 w-4 text-indigo-700" />
                       <h2 className="font-display text-lg font-extrabold text-slate-900">
                         Your data
                       </h2>
                     </div>
-                    <ComingSoonBadge>Coming soon</ComingSoonBadge>
+                    <Badge tone="outline">JSON</Badge>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-slate-600">
-                    A downloadable export of your profile, posts, courses and activity is not
-                    available yet. Nothing is generated, stored or emailed when you open this page.
+                    Download a copy of your profile, memberships, learning progress, notifications
+                    and notification preferences. The export is built on the server for your account
+                    only.
                   </p>
-                  <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-500">
-                    A real export needs a server-side inventory of every record tied to your account
-                    and an access check, so one member can never download another member’s data.
-                    That work is planned, not connected.
-                  </p>
+                  {exportSummary ? (
+                    <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                      Last export contained {exportSummary.memberships.length} community
+                      memberships, {exportSummary.enrolments.length} enrolments,{" "}
+                      {exportSummary.lessonCompletions.length} completed lessons and{" "}
+                      {exportSummary.notifications.length} notifications.
+                    </p>
+                  ) : null}
+                  <div className="mt-4 flex justify-end">
+                    <Button
+                      variant="secondary"
+                      disabled={exporting || dataMode === "fixtures"}
+                      onClick={() => void downloadExport()}
+                    >
+                      <Download className="h-4 w-4" />
+                      {exporting ? "Preparing…" : "Download my data"}
+                    </Button>
+                  </div>
                 </Card>
               </div>
             </TabsContent>
@@ -535,153 +599,15 @@ function SettingsPage() {
                     <h2 className="font-display text-lg font-extrabold text-slate-900">
                       What reaches you
                     </h2>
-                    <Badge tone="amber">Delivery coming soon</Badge>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-slate-600">
-                    These switches save your preference. Email and push delivery are coming soon.
+                    Notification preferences are stored on a real account. This preview has no real
+                    account, so there is nothing to save.
                   </p>
-                  <div className="mt-4 divide-y divide-slate-100">
-                    <Toggle
-                      id="notify-digest"
-                      checked={notifications.digest}
-                      onChange={(value) => setNotifications({ ...notifications, digest: value })}
-                      label="Weekly learning digest"
-                      description="A short summary of new lessons and posts from your communities."
-                    />
-                    <Toggle
-                      id="notify-replies"
-                      checked={notifications.replies}
-                      onChange={(value) => setNotifications({ ...notifications, replies: value })}
-                      label="Replies and mentions"
-                      description="When someone responds to your post or mentions your handle."
-                    />
-                    <Toggle
-                      id="notify-events"
-                      checked={notifications.events}
-                      onChange={(value) => setNotifications({ ...notifications, events: value })}
-                      label="Event reminders"
-                      description="A reminder before sessions you confirmed."
-                    />
-                    <Toggle
-                      id="notify-creator"
-                      checked={notifications.creator}
-                      onChange={(value) => setNotifications({ ...notifications, creator: value })}
-                      label="Creator announcements"
-                      description="Updates from the teachers and communities you follow."
-                    />
-                    <Toggle
-                      id="notify-product"
-                      checked={notifications.product}
-                      onChange={(value) => setNotifications({ ...notifications, product: value })}
-                      label="Product and marketplace updates"
-                      description="Occasional changes to resources you saved or bought."
-                    />
-                    <Toggle
-                      id="notify-push"
-                      checked={notifications.push}
-                      onChange={(value) => {
-                        setNotifications({ ...notifications, push: value });
-                        if (value) {
-                          toast(
-                            "Push permission was not requested",
-                            "Browser notification permission belongs to a later phase.",
-                          );
-                        }
-                      }}
-                      label="Browser push notifications"
-                      description="Requires explicit browser permission. Not requested in this preview."
-                    />
-                  </div>
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                    <p className="text-xs text-slate-500">
-                      Preferences are saved for this preview.
-                    </p>
-                    <Button
-                      onClick={() =>
-                        toast(
-                          "Notification preferences saved",
-                          "Email and push delivery are coming soon.",
-                        )
-                      }
-                    >
-                      <Save className="h-4 w-4" /> Save preferences
-                    </Button>
-                  </div>
                 </Card>
               ) : (
                 <ConnectedNotificationPreferences />
               )}
-            </TabsContent>
-
-            <TabsContent value="privacy">
-              <Card className="mt-4 p-5 sm:p-6">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <h2 className="font-display text-lg font-extrabold text-slate-900">
-                    Visibility and contact
-                  </h2>
-                </div>
-                <p className="mt-1 text-sm leading-6 text-slate-600">
-                  These controls describe the intended product policy. Enforcement is coming soon.
-                </p>
-                <div className="mt-4 divide-y divide-slate-100">
-                  <Toggle
-                    id="privacy-public"
-                    checked={privacy.publicProfile}
-                    onChange={(value) => setPrivacy({ ...privacy, publicProfile: value })}
-                    label="Public member profile"
-                    description="Let people outside your communities view your profile."
-                  />
-                  <Toggle
-                    id="privacy-online"
-                    checked={privacy.showOnline}
-                    onChange={(value) => setPrivacy({ ...privacy, showOnline: value })}
-                    label="Show when I am online"
-                    description="Display a presence dot in the directory and posts."
-                  />
-                  <Toggle
-                    id="privacy-dms"
-                    checked={privacy.allowDms}
-                    onChange={(value) => setPrivacy({ ...privacy, allowDms: value })}
-                    label="Allow direct messages"
-                    description="Direct messages are coming soon. This preference is saved for launch."
-                  />
-                  <Toggle
-                    id="privacy-search"
-                    checked={privacy.searchIndex}
-                    onChange={(value) => setPrivacy({ ...privacy, searchIndex: value })}
-                    label="Appear in member search"
-                    description="Allow members of your communities to find you by skill and name."
-                  />
-                </div>
-                <div className="mt-5 max-w-sm">
-                  <Field label="Who can see your learning activity" htmlFor="privacy-activity">
-                    <Select
-                      id="privacy-activity"
-                      value={activityVisibility}
-                      onChange={(event) => setActivityVisibility(event.target.value)}
-                    >
-                      <option value="communities">Members of my communities</option>
-                      <option value="signed-in">Anyone signed in</option>
-                      <option value="private">Only me</option>
-                    </Select>
-                  </Field>
-                </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                  <p className="text-xs text-slate-500">
-                    {dataMode === "fixtures"
-                      ? "Preferences are saved for this preview."
-                      : "These preferences are not saved yet. Account-wide enforcement is coming soon."}
-                  </p>
-                  <Button
-                    onClick={() =>
-                      toast("Privacy preferences saved", "Account-wide enforcement is coming soon.")
-                    }
-                  >
-                    <Save className="h-4 w-4" /> Save privacy
-                  </Button>
-                </div>
-              </Card>
             </TabsContent>
 
             <TabsContent value="danger">
@@ -691,41 +617,16 @@ function SettingsPage() {
                   <h2 className="font-display text-lg font-extrabold">Danger zone</h2>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Deactivation and deletion are coming soon. Both actions will need authorization,
-                  audit logging, retention rules and a recovery path.
+                  Account deactivation and deletion are not available in the product yet. They need
+                  identity re-verification, ownership rules for content, retention exceptions and an
+                  audit trail, so no button pretends to do it.
                 </p>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4">
-                    <p className="text-sm font-bold text-rose-950">Deactivate account</p>
-                    <p className="mt-1 text-xs leading-5 text-rose-900">
-                      Hide the profile and stop sign-in without deleting content.
-                    </p>
-                    <Button
-                      variant="secondary"
-                      className="mt-3 border-rose-300 text-rose-800 hover:bg-rose-100"
-                      onClick={() => setDangerMode("deactivate")}
-                    >
-                      Deactivate
-                    </Button>
-                  </div>
-                  <div className="rounded-xl border border-rose-200 bg-white p-4">
-                    <p className="text-sm font-bold text-rose-950">Delete account data</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">
-                      Permanently remove the account and owned content.
-                    </p>
-                    <Button
-                      variant="secondary"
-                      className="mt-3 border-rose-300 text-rose-800 hover:bg-rose-100"
-                      onClick={() => setDangerMode("delete")}
-                    >
-                      Delete data
-                    </Button>
-                  </div>
-                </div>
-                <p className="mt-4 rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
-                  These buttons open an explanation. They never claim a destructive action
-                  succeeded.
-                </p>
+                <a
+                  href="/help"
+                  className="mt-4 inline-flex h-9 items-center rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Contact support
+                </a>
               </Card>
             </TabsContent>
           </Tabs>
@@ -733,105 +634,54 @@ function SettingsPage() {
           <aside className="space-y-4">
             <Card className="p-4">
               <div className="flex flex-col items-center text-center">
-                <Avatar name={profile.name || "Member"} size={64} online />
+                <Avatar name={profile.name || "Member"} size={64} />
                 <p className="mt-3 text-sm font-bold text-slate-900">{profile.name || "Member"}</p>
                 <p className="text-xs text-slate-500">@{profile.handle || "handle"}</p>
                 <p className="mt-2 text-xs leading-5 text-slate-600">{profile.headline}</p>
               </div>
               <dl className="mt-4 space-y-2.5 border-t border-slate-100 pt-4 text-xs">
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Points</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {formatCompact(currentMember?.points ?? 0)}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Level</dt>
-                  <dd className="font-semibold text-slate-900">{currentMember?.level ?? 1}</dd>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Email</dt>
+                  <dd className="truncate font-semibold text-slate-900">{user?.email ?? "—"}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Joined</dt>
                   <dd className="font-semibold text-slate-900">
-                    {currentMember?.joined ? formatDate(currentMember.joined) : "Not recorded"}
+                    {session?.joinedAt ? formatDate(session.joinedAt) : "Not recorded"}
                   </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Location</dt>
+                  <dd className="font-semibold text-slate-900">{profile.location || "—"}</dd>
                 </div>
               </dl>
             </Card>
 
             <Card className="p-4">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Settings2 className="h-4 w-4 text-indigo-700" /> Account boundary
-              </h2>
-              <ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600">
-                {dataMode === "fixtures" ? (
-                  <>
-                    <li>• Profile edits stay in browser memory</li>
-                    <li>• Sign-in is a local demo session</li>
-                    <li>• No password is stored or transmitted</li>
-                    <li>• No verification email is sent</li>
-                  </>
-                ) : (
-                  <>
-                    <li>• Profile edits are saved to your account</li>
-                    <li>• Sign-in uses a verified account session</li>
-                    <li>• Passwords are handled by the authentication provider</li>
-                    <li>• Verification and recovery email are handled server-side</li>
-                  </>
-                )}
-              </ul>
-              <a href="/help#status" className={buttonClass("secondary", "sm", "mt-3 w-full")}>
-                View service status
+              <h2 className="text-sm font-bold text-slate-900">Need help?</h2>
+              <p className="mt-2 text-xs leading-5 text-slate-600">
+                Find answers about accounts, learning and creator tools in the help centre.
+              </p>
+              <a
+                href="/help"
+                className="mt-3 inline-flex text-xs font-bold text-indigo-700 hover:text-indigo-900"
+              >
+                Open the help centre
               </a>
             </Card>
           </aside>
         </div>
       </div>
-
-      <Modal
-        open={Boolean(dangerMode)}
-        onOpenChange={(open) => (!open ? closeDanger() : undefined)}
-        title={dangerMode === "delete" ? "Delete account data?" : "Deactivate account?"}
-        description="No account is deleted or deactivated in this release."
-        footer={
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={closeDanger}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-rose-700 hover:bg-rose-800"
-              disabled={dangerText !== profile.handle}
-              onClick={() => {
-                const mode = dangerMode;
-                closeDanger();
-                toast(
-                  mode === "delete" ? "No data was deleted" : "No account was deactivated",
-                  "Account deletion and deactivation are coming soon.",
-                );
-              }}
-            >
-              <TriangleAlert className="h-4 w-4" />
-              {dangerMode === "delete" ? "Deletion coming soon" : "Deactivation coming soon"}
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-3">
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-950">
-            {dangerMode === "delete"
-              ? "Account deletion will need identity re-verification, ownership rules for posts and files, retention exceptions and an audit trail. That work is coming soon."
-              : "Account deactivation will need session revocation, sign-in blocking and a clear policy for public content. That work is coming soon."}
-          </div>
-          <Field label={`Type “${profile.handle}” to confirm`} htmlFor="danger-confirm">
-            <Input
-              id="danger-confirm"
-              value={dangerText}
-              onChange={(event) => setDangerText(event.target.value)}
-              placeholder={profile.handle}
-            />
-          </Field>
-        </div>
-      </Modal>
     </MemberShell>
+  );
+}
+
+function SessionFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[11px] font-bold tracking-[0.1em] text-slate-500 uppercase">{label}</dt>
+      <dd className="mt-1 truncate text-sm font-semibold text-slate-900">{value}</dd>
+    </div>
   );
 }
 
@@ -933,8 +783,8 @@ function ConnectedNotificationPreferences() {
       </div>
       <p className="mt-1 text-sm leading-6 text-slate-600">
         Account and security notices are always delivered in-app and cannot be turned off.
-        Everything else is your choice. Email and push delivery are coming soon, so those switches
-        store your preference for launch.
+        Everything else is your choice. Email and push delivery are not active yet, so those
+        switches store your preference for launch.
       </p>
 
       {status === "loading" ? (
@@ -987,14 +837,14 @@ function ConnectedNotificationPreferences() {
           />
           <ChannelPreferencesGroup
             title="Email"
-            description="Coming soon. Your choice is saved for launch."
+            description="Email delivery is not active yet. Your choice is saved for launch."
             channel="email"
             preferences={preferences}
             onChange={setField}
           />
           <ChannelPreferencesGroup
             title="Push"
-            description="Coming soon. Browser permission arrives with notifications."
+            description="Browser push is not active yet. Your choice is saved for launch."
             channel="push"
             preferences={preferences}
             onChange={setField}

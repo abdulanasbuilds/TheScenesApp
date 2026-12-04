@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -36,6 +37,9 @@ import { formatCompact } from "@/lib/utils";
 import { useApp } from "@/store/app-store";
 
 export const Route = createFileRoute("/my-learning")({
+  loader: async () => {
+    await requireAuthenticatedViewer("/my-learning");
+  },
   head: () => ({
     meta: [
       { title: "My learning — The Scenes" },

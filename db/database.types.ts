@@ -838,6 +838,10 @@ export type Database = {
         Args: { p_name: string; p_request_id: string }
         Returns: Json
       }
+      creator_list_community_members: {
+        Args: { p_community_id: string }
+        Returns: Json
+      }
       creator_set_community_status: {
         Args: { p_community_id: string; p_status: string; p_request_id: string }
         Returns: Json

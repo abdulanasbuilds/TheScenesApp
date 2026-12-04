@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -30,6 +31,9 @@ import {
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/referrals")({
+  loader: async () => {
+    await requireAuthenticatedViewer("/dashboard/referrals");
+  },
   head: () => ({ meta: [{ title: "Referrals — Creator workspace" }] }),
   component: ReferralsPage,
 });
@@ -69,25 +73,36 @@ const seedInvites: Invite[] = [];
 function ReferralsPage() {
   const { dataMode } = useApp();
 
-  if (dataMode === "supabase-production") {
+  if (dataMode !== "fixtures") {
     return (
       <CreatorShell active="referrals">
-        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
-            <Badge tone="slate">Coming soon</Badge>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
-              Referral tools are coming soon.
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Referral links, attribution and rewards will open only when eligibility, abuse
-              controls and the entitlement ledger are connected.
+        <section className="border-b border-slate-200 bg-white">
+          <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
+              Growth
             </p>
-            <a
-              href="/dashboard/creator"
-              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Back to your creator home
-            </a>
+            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-950">
+              Referrals
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              Referral links, attribution, eligibility and the entitlement ledger are not part of
+              the connected product yet.
+            </p>
+          </div>
+        </section>
+        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+          <Card className="p-6 sm:p-8">
+            <EmptyState
+              icon={<Users className="h-5 w-5" />}
+              title="No referrals to show"
+              description="When referral tracking and its abuse controls are connected, your links, referred members and earned entitlements will appear here."
+              helperText="Referral rewards are platform entitlements, never guaranteed provider capacity (ADR-029). No link or reward is fabricated in the meantime."
+              action={
+                <a href="/dashboard/creator" className={buttonClass("secondary", "md")}>
+                  Back to your creator home <ArrowRight className="h-4 w-4" />
+                </a>
+              }
+            />
           </Card>
         </div>
       </CreatorShell>

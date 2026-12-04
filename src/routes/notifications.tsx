@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bell,
@@ -23,6 +24,9 @@ import { cn, relativeTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/notifications")({
+  loader: async () => {
+    await requireAuthenticatedViewer("/notifications");
+  },
   head: () => ({ meta: [{ title: "Notifications — The Scenes" }] }),
   component: NotificationsRoute,
 });

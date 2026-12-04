@@ -108,7 +108,7 @@ export function CommunityShell({
       <header className="sticky top-0 z-50 h-16 border-b border-slate-200 bg-white">
         <div className="flex h-full items-center gap-3 px-4 sm:px-5">
           <div className="lg:w-[232px]">
-            <Brand compact={false} />
+            <Brand href="/home" compact={false} />
           </div>
           <button
             type="button"

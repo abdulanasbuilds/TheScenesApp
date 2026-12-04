@@ -1,5 +1,5 @@
-import { getSetupStatus } from "@/features/shared/setup.functions";
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Bold, ImagePlus, Italic, Link2, List, Paperclip, Save, Send, X } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
@@ -11,11 +11,8 @@ import { useApp, usePosts, useToast } from "@/store/app-store";
 type PostEditorSearch = { edit?: string };
 
 export const Route = createFileRoute("/c/$communityId/posts/new")({
-  beforeLoad: async () => {
-    const configuration = await getSetupStatus({ data: undefined });
-    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
-      throw redirect({ href: "/help#status" });
-    }
+  beforeLoad: async ({ params }) => {
+    await redirectConnectedMemberRoute(params.communityId);
   },
   validateSearch: (search: Record<string, unknown>): PostEditorSearch => ({
     edit: typeof search.edit === "string" ? search.edit : undefined,

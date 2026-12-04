@@ -44,4 +44,15 @@ export const recoveryExchangeSchema = z.object({ code: z.string().min(8).max(102
 /** New password for a verified recovery session. */
 export const recoveredPasswordSchema = z.object({ password: passwordSchema }).strict();
 
+/** Authenticated password change. The current password is re-verified before the update. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password.").max(128),
+    newPassword: passwordSchema,
+  })
+  .strict();
+
+/** Authenticated email change. Supabase sends a confirmation link before the address changes. */
+export const changeEmailSchema = z.object({ email: emailSchema }).strict();
+
 export const noInputSchema = z.unknown().transform(() => undefined);

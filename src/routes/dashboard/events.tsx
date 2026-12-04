@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarDays,
   CalendarPlus,
   Check,
@@ -41,6 +43,7 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
+  buttonClass,
 } from "@/components/ui";
 import { members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
@@ -48,6 +51,9 @@ import { createLocalId, formatCompact, formatDate, formatTime } from "@/lib/util
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/events")({
+  loader: async () => {
+    await requireAuthenticatedViewer("/dashboard/events");
+  },
   head: () => ({ meta: [{ title: "Events — The Scenes creator workspace" }] }),
   component: EventManagementPage,
 });
@@ -82,29 +88,36 @@ const kindIcons: Record<EventItem["kind"], typeof Video> = {
 function EventManagementPage() {
   const { dataMode } = useApp();
 
-  if (dataMode === "supabase-production") {
+  if (dataMode !== "fixtures") {
     return (
       <CreatorShell active="events">
-        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-          <Card className="mx-auto max-w-2xl p-7 sm:p-9">
-            <Badge tone="slate">Coming soon</Badge>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-950">
-              Events are coming soon.
+        <section className="border-b border-slate-200 bg-white">
+          <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
+              Live and scheduled
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-950">
+              Events
             </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Event scheduling, invitations, reminders and attendee management will open after they
-              are connected to your community and calendar.
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              Scheduling, invitations, reminders and attendee management need an events store and a
+              calendar that are not part of the connected product yet.
             </p>
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              We will make this available only when changes are securely saved and visible to the
-              right people.
-            </p>
-            <a
-              href="/dashboard/creator"
-              className="mt-6 inline-flex h-10 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Back to your creator home
-            </a>
+          </div>
+        </section>
+        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+          <Card className="p-6 sm:p-8">
+            <EmptyState
+              icon={<CalendarDays className="h-5 w-5" />}
+              title="No events yet"
+              description="When event scheduling and its permissions are connected, your sessions, workshops and office hours will appear here with attendees and reminders."
+              helperText="Nothing is scheduled and no event is fabricated in the meantime."
+              action={
+                <a href="/dashboard/creator" className={buttonClass("secondary", "md")}>
+                  Back to your creator home <ArrowRight className="h-4 w-4" />
+                </a>
+              }
+            />
           </Card>
         </div>
       </CreatorShell>

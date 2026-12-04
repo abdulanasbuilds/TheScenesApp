@@ -259,7 +259,7 @@ function PublicCommunityPage() {
                   </div>
                   {connected ? (
                     <p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-                      Community conversations and member directories are coming soon.
+                      Community conversations and member directories are not available yet.
                     </p>
                   ) : (
                     <>
@@ -305,9 +305,9 @@ function PublicCommunityPage() {
               <TabsContent value="events">
                 {connected ? (
                   <Card className="p-6">
-                    <Badge tone="slate">Coming soon</Badge>
+                    <Badge tone="slate">Not available yet</Badge>
                     <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
-                      Community events are coming soon.
+                      Community events are not available yet.
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
                       Event scheduling, RSVPs and reminders will appear here when they are connected
@@ -326,9 +326,9 @@ function PublicCommunityPage() {
                 <Card className="p-6">
                   {connected ? (
                     <>
-                      <Badge tone="slate">Coming soon</Badge>
+                      <Badge tone="slate">Not available yet</Badge>
                       <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
-                        The member directory is coming soon.
+                        The member directory is not available yet.
                       </h2>
                       <p className="mt-2 text-sm leading-6 text-slate-600">
                         Member discovery and profile visibility will open when privacy and

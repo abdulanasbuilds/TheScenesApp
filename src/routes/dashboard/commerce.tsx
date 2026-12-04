@@ -1,9 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { ArrowRight, LockKeyhole, Wallet } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
-import { Badge, Card, buttonClass } from "@/components/ui";
+import { Card, buttonClass } from "@/components/ui";
 
 export const Route = createFileRoute("/dashboard/commerce")({
+  loader: async () => {
+    await requireAuthenticatedViewer("/dashboard/commerce");
+  },
   head: () => ({ meta: [{ title: "Creator commerce — The Scenes" }] }),
   component: CreatorCommercePage,
 });
@@ -14,7 +18,6 @@ function CreatorCommercePage() {
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="slate">Coming soon</Badge>
             <span className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
               Creator tools
             </span>
@@ -23,8 +26,9 @@ function CreatorCommercePage() {
             Your work first. Earnings tools next.
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Build your community and publish useful learning experiences first. Commerce will open
-            when checkout, refunds, creator verification and payouts are connected and tested.
+            Build your community and publish useful learning experiences first. Commerce opens when
+            checkout, refunds, creator verification and payouts are connected and tested; until then
+            there is nothing to reconcile and nothing is shown that does not exist.
           </p>
         </div>
       </section>

@@ -1,5 +1,5 @@
-import { getSetupStatus } from "@/features/shared/setup.functions";
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { MapPin, Search, Users } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
@@ -8,11 +8,8 @@ import { getCommunity, members } from "@/data/seed";
 import { formatCompact } from "@/lib/utils";
 
 export const Route = createFileRoute("/c/$communityId/members")({
-  beforeLoad: async () => {
-    const configuration = await getSetupStatus({ data: undefined });
-    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
-      throw redirect({ href: "/help#status" });
-    }
+  beforeLoad: async ({ params }) => {
+    await redirectConnectedMemberRoute(params.communityId);
   },
   loader: ({ params }) => {
     const community = getCommunity(params.communityId);

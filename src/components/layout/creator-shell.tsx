@@ -82,7 +82,7 @@ export function CreatorShell({
             <Menu className="h-5 w-5" />
           </button>
           <div className="lg:w-[232px]">
-            <Brand />
+            <Brand href="/dashboard/creator" />
           </div>
           <div className="hidden items-center gap-2 text-sm text-slate-500 lg:flex">
             <span>/</span>
@@ -165,7 +165,7 @@ export function CreatorShell({
           />
           <aside className="absolute inset-y-0 left-0 w-[min(20rem,88vw)] border-r border-slate-200 bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
-              <Brand />
+              <Brand href="/dashboard/creator" />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}

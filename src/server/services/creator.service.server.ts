@@ -13,6 +13,7 @@ import type {
   CreateCourseInput,
   CreateModuleInput,
   CreateLessonInput,
+  CreatorCommunityMembers,
   CreatorWorkspaceSnapshot,
   UpdateCommunityInput,
   UpdateCourseInput,
@@ -79,6 +80,20 @@ export async function getCreatorWorkspace(): Promise<CreatorWorkspaceSnapshot> {
   if (!principal) return EMPTY_SNAPSHOT;
   const repo = new CreatorRepository(createRequestSupabaseClient());
   return repo.findWorkspaceSnapshot();
+}
+
+/**
+ * Member directory for the caller's community. Read-only and manager-scoped: the database function
+ * re-derives the caller, so a member cannot read a directory they do not own.
+ */
+export async function getCommunityMembers(communityId: string): Promise<CreatorCommunityMembers> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to view members.");
+  const repo = new CreatorRepository(createRequestSupabaseClient());
+  const result = await repo.listCommunityMembers(communityId);
+  if (!result.ok) throw mapFailure(result.code);
+  return { count: result.count, members: result.members };
 }
 
 type CreatorContext = Readonly<{ repo: CreatorRepository; userId: string }>;

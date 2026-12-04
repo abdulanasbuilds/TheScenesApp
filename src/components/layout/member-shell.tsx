@@ -34,7 +34,7 @@ export function MemberShell({ active, children }: { active: MemberSection; child
       <header className="sticky top-0 z-50 h-16 border-b border-slate-200 bg-white">
         <div className="flex h-full items-center gap-4 px-4 sm:px-5">
           <div className="lg:w-[220px]">
-            <Brand />
+            <Brand href="/home" />
           </div>
           <a
             href="/search"

@@ -96,7 +96,7 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
     category: "Creators & commerce",
     question: "Can I host live video or upload large files?",
     answer:
-      "Native video hosting, live rooms and platform-managed file storage are coming soon. The first learning release is designed around lesson content and secure external resources.",
+      "Native video hosting, live rooms and platform-managed file storage are not available yet. The first learning release is designed around lesson content and secure external resources.",
   },
   {
     category: "Account & privacy",
@@ -115,61 +115,61 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
 const statusRows = [
   {
     service: "Community posts and comments",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Member conversations, replies, reactions and reporting.",
   },
   {
     service: "Events and community calendars",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Event scheduling, RSVPs, reminders and attendance.",
   },
   {
     service: "Member directories and leaderboards",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Member discovery, public profiles and participation rankings.",
   },
   {
     service: "Creator following and activity feeds",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Follow lists and public activity. Published creator pages are already live.",
   },
   {
     service: "Native video and live rooms",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Live sessions, recordings and hosted video.",
   },
   {
     service: "Platform file storage",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Secure uploads, private downloads and resource delivery.",
   },
   {
     service: "Marketplace and checkout",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Creator listings, secure purchases and customer receipts.",
   },
   {
     service: "Creator payouts",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Verification, earnings reconciliation, refunds and scheduled settlements.",
   },
   {
     service: "AI tools and advanced analytics",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Creator assistance, audience insights and deeper reporting.",
   },
   {
     service: "Messaging and browser push",
-    status: "Coming soon",
+    status: "Not yet available",
     tone: "slate" as const,
     detail: "Private conversations and opt-in browser notifications.",
   },
@@ -206,7 +206,7 @@ function HelpPage() {
             What do you need to know?
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-            Answers about the product, what works today and what is coming soon.
+            Answers about the product, what works today and what is not available yet.
           </p>
 
           <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-xl border border-slate-300 bg-white p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/15">
@@ -356,10 +356,11 @@ function HelpPage() {
                 id="status-heading"
                 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900"
               >
-                What is coming next
+                What is not available yet
               </h2>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-                These advanced tools are being prepared for a later release.
+                These tools are not part of the current release. Nothing here is simulated or
+                half-enabled.
               </p>
             </div>
             <Badge tone="slate">Future releases</Badge>
@@ -463,7 +464,7 @@ function HelpPage() {
             Explore
           </a>
           <span className="inline-flex items-center gap-1">
-            <Bell className="h-3.5 w-3.5" /> More ways to stay connected are coming soon
+            <Bell className="h-3.5 w-3.5" /> Messaging and push notifications are not available yet
           </span>
         </div>
       </div>

@@ -10,6 +10,53 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Authenticated workspace completion - 4 December 2026
+
+This pass addressed the founder's workspace objective: real creator/member functionality with no
+fake controls, no simulated success and no "Coming soon" placeholders in the connected experience.
+All changes are local and uncommitted at the time of writing; no push, deploy or hosted mutation ran.
+
+**Implemented and verified locally**
+
+- Creator Categories: the connected workspace now lists the real shared taxonomy and saves the
+  community's primary category through the existing `creator_update_community` command. No new table
+  and no client-side fabrication.
+- Creator Members: the connected workspace lists real community memberships through
+  `creator_list_community_members`, a new caller-bound, manager-scoped read (owner/admin/editor). It
+  returns a display-only projection (name, handle, headline, role, status, join date) and never email
+  or auth data. Roles are read-only; no invite or role-change control pretends to work.
+- Creator Overview: the Members stat reads the same real directory and shows an em dash instead of a
+  false zero while the directory is unavailable.
+- Account settings: real email change with confirmation, current-password re-verified password change
+  with other-session revocation, sign out everywhere, own-data JSON export limited by RLS, and a real
+  session summary. No credential is stored or logged by the app. Fixture mode states plainly that it
+  changes nothing.
+- Routing: protected routes are guarded in their loaders; an unauthenticated visitor is sent to
+  `/login` with an allowlisted `next` path, and connected `/c/*` member surfaces redirect to the real
+  public community page rather than showing fixture content.
+- Honesty: connected Events and Referrals render explicit empty states with no fake rows or buttons.
+  Public status and marketing copy that previously said "Coming soon" now says "Not available yet",
+  which makes no timing promise. Fixture-mode previews keep their deterministic sample data.
+
+**Awaiting founder approval**
+
+1. Apply additive migration `supabase/migrations/20261204090000_mvp_0022_creator_member_directory.sql`
+   to THE SCENES. It only creates/replaces one SECURITY DEFINER function and grants execute to
+   `authenticated`; it changes no table, policy or existing grant. Until it is applied, the Members
+   panel and the Overview member count show an unavailable state. No hosted migration has been run.
+2. Community posts/comments, tags, events and file uploads still have no production tables or storage
+   bucket. They remain unimplemented and no placeholder control is shown for them.
+
+**Verification on this tree**
+
+- `bun run typecheck`, `bun run lint`, `bun run build`: pass.
+- Unit suite: **314 passed, 0 failed** across 26 files.
+- Fixture browser suite: desktop **21 passed, 6 expected skips**; mobile **19 passed, 8 expected
+  skips**; 0 failed. The canonical-route and discovered-internal-link checks pass, so no nav or footer
+  link returns a missing page.
+- Not run: connected/hosted browser flows and the members RPC, because the migration is not applied
+  and no local database runtime (Docker) is available.
+
 ## Public launch â€” 4 December 2026
 
 The founder authorized immediate public launch. Completed:

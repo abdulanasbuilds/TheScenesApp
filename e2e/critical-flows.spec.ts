@@ -91,7 +91,7 @@ test("marketplace stays honest without sample products", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Useful resources deserve a good home." }),
   ).toBeVisible();
-  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await expect(page.getByText("Not available yet", { exact: true })).toBeVisible();
 
   // The previously fabricated sample product is no longer routable; it redirects here.
   await page.goto("/marketplace/agent-blueprint-pack");

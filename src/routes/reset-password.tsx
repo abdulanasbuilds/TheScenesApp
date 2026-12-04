@@ -143,8 +143,8 @@ function ResetPasswordPage() {
   if (phase === "unsupported") {
     return (
       <ResetNotice
-        title="Password recovery is coming soon"
-        description="Password reset will open once account recovery is connected. No password can be changed in this preview."
+        title="Password recovery is unavailable in preview"
+        description="Password reset needs the connected account service. No password can be changed in this preview."
         tone="amber"
       />
     );
