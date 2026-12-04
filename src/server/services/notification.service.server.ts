@@ -12,6 +12,7 @@ import {
 import { PublicAppError } from "../../features/shared/safe-handler";
 import { applyPrivateNoStoreResponse } from "../http/errors.server";
 import { NotificationRepository } from "../repositories/notification.repository.server";
+import { assertRateLimit, consumeRateLimit } from "../security/rate-limit.server";
 import { getVerifiedPrincipal } from "../supabase/auth.server";
 import { createRequestSupabaseClient } from "../supabase/server-client.server";
 
@@ -31,6 +32,16 @@ async function requireUserId(): Promise<string> {
   const principal = await getVerifiedPrincipal();
   if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to view notifications.");
   return principal.userId;
+}
+
+/** Mutations share the account write budget so a script cannot hammer the read-state endpoints. */
+async function requireWriteUserId(): Promise<string> {
+  const userId = await requireUserId();
+  assertRateLimit(
+    await consumeRateLimit("account-write", userId),
+    "Please wait a moment before making more changes.",
+  );
+  return userId;
 }
 
 function repository(): NotificationRepository {
@@ -82,7 +93,7 @@ export async function markNotificationRead(
   input: MarkNotificationReadInput,
 ): Promise<NotificationMarkResult> {
   applyPrivateNoStoreResponse();
-  const userId = await requireUserId();
+  const userId = await requireWriteUserId();
   const repo = repository();
   const now = new Date().toISOString();
   const changed = await guarded(() => repo.markRead(userId, input.id, now));
@@ -92,7 +103,7 @@ export async function markNotificationRead(
 
 export async function markAllNotificationsRead(): Promise<NotificationMarkResult> {
   applyPrivateNoStoreResponse();
-  const userId = await requireUserId();
+  const userId = await requireWriteUserId();
   const repo = repository();
   const now = new Date().toISOString();
   const changed = await guarded(() => repo.markAllRead(userId, now));
@@ -110,6 +121,6 @@ export async function updateNotificationPreferences(
   input: NotificationPreferencesInput,
 ): Promise<NotificationPreferences> {
   applyPrivateNoStoreResponse();
-  const userId = await requireUserId();
+  const userId = await requireWriteUserId();
   return guarded(() => repository().upsertPreferences(userId, input));
 }

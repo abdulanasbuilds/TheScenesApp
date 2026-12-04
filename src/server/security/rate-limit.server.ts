@@ -27,11 +27,13 @@ export type RateLimitPolicyName =
   | "signup"
   | "login"
   | "password-reset"
+  | "password-recovery"
   | "community-join"
   | "course-enrol"
   | "lesson-complete"
   | "creator-write"
   | "onboarding-save"
+  | "account-write"
   | "feedback";
 
 export type RateLimitPolicy = Readonly<{
@@ -62,6 +64,13 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
     limit: 5,
     windowMs: 900_000,
     subject: "email",
+    onProviderFailure: "fail-closed",
+  }),
+  "password-recovery": Object.freeze({
+    name: "password-recovery",
+    limit: 10,
+    windowMs: 900_000,
+    subject: "identity",
     onProviderFailure: "fail-closed",
   }),
   "community-join": Object.freeze({
@@ -95,6 +104,13 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
   "onboarding-save": Object.freeze({
     name: "onboarding-save",
     limit: 60,
+    windowMs: 300_000,
+    subject: "identity",
+    onProviderFailure: "fail-open",
+  }),
+  "account-write": Object.freeze({
+    name: "account-write",
+    limit: 120,
     windowMs: 300_000,
     subject: "identity",
     onProviderFailure: "fail-open",

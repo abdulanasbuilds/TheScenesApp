@@ -39,6 +39,10 @@ export async function leaveCommunity(
   applyPrivateNoStoreResponse();
   const principal = await getVerifiedPrincipal();
   if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to leave a community.");
+  assertRateLimit(
+    await consumeRateLimit("account-write", principal.userId),
+    "Please wait a moment before making more changes.",
+  );
   const client = createRequestSupabaseClient();
   const result = await new CommunityRepository(client).leaveCommunity(communityId, requestId);
   if (!result.ok) {

@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
   BookOpen,
-  CalendarDays,
   CheckCircle2,
   Globe2,
   Search,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { CommunityCard, CourseCard } from "@/components/domain/cards";
@@ -70,7 +70,10 @@ function ScreenshotFrame({
 
 function Home() {
   const { categories, communities, courses } = useApp();
-  const featuredCommunities = communities.filter((community) => community.featured).slice(0, 3);
+  const featured = communities.filter((community) => community.featured);
+  // Connected catalogues have no separate "featured" flag yet, so every published community is
+  // eligible. Never leave the homepage empty when real communities exist.
+  const featuredCommunities = (featured.length ? featured : communities).slice(0, 3);
   const featuredCourses = courses.slice(0, 3);
 
   return (
@@ -170,7 +173,7 @@ function Home() {
                       <span className="truncate font-semibold">{community.name}</span>
                     </span>
                     <span className="text-right font-semibold tabular-nums text-slate-700">
-                      {formatCompact(community.members)}
+                      {community.members > 0 ? formatCompact(community.members) : "New"}
                     </span>
                   </a>
                 ))
@@ -214,9 +217,9 @@ function Home() {
           </p>
           <div className="mt-5 grid grid-cols-2 gap-y-5 sm:grid-cols-4">
             {[
-              [Users, "Focused communities", "Discuss real work"],
+              [Users, "Focused communities", "Learn together"],
               [BookOpen, "Practical classrooms", "Learn in sequence"],
-              [CalendarDays, "Live sessions", "Ask and apply"],
+              [TrendingUp, "Saved progress", "Pick up anytime"],
               [Sparkles, "Creator tools", "Teach and grow"],
             ].map(([Icon, title, description]) => {
               const ItemIcon = Icon as typeof Users;
@@ -322,7 +325,7 @@ function Home() {
               </h2>
               <p className="mt-4 text-base leading-7 text-slate-600">
                 The Scenes is broader than one trend. Browse the subject you care about, then move
-                into a focused community with lessons, events and people you can ask.
+                into a focused community built around lessons and the people who teach them.
               </p>
               <a href="/explore" className={buttonClass("primary", "md", "mt-6")}>
                 Browse every category

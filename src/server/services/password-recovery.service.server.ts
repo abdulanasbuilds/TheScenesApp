@@ -42,6 +42,8 @@ export type PasswordRecoveryDeps = Readonly<{
   repository: AuthRecoveryRepositoryLike | null;
   resolveRedirectTo: () => string;
   consumeLimit: (subject: string) => Promise<RateLimitDecision>;
+  /** Optional guard for the code-exchange/set-password step. Absent in older test doubles. */
+  consumeRecoveryLimit?: (subject: string) => Promise<RateLimitDecision>;
   prepareResponse: () => void;
 }>;
 
@@ -53,6 +55,7 @@ export function createPasswordRecoveryDeps(): PasswordRecoveryDeps {
     repository: env.dataMode === "fixtures" ? null : new AuthRecoveryRepository(),
     resolveRedirectTo: () => buildPasswordRecoveryRedirect(getRequestUrl(), runtime.APP_ORIGIN),
     consumeLimit: (subject) => consumeRateLimit("password-reset", subject),
+    consumeRecoveryLimit: (subject) => consumeRateLimit("password-recovery", subject),
     prepareResponse: applyPrivateNoStoreResponse,
   };
 }
@@ -100,6 +103,9 @@ export async function completePasswordRecovery(
   deps.prepareResponse();
   if (!deps.repository) return { status: "unsupported" };
   if (!isRecoveryCodeWellFormed(input.code)) return { status: "invalid" };
+  if (deps.consumeRecoveryLimit) {
+    assertRateLimit(await deps.consumeRecoveryLimit(input.code), RATE_LIMITED_MESSAGE);
+  }
   const error = await deps.repository.exchangeRecoveryCode(input.code);
   if (error) {
     const outcome = classifyRecoveryRequestError(error);

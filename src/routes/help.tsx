@@ -132,10 +132,10 @@ const statusRows = [
     detail: "Member discovery, public profiles and participation rankings.",
   },
   {
-    service: "Public creator profiles and following",
+    service: "Creator following and activity feeds",
     status: "Coming soon",
     tone: "slate" as const,
-    detail: "Creator pages, follow lists and public activity.",
+    detail: "Follow lists and public activity. Published creator pages are already live.",
   },
   {
     service: "Native video and live rooms",

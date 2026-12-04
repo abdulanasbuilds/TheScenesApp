@@ -1,8 +1,7 @@
-import { getSetupStatus } from "@/features/shared/setup.functions";
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check, MapPin, Star, Users } from "lucide-react";
-import { CommunityCard, CourseCard, ProductCard } from "@/components/domain/cards";
+import { MapPin, MessageSquare } from "lucide-react";
+import { CommunityCard, CourseCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import {
   Avatar,
@@ -14,41 +13,52 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  buttonClass,
 } from "@/components/ui";
-import { communities, courses, getCreator, products } from "@/data/seed";
-import { formatCompact } from "@/lib/utils";
-import { useApp, useToast } from "@/store/app-store";
+import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { useApp } from "@/store/app-store";
 
+/**
+ * Public creator profile.
+ *
+ * Everything shown here is derived from the published catalogue: a creator exists because at
+ * least one of their courses is visible. There is no fabricated follower count, rating or
+ * biography. When a field has not been filled in by the creator it is simply omitted.
+ */
 export const Route = createFileRoute("/creators/$handle")({
-  beforeLoad: async () => {
-    const configuration = await getSetupStatus({ data: undefined });
-    if (configuration.ok && configuration.data.dataMode === "supabase-production") {
-      throw redirect({ href: "/help#status" });
-    }
-  },
-  loader: ({ params }) => {
-    const creator = getCreator(params.handle);
-    if (!creator) throw notFound();
-    return { creator };
+  loader: async ({ params }) => {
+    const catalog = await loadCatalogForRoute();
+    const creatorCourses = catalog.courses.filter(
+      (course) => course.instructorHandle === params.handle,
+    );
+    if (!creatorCourses.length) throw notFound();
+    const first = creatorCourses[0];
+    return {
+      handle: params.handle,
+      name: first.instructorName ?? params.handle,
+      headline: first.instructorHeadline ?? "",
+      location: first.instructorLocation ?? "",
+      bio: first.instructorBio ?? "",
+    };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.creator.name ?? "Creator"} — The Scenes` }],
+    meta: [{ title: `${loaderData?.name ?? "Creator"} — The Scenes` }],
   }),
   component: CreatorProfilePage,
 });
 
 function CreatorProfilePage() {
-  const { creator } = Route.useLoaderData();
-  const { state, toggleFollow } = useApp();
-  const { toast } = useToast();
+  const creator = Route.useLoaderData();
+  const { communities, courses } = useApp();
   const [tab, setTab] = useState("overview");
   const [messageTeaserOpen, setMessageTeaserOpen] = useState(false);
-  const followed = state.following.includes(creator.handle);
-  const creatorCommunities = communities.filter((community) =>
-    creator.communities.includes(community.slug),
-  );
+
   const creatorCourses = courses.filter((course) => course.instructorHandle === creator.handle);
-  const creatorProducts = products.filter((product) => product.creatorHandle === creator.handle);
+  const creatorCommunitySlugs = new Set(creatorCourses.map((course) => course.communitySlug));
+  const creatorCommunities = communities.filter((community) =>
+    creatorCommunitySlugs.has(community.slug),
+  );
+  const firstName = creator.name.split(" ")[0] || creator.name;
 
   return (
     <PublicShell>
@@ -56,48 +66,33 @@ function CreatorProfilePage() {
         <div className="h-32 bg-indigo-700 sm:h-44" />
         <div className="mx-auto max-w-6xl px-4 pb-7 sm:px-6 lg:px-8">
           <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end">
-            <Avatar name={creator.name} size={112} className="ring-4 ring-white" online />
+            <Avatar name={creator.name} size={112} className="ring-4 ring-white" />
             <div className="min-w-0 flex-1 sm:pb-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950">
-                  {creator.name}
-                </h1>
-                {creator.verified ? (
-                  <Badge tone="indigo">
-                    <Check className="h-3 w-3" /> Verified
-                  </Badge>
-                ) : null}
-              </div>
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950">
+                {creator.name}
+              </h1>
               <p className="mt-1 text-sm font-medium text-slate-500">@{creator.handle}</p>
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant={followed ? "secondary" : "primary"}
-                onClick={() => {
-                  toggleFollow(creator.handle);
-                  toast(
-                    followed ? "Unfollowed" : "Creator followed",
-                    "Follow state is kept in this browser until following is connected.",
-                  );
-                }}
-              >
-                {followed ? <Check className="h-4 w-4" /> : null}
-                {followed ? "Following" : "Follow"}
-              </Button>
-              <Button variant="secondary" onClick={() => setMessageTeaserOpen(true)}>
-                Message
-              </Button>
-            </div>
+            <Button variant="secondary" onClick={() => setMessageTeaserOpen(true)}>
+              <MessageSquare className="h-4 w-4" /> Message
+            </Button>
           </div>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-slate-700">{creator.headline}</p>
+          {creator.headline ? (
+            <p className="mt-5 max-w-3xl text-base leading-7 text-slate-700">{creator.headline}</p>
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4" /> {creator.location}
+            {creator.location ? (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-4 w-4" /> {creator.location}
+              </span>
+            ) : null}
+            <span>
+              {creatorCommunities.length}{" "}
+              {creatorCommunities.length === 1 ? "community" : "communities"}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="h-4 w-4" /> {formatCompact(creator.followers)} followers
+            <span>
+              {creatorCourses.length} {creatorCourses.length === 1 ? "course" : "courses"}
             </span>
-            <span>{creatorCommunities.length} communities</span>
           </div>
         </div>
       </section>
@@ -115,48 +110,22 @@ function CreatorProfilePage() {
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
                 <Card className="p-5 sm:p-7">
                   <h2 className="font-display text-xl font-extrabold text-slate-900">
-                    About {creator.name.split(" ")[0]}
+                    About {firstName}
                   </h2>
-                  <p className="mt-3 text-[15px] leading-7 text-slate-700">{creator.bio}</p>
-                  <h3 className="mt-7 text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">
-                    Works in
-                  </h3>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {creator.expertise.map((item) => (
-                      <Badge key={item} tone="outline">
-                        {item}
-                      </Badge>
-                    ))}
-                  </div>
+                  <p className="mt-3 text-[15px] leading-7 text-slate-700">
+                    {creator.bio ||
+                      `${firstName} teaches on The Scenes and has published learning experiences below.`}
+                  </p>
                 </Card>
                 <div className="space-y-4">
                   <Card className="p-4">
                     <h2 className="text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">
-                      Creator record
+                      Teaching on The Scenes
                     </h2>
-                    <dl className="mt-3 space-y-3 text-sm">
-                      <div className="flex justify-between">
-                        <dt className="text-slate-500">Followers</dt>
-                        <dd className="font-semibold text-slate-900">
-                          {formatCompact(creator.followers)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-slate-500">Course learners</dt>
-                        <dd className="font-semibold text-slate-900">
-                          {formatCompact(
-                            creatorCourses.reduce((sum, course) => sum + course.students, 0),
-                          )}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-slate-500">Average rating</dt>
-                        <dd className="inline-flex items-center gap-1 font-semibold text-slate-900">
-                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{" "}
-                          {creatorCourses[0]?.rating ?? "New"}
-                        </dd>
-                      </div>
-                    </dl>
+                    <p className="mt-3 text-sm leading-6 text-slate-600">
+                      Follow the courses below to learn with {firstName}. Ratings and learner counts
+                      appear once learners have taken part.
+                    </p>
                   </Card>
                   <Card className="p-4">
                     <h2 className="text-sm font-bold text-slate-900">What to expect</h2>
@@ -169,36 +138,52 @@ function CreatorProfilePage() {
               </div>
             </TabsContent>
             <TabsContent value="communities">
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {creatorCommunities.map((community) => (
-                  <CommunityCard key={community.id} community={community} />
-                ))}
-              </div>
-            </TabsContent>
-            <TabsContent value="courses">
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {creatorCourses.map((course) => (
-                  <CourseCard key={course.id} course={course} />
-                ))}
-              </div>
-            </TabsContent>
-            <TabsContent value="products">
-              {creatorProducts.length ? (
+              {creatorCommunities.length ? (
                 <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {creatorProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                  {creatorCommunities.map((community) => (
+                    <CommunityCard key={community.id} community={community} />
                   ))}
                 </div>
               ) : (
                 <Card className="p-10 text-center">
                   <p className="font-display text-lg font-bold text-slate-900">
-                    No public products yet
+                    No public communities yet
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
-                    This creator has not published marketplace items in the preview catalogue.
+                    {firstName} has not published a community to discovery yet.
                   </p>
                 </Card>
               )}
+            </TabsContent>
+            <TabsContent value="courses">
+              {creatorCourses.length ? (
+                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {creatorCourses.map((course) => (
+                    <CourseCard key={course.id} course={course} />
+                  ))}
+                </div>
+              ) : (
+                <Card className="p-10 text-center">
+                  <p className="font-display text-lg font-bold text-slate-900">No courses yet</p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {firstName} has not published a course to discovery yet.
+                  </p>
+                </Card>
+              )}
+            </TabsContent>
+            <TabsContent value="products">
+              <Card className="p-10 text-center">
+                <Badge tone="indigo">Coming soon</Badge>
+                <p className="mt-3 font-display text-lg font-bold text-slate-900">
+                  Marketplace products are coming soon
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Purchases, receipts and creator payouts are not available yet.
+                </p>
+                <a href="/marketplace" className={buttonClass("secondary", "md", "mt-5")}>
+                  See what is planned
+                </a>
+              </Card>
             </TabsContent>
           </div>
         </Tabs>

@@ -209,7 +209,7 @@ function ForgotPasswordPage() {
           </div>
         ) : null}
 
-        <EmailSetupChecker />
+        <EmailSetupChecker hidden={dataMode === "supabase-production"} />
       </form>
     </AuthShell>
   );
@@ -219,10 +219,12 @@ function zodEmailMessage(issues: readonly { path: PropertyKey[] }[]): string {
   return issues.length ? "Enter a valid email address." : "Enter a valid email address.";
 }
 
-function EmailSetupChecker() {
+function EmailSetupChecker({ hidden = false }: { hidden?: boolean }) {
   const [status, setStatus] = useState<AuthEmailSetupView | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  if (hidden) return null;
 
   const check = async () => {
     setLoading(true);

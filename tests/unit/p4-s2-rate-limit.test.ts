@@ -43,16 +43,23 @@ describe("P4-S2 policies and subject hashing", () => {
       "signup",
       "login",
       "password-reset",
+      "password-recovery",
       "community-join",
       "course-enrol",
       "lesson-complete",
       "creator-write",
       "onboarding-save",
+      "account-write",
       "feedback",
     ]);
     expect(RATE_LIMIT_POLICIES.signup).toMatchObject({ limit: 10, windowMs: 900_000 });
     expect(RATE_LIMIT_POLICIES.login.onProviderFailure).toBe("fail-closed");
     expect(RATE_LIMIT_POLICIES["password-reset"].onProviderFailure).toBe("fail-closed");
+    expect(RATE_LIMIT_POLICIES["password-recovery"]).toMatchObject({
+      subject: "identity",
+      limit: 10,
+    });
+    expect(RATE_LIMIT_POLICIES["password-recovery"].onProviderFailure).toBe("fail-closed");
     expect(RATE_LIMIT_POLICIES.feedback.onProviderFailure).toBe("fail-closed");
     expect(RATE_LIMIT_POLICIES["community-join"].onProviderFailure).toBe("fail-open");
     expect(RATE_LIMIT_POLICIES["course-enrol"].onProviderFailure).toBe("fail-open");
@@ -64,6 +71,11 @@ describe("P4-S2 policies and subject hashing", () => {
       limit: 60,
     });
     expect(RATE_LIMIT_POLICIES["onboarding-save"].onProviderFailure).toBe("fail-open");
+    expect(RATE_LIMIT_POLICIES["account-write"]).toMatchObject({
+      subject: "identity",
+      limit: 120,
+    });
+    expect(RATE_LIMIT_POLICIES["account-write"].onProviderFailure).toBe("fail-open");
   });
 
   test("hashes email subjects one way and normalizes case/whitespace", async () => {

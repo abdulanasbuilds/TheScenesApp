@@ -136,7 +136,7 @@ function AboutPage() {
                 One account, four surfaces
               </p>
               <p className="mt-1 text-sm font-semibold text-slate-900">
-                No live accounts or catalogue records yet
+                Learn, teach, gather and grow in one place
               </p>
             </div>
             <div className="divide-y divide-slate-200">
@@ -333,16 +333,15 @@ function AboutPage() {
               </h2>
             </div>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              The current phase is a complete frontend. The catalogue is intentionally left empty
-              until real records exist, so you can see the true empty states before any production
-              service is connected.
+              The Scenes is new, so the catalogue starts empty until creators publish. What you see
+              here is the real state of the product, not a demo.
             </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {[
-                "Public discovery, community and creator pages",
-                "Member feed, posts, comments and notifications",
-                "Course library, lesson viewer and progress",
-                "Creator workspace, commerce and event management",
+                "Public discovery, community and course pages",
+                "Accounts, onboarding and course enrolment",
+                "Course library, lesson viewer and saved progress",
+                "Creator workspace with publishing and drafts",
                 "Responsive layouts for desktop, tablet and mobile",
                 "Accessible forms with validation and clear states",
               ].map((item) => (
@@ -355,8 +354,8 @@ function AboutPage() {
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
               <p className="font-bold">Coming soon</p>
               <p className="mt-1">
-                Native video and file hosting, payments, payouts, marketplace sales, AI assistance,
-                messaging and advanced analytics.
+                Native video and file hosting, payments, payouts, marketplace sales, community feed
+                and posts, live events, AI assistance, messaging and advanced analytics.
               </p>
             </div>
           </Card>

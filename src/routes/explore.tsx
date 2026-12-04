@@ -56,7 +56,13 @@ function ExplorePage() {
     return [...result].sort((a, b) => {
       if (sort === "members") return b.members - a.members;
       if (sort === "rating") return b.rating - a.rating;
-      if (sort === "newest") return new Date(b.founded).getTime() - new Date(a.founded).getTime();
+      if (sort === "newest") {
+        const time = (value: string) => {
+          const parsed = new Date(value).getTime();
+          return Number.isFinite(parsed) ? parsed : 0;
+        };
+        return time(b.founded) - time(a.founded);
+      }
       return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.members - a.members;
     });
   }, [communities, query, category, sort]);

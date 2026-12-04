@@ -134,18 +134,26 @@ function BecomeATeacherPage() {
               </p>
             </div>
             <div className="divide-y divide-slate-100">
-              {[
-                ["Classroom", "Modules, lessons and resources"],
-                ["Community", "Posts, comments and member profiles"],
-                ["Events", "Office hours, critiques and Q&A"],
-                ["Discovery", "Category pages and public profiles"],
-              ].map(([title, detail]) => (
+              {(
+                [
+                  ["Classroom", "Modules, lessons and resources", false],
+                  ["Community", "Posts, comments and member profiles", true],
+                  ["Events", "Office hours, critiques and Q&A", true],
+                  ["Discovery", "Category pages and public profiles", false],
+                ] as const
+              ).map(([title, detail, soon]) => (
                 <div key={title} className="flex items-center justify-between gap-4 px-5 py-4">
                   <div>
                     <p className="text-sm font-bold text-slate-900">{title}</p>
                     <p className="mt-0.5 text-xs text-slate-500">{detail}</p>
                   </div>
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                  {soon ? (
+                    <Badge tone="outline" className="shrink-0">
+                      Coming soon
+                    </Badge>
+                  ) : (
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                  )}
                 </div>
               ))}
             </div>
@@ -221,8 +229,8 @@ function BecomeATeacherPage() {
               What is connected, and what is not.
             </h2>
             <p className="mt-4 text-sm leading-7 text-slate-600">
-              The Scenes is still in a frontend-first phase. We would rather tell you exactly what
-              works than imply a service that does not.
+              We would rather tell you exactly what works than imply a service that is not there
+              yet. Anything still being built is labelled Coming soon.
             </p>
             <a href="/help#status" className={buttonClass("secondary", "md", "mt-6")}>
               Read the product status

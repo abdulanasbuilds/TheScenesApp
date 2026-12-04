@@ -82,6 +82,10 @@ export async function updateProfile(input: UpdateProfileInput) {
   applyPrivateNoStoreResponse();
   const principal = await getVerifiedPrincipal();
   if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Please sign in again.");
+  assertRateLimit(
+    await consumeRateLimit("account-write", principal.userId),
+    "Please wait a moment before saving more changes.",
+  );
   const client = createRequestSupabaseClient();
   try {
     const profile = await new ProfileRepository(client).updateOwnProfile(principal.userId, input);

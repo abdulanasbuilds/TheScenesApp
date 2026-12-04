@@ -76,6 +76,7 @@ export const connectedCommunitySchema = z.object({
   joinPolicy: z.enum(["open", "invite"]),
   accentHue: z.number().int(),
   languages: z.array(z.string()),
+  publishedAt: z.string().nullable().optional(),
 });
 
 export const connectedCatalogSchema = z.object({

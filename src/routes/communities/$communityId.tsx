@@ -283,11 +283,24 @@ function PublicCommunityPage() {
                 </Card>
               </TabsContent>
               <TabsContent value="classroom">
-                <div className="grid gap-5 sm:grid-cols-2">
-                  {communityCourses.map((course) => (
-                    <CourseCard key={course.id} course={course} />
-                  ))}
-                </div>
+                {communityCourses.length ? (
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {communityCourses.map((course) => (
+                      <CourseCard key={course.id} course={course} />
+                    ))}
+                  </div>
+                ) : (
+                  <Card className="p-8 text-center">
+                    <Badge tone="slate">Classroom</Badge>
+                    <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
+                      No courses published yet
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      This community has not published a course to discovery yet. Follow it to be
+                      ready when the first lesson opens.
+                    </p>
+                  </Card>
+                )}
               </TabsContent>
               <TabsContent value="events">
                 {connected ? (
@@ -386,12 +399,6 @@ function PublicCommunityPage() {
                   Community snapshot
                 </p>
                 <dl className="mt-3 space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-slate-500">Founded</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {new Date(community.founded).getFullYear()}
-                    </dd>
-                  </div>
                   <div className="flex justify-between">
                     <dt className="text-slate-500">Languages</dt>
                     <dd className="font-semibold text-slate-900">

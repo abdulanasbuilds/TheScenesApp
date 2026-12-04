@@ -36,7 +36,9 @@ export class CatalogRepository {
       this.client.from("community_categories").select("community_id, category_id, is_primary"),
       this.client
         .from("communities")
-        .select("id, slug, name, tagline, description, privacy, join_policy, accent_hue, languages")
+        .select(
+          "id, slug, name, tagline, description, privacy, join_policy, accent_hue, languages, published_at",
+        )
         .order("published_at", { ascending: false }),
       this.client
         .from("courses")
@@ -99,6 +101,7 @@ export class CatalogRepository {
       joinPolicy: row.join_policy,
       accentHue: row.accent_hue,
       languages: row.languages,
+      publishedAt: row.published_at,
     }));
 
     const contentsByLesson = new Map(

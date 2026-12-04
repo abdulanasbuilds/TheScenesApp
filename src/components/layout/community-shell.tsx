@@ -229,7 +229,9 @@ export function CommunityShell({
                 </span>
               )}
               <span className="mt-0.5 block text-[11px] text-slate-500">
-                {formatCompact(community.members)} members
+                {community.members > 0
+                  ? `${formatCompact(community.members)} members`
+                  : "New community"}
               </span>
             </span>
           </a>

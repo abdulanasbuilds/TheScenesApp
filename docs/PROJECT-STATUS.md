@@ -38,6 +38,57 @@ depends on browser storage.
 public launch therefore makes no scale or issue-free promise. Feedback delivery and real-account
 email delivery still require founder-side provider verification after launch.
 
+## Production-readiness hardening - 4 December 2026
+
+A full audit-and-remediation pass on the live product. Nothing in this section is pushed, merged or
+deployed yet; it is committed locally and waits for explicit release approval.
+
+**Security**
+
+- Added a global response middleware (`src/middleware/security-headers.ts`, wired in `src/start.ts`)
+  that sets Content-Security-Policy (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`,
+  no `unsafe-eval`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`, COOP/CORP, and HSTS on HTTPS only. These headers were previously absent on
+  document responses.
+- Added identity-scoped `account-write` rate limiting to profile updates, leaving a community and
+  notification mutations, and an `password-recovery` limit to the recovery code exchange.
+- The public password-reset page no longer renders the operator "check account-email setup"
+  diagnostics panel in production.
+- The route error screen no longer prints the raw error message; failures show a neutral message.
+
+**Honesty and real data**
+
+- Rebuilt `/creators/$handle` from the published catalogue (previously it redirected to Help in
+  production) with no fabricated followers, ratings or follow action.
+- Homepage falls back to all published communities when no item is flagged `featured`; category counts
+  and the "founded" date now come from real records instead of hardcoded zeros or a fabricated
+  `2026-01-06`.
+- Community, classroom, members and shell surfaces hide "0 learners / 0 stars" noise, show
+  "New course" and "Be one of the first members" instead, and present an honest empty state when a
+  community has no published course.
+- Removed false capability claims from About and marked Events as "Coming soon" on Become a Teacher.
+- Referral tools, creator events, members, categories and other unconnected deep routes already gate to
+  a production "Coming soon" state; verified and left in place.
+
+**Verification on this tree**
+
+- `bun run typecheck`, `bun run lint`, `bun run build`: pass.
+- unit suite: **305 passed, 0 failed** across 25 files (adds discovery/honesty and security-header
+  coverage).
+- fixture browser suite (desktop, tablet, mobile): **59 passed, 22 expected skips, 0 failed**. No CSP or
+  hydration regression.
+
+**Still open**
+
+- Notification RLS does not yet enforce `is_active_profile()` (F8); fixing it needs a reviewed migration
+  plus a hosted local-database gate, which is unavailable without Docker.
+- Supabase Auth SMTP and the redirect allowlist for `https://thescenes.app/auth/confirm` and
+  `https://thescenes.app/reset-password` need founder/dashboard confirmation; the app cannot verify
+  them.
+- Feedback still runs `FEEDBACK_PROVIDER=memory` until `GITHUB_FEEDBACK_REPO` and
+  `GITHUB_FEEDBACK_TOKEN` exist.
+- Wave 5 capacity/recovery evidence remains deferred under ADR-041.
+
 ## MVP creator publishing and persisted onboarding â€” 2 December 2026
 
 Branch `mvp/real-product-onboarding-and-publishing`. This work makes the creator workspace and first-run
@@ -235,7 +286,9 @@ These are milestone estimates, not percentages generated from lines of code:
 - Phase 3A learning vertical slice (Waves 1â€“4): **complete and verified**;
 - Phase 3A capacity/recovery rehearsal (Wave 5): **deferred by founder decision (ADR-041)**;
 - complete Phase 0â€“10 product vision: **about 30%**;
-- ready for real public users: **no**.
+- live in production since 4 December 2026; browser verification passes, but full production hardening
+  still has open items recorded above;
+- ready for unrestricted scale: **no** (Wave 5 capacity/recovery is deferred).
 
 ## What is complete
 

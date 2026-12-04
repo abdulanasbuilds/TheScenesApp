@@ -73,7 +73,9 @@ function MembersDirectoryPage() {
                 Members
               </h1>
               <p className="mt-1 text-sm text-slate-500">
-                {formatCompact(community.members)} members · {community.online} online now
+                {community.members > 0
+                  ? `${formatCompact(community.members)} members`
+                  : "Be one of the first members"}
               </p>
             </div>
             <div className="relative w-full sm:w-72">

@@ -40,12 +40,9 @@ export function RoutePending() {
 }
 
 export function RouteError({ error, reset }: { error: unknown; reset: () => void }) {
-  // Only surface a short, non-secret reference so a failure is debuggable in the real world
-  // without leaking stack details or credentials to the user.
-  const reference =
-    error instanceof Error && error.message
-      ? `Reference: ${error.message.slice(0, 120)}`
-      : undefined;
+  // Never render a raw loader or provider message: it can contain schema or stack detail. The
+  // request id is carried in a response header and logged server-side instead.
+  void error;
   return (
     <main
       id="main-content"
@@ -61,7 +58,6 @@ export function RouteError({ error, reset }: { error: unknown; reset: () => void
           icon: <RefreshCw className="h-4 w-4" />,
         }}
         secondaryAction={{ label: "Go to home", href: "/", variant: "secondary" }}
-        helperText={reference}
         className="w-full"
       />
     </main>

@@ -115,13 +115,21 @@ function CourseOverview() {
               {course.subtitle}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-5 text-sm text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="h-4 w-4" /> {formatCompact(course.students)} learners
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> {course.rating} (
-                {course.reviews})
-              </span>
+              {course.students > 0 ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="h-4 w-4" /> {formatCompact(course.students)} learners
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="h-4 w-4" /> New course
+                </span>
+              )}
+              {course.reviews > 0 ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> {course.rating} (
+                  {course.reviews})
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-1.5">
                 <Clock3 className="h-4 w-4" /> {allLessons.length} lessons
               </span>

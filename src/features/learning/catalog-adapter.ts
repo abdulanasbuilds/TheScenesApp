@@ -12,13 +12,22 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
   communities: Community[];
   courses: Course[];
 } {
+  const categoryCounts = new Map<string, number>();
+  for (const community of catalog.communities) {
+    categoryCounts.set(
+      community.categorySlug,
+      (categoryCounts.get(community.categorySlug) ?? 0) + 1,
+    );
+  }
+
   const categories = catalog.categories.map<Category>((category) => ({
     id: category.id,
     name: category.name,
     slug: category.slug,
     blurb: category.blurb,
     hue: category.accentHue,
-    communityCount: 0,
+    // Counted from the communities actually visible in this catalogue, never a hardcoded number.
+    communityCount: categoryCounts.get(category.slug) ?? 0,
   }));
   const communities = catalog.communities.map<Community>((community) => ({
     id: community.id,
@@ -38,7 +47,9 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
     pricing: { type: "free" },
     privacy: community.privacy,
     languages: community.languages,
-    founded: "2026-01-06T10:00:00Z",
+    // The real publish time. Empty when the catalogue has not exposed it, so the UI hides the row
+    // instead of inventing a founding date.
+    founded: community.publishedAt ?? "",
     rules: [],
     highlights: [],
     accentHue: community.accentHue,
