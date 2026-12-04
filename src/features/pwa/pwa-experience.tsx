@@ -20,7 +20,9 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-const DISMISS_KEY = "thescenes.pwa.install-dismissed";
+// Session-only dismissal keeps the install banner from nagging during a visit without writing any
+// browser storage. It may reappear after a full reload, which is an acceptable trade-off.
+let installDismissed = false;
 
 function isIosDevice(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -53,12 +55,7 @@ export function PwaExperience({ mode = "enabled" }: Readonly<{ mode?: "enabled" 
       };
     }
 
-    let dismissed = false;
-    try {
-      dismissed = window.localStorage.getItem(DISMISS_KEY) === "1";
-    } catch {
-      // Storage can be unavailable (private mode); installation remains optional and dismissible.
-    }
+    const dismissed = installDismissed;
     const standalone = isStandalone();
 
     const onBeforeInstall = (event: Event) => {
@@ -110,12 +107,8 @@ export function PwaExperience({ mode = "enabled" }: Readonly<{ mode?: "enabled" 
   }, [mode]);
 
   const dismiss = () => {
+    installDismissed = true;
     setShowInstall(false);
-    try {
-      window.localStorage.setItem(DISMISS_KEY, "1");
-    } catch {
-      // Storage can be unavailable (private mode); the banner simply reappears next session.
-    }
   };
 
   const install = async () => {
