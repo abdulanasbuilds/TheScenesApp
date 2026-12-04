@@ -226,7 +226,12 @@ function EventDetailsPage() {
               Hosted by
             </p>
             <div className="mt-3 flex items-center gap-3">
-              <Avatar name={host?.name ?? "Host"} size={44} online />
+              <Avatar
+                name={host?.name ?? "Host"}
+                src={host?.avatarUrl ?? undefined}
+                size={44}
+                online
+              />
               <div>
                 <a
                   href={`/creators/${host?.handle}`}

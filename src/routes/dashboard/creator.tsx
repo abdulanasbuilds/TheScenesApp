@@ -9,7 +9,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
-import { Badge, Card, EmptyState, Progress, buttonClass } from "@/components/ui";
+import { Badge, EmptyState, Progress, buttonClass } from "@/components/ui";
 import { getCurrentViewer } from "@/features/auth/auth.functions";
 import { CreatorStudio } from "@/features/creator/creator-studio";
 import { CreatorFirstCourseChecklist } from "@/features/onboarding/getting-started";
@@ -140,7 +140,7 @@ function CreatorDashboardLocalDashboard() {
           <CreatorFirstCourseChecklist />
         </div>
 
-        <Card className="mt-6 p-5 sm:p-6">
+        <section className="mt-6 border-t border-slate-200 pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-extrabold text-slate-900">
@@ -156,15 +156,11 @@ function CreatorDashboardLocalDashboard() {
               aria-label={`Setup ${done} of ${setupSteps.length} complete`}
             />
           </div>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-            {setupSteps.map((step) => {
+          <ol className="mt-6 border-t border-slate-200">
+            {setupSteps.map((step, index) => {
               const isDone = completed.includes(step.id);
-              const StepIcon = step.icon;
               return (
-                <li
-                  key={step.id}
-                  className="flex items-start gap-3 rounded-xl border border-slate-200 p-3"
-                >
+                <li key={step.id} className="flex items-start gap-4 border-b border-slate-200 py-5">
                   <button
                     type="button"
                     aria-pressed={isDone}
@@ -188,18 +184,17 @@ function CreatorDashboardLocalDashboard() {
                       {isDone ? "✓" : ""}
                     </span>
                   </button>
+                  <span className="pt-0.5 font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span
                       className={
                         isDone
-                          ? "flex items-center gap-1.5 text-sm font-semibold text-slate-400 line-through"
-                          : "flex items-center gap-1.5 text-sm font-semibold text-slate-900"
+                          ? "block text-sm font-semibold text-slate-400 line-through"
+                          : "block text-sm font-semibold text-slate-900"
                       }
                     >
-                      <StepIcon
-                        className="h-3.5 w-3.5 shrink-0 text-indigo-600"
-                        aria-hidden="true"
-                      />
                       {step.title}
                     </span>
                     <span className="mt-0.5 block text-xs leading-5 text-slate-500">
@@ -215,8 +210,8 @@ function CreatorDashboardLocalDashboard() {
                 </li>
               );
             })}
-          </ul>
-        </Card>
+          </ol>
+        </section>
 
         <p className="mt-6 text-center text-[11px] text-slate-500">
           Live analytics, payments and payouts are coming soon. This workspace never shows

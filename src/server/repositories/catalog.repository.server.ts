@@ -59,7 +59,9 @@ export class CatalogRepository {
         .from("lesson_resources")
         .select("id, lesson_id, label, kind, url, position")
         .order("position"),
-      this.client.from("profiles").select("id, handle, display_name, headline, location, bio"),
+      this.client
+        .from("profiles")
+        .select("id, handle, display_name, headline, location, bio, avatar_url"),
     ]);
 
     const firstError = [
@@ -154,6 +156,7 @@ export class CatalogRepository {
           headline: instructor.headline,
           location: instructor.location,
           bio: instructor.bio,
+          avatarUrl: instructor.avatar_url,
         },
         outcomes: outcomesByCourse.get(course.id) ?? [],
         modules: (modulesByCourse.get(course.id) ?? []).map((module) => ({

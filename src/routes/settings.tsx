@@ -48,7 +48,7 @@ import {
 } from "@/features/auth/auth.functions";
 import {
   ACCEPTED_IMAGE_ACCEPT,
-  readImageFile,
+  prepareImageForUpload,
   validateImageFile,
 } from "@/features/shared/image-upload";
 import {
@@ -166,7 +166,7 @@ function SettingsPage() {
     }
     setImageBusy(kind);
     try {
-      const payload = await readImageFile(file);
+      const payload = await prepareImageForUpload(file);
       const result = await uploadOwnProfileImage({ data: { kind, ...payload } });
       if (!result.ok) {
         toast("Upload failed", result.error.message);

@@ -74,6 +74,7 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
       instructorHeadline: course.instructor.headline,
       instructorLocation: course.instructor.location,
       instructorBio: course.instructor.bio,
+      instructorAvatarUrl: course.instructor.avatarUrl,
       hours: Math.max(1, Math.round((minutes / 60) * 10) / 10),
       students: 0,
       rating: 0,

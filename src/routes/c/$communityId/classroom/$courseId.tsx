@@ -137,6 +137,7 @@ function CourseOverview() {
             <div className="mt-7 flex items-center gap-3">
               <Avatar
                 name={course.instructorName ?? instructor?.name ?? "Instructor"}
+                src={instructor?.avatarUrl ?? course.instructorAvatarUrl ?? undefined}
                 size={42}
                 online
               />
@@ -299,7 +300,11 @@ function CourseOverview() {
           <Card className="mt-4 p-4">
             <h3 className="text-sm font-bold text-slate-900">About the instructor</h3>
             <div className="mt-3 flex items-center gap-3">
-              <Avatar name={course.instructorName ?? instructor?.name ?? "Instructor"} size={40} />
+              <Avatar
+                name={course.instructorName ?? instructor?.name ?? "Instructor"}
+                src={instructor?.avatarUrl ?? course.instructorAvatarUrl ?? undefined}
+                size={40}
+              />
               <div>
                 <p className="text-sm font-semibold text-slate-900">
                   {course.instructorName ?? instructor?.name ?? "Instructor"}
@@ -328,9 +333,7 @@ function CourseOverview() {
                 onClick={() => setTeaser("certificate")}
                 className="flex w-full items-center gap-2.5 rounded-lg border border-slate-200 p-2.5 text-left hover:border-slate-300 hover:bg-slate-50"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-clay-50 text-clay-700">
-                  <Award className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <Award className="h-4 w-4 shrink-0 text-clay-700" aria-hidden="true" />
                 <span className="min-w-0 flex-1 text-xs font-semibold text-slate-900">
                   Certificate of completion
                 </span>
@@ -341,9 +344,7 @@ function CourseOverview() {
                 onClick={() => setTeaser("quizzes")}
                 className="flex w-full items-center gap-2.5 rounded-lg border border-slate-200 p-2.5 text-left hover:border-slate-300 hover:bg-slate-50"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                  <ListChecks className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <ListChecks className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
                 <span className="min-w-0 flex-1 text-xs font-semibold text-slate-900">
                   Quizzes &amp; knowledge checks
                 </span>

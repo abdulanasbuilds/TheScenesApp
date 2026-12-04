@@ -3,15 +3,11 @@ import { useMemo, useState } from "react";
 import {
   ArrowRight,
   Bell,
-  BookOpen,
   ChevronDown,
   CircleHelp,
-  Compass,
   LockKeyhole,
   Mail,
   Search,
-  ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
@@ -244,43 +240,30 @@ function HelpPage() {
       </section>
 
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-6 border-t border-slate-200">
           {[
-            { icon: Compass, label: "Start exploring", href: "/explore", note: "Find a community" },
-            {
-              icon: BookOpen,
-              label: "Open my learning",
-              href: "/my-learning",
-              note: "Continue a course",
-            },
-            {
-              icon: Sparkles,
-              label: "Creator workspace",
-              href: "/dashboard/creator",
-              note: "See the tools",
-            },
-            {
-              icon: ShieldCheck,
-              label: "Service status",
-              href: "#status",
-              note: "What is connected",
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
+            { label: "Start exploring", href: "/explore", note: "Find a community" },
+            { label: "Open my learning", href: "/my-learning", note: "Continue a course" },
+            { label: "Creator workspace", href: "/dashboard/creator", note: "See the tools" },
+            { label: "Service status", href: "#status", note: "What is connected" },
+          ].map((item, index) => (
+            <li key={item.label}>
               <a
-                key={item.label}
                 href={item.href}
-                className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-indigo-300"
+                className="group flex items-baseline gap-4 border-b border-slate-200 py-5 transition-colors hover:bg-slate-50"
               >
-                <Icon className="h-5 w-5 text-indigo-700" />
-                <p className="mt-2 text-sm font-bold text-slate-900">{item.label}</p>
-                <p className="mt-0.5 text-xs text-slate-500">{item.note}</p>
-                <ArrowRight className="mt-3 h-3.5 w-3.5 text-slate-300 group-hover:text-indigo-700" />
+                <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-slate-900">{item.label}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{item.note}</span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-indigo-700" />
               </a>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ol>
 
         <section id="faq" className="mt-8 scroll-mt-24" aria-labelledby="faq-heading">
           <div className="flex flex-wrap items-end justify-between gap-2">

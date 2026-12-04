@@ -34,9 +34,7 @@ function CreatorCommercePage() {
       </section>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <Card className="mx-auto max-w-2xl p-6 sm:p-8">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-            <Wallet className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <Wallet className="h-6 w-6 text-slate-400" aria-hidden="true" />
           <h2 className="mt-4 font-display text-xl font-extrabold text-slate-950">
             Nothing to reconcile yet
           </h2>

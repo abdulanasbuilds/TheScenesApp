@@ -60,6 +60,7 @@ export const connectedCourseSchema = z.object({
     headline: z.string().nullable(),
     location: z.string().nullable(),
     bio: z.string().nullable(),
+    avatarUrl: z.string().nullable(),
   }),
   outcomes: z.array(z.string()),
   modules: z.array(connectedModuleSchema),

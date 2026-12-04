@@ -88,6 +88,7 @@ function FixtureNotificationsPage() {
                     {actor ? (
                       <Avatar
                         name={actor.name}
+                        src={actor.avatarUrl ?? undefined}
                         size={42}
                         online={Boolean("online" in actor && actor.online)}
                       />

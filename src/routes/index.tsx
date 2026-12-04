@@ -6,13 +6,20 @@ import {
   Globe2,
   Search,
   ShieldCheck,
-  Sparkles,
-  TrendingUp,
   Users,
 } from "lucide-react";
 import { CommunityCard, CourseCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Badge, Card, EmptyState, Eyebrow, SectionHeading, buttonClass } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  EditorialSplit,
+  EmptyState,
+  Eyebrow,
+  NumberedList,
+  SectionHeading,
+  buttonClass,
+} from "@/components/ui";
 import { useApp } from "@/store/app-store";
 import { formatCompact } from "@/lib/utils";
 
@@ -57,7 +64,7 @@ function Home() {
               <label htmlFor="hero-search" className="sr-only">
                 Search communities and courses
               </label>
-              <div className="flex flex-col gap-2 rounded-xl bg-white p-2 shadow-[0_10px_30px_rgba(30,27,75,0.25)] sm:flex-row">
+              <div className="flex flex-col gap-2 rounded-xl bg-white p-2 shadow-[var(--shadow-soft)] sm:flex-row">
                 <div className="flex min-w-0 flex-1 items-center gap-2 px-2">
                   <Search className="h-4 w-4 shrink-0 text-slate-400" />
                   <input
@@ -97,7 +104,7 @@ function Home() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/15 bg-indigo-800/60 p-3 shadow-[0_18px_50px_rgba(30,27,75,0.28)] sm:p-5">
+          <div className="rounded-2xl border border-white/15 bg-indigo-800/60 p-3 shadow-[var(--shadow-elevated)] sm:p-5">
             <div className="flex items-center justify-between gap-4 px-1 pb-4">
               <div>
                 <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-200 uppercase">
@@ -173,92 +180,93 @@ function Home() {
       </section>
 
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <p className="text-center text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+          <p className="text-xs font-semibold tracking-[0.16em] text-slate-500 uppercase">
             Built for people who want to do more than watch
           </p>
-          <div className="mt-5 grid grid-cols-2 gap-y-5 sm:grid-cols-4">
-            {[
-              [Users, "Focused communities", "Learn together"],
-              [BookOpen, "Practical classrooms", "Learn in sequence"],
-              [TrendingUp, "Saved progress", "Pick up anytime"],
-              [Sparkles, "Creator tools", "Teach and grow"],
-            ].map(([Icon, title, description]) => {
-              const ItemIcon = Icon as typeof Users;
-              return (
-                <div key={String(title)} className="flex items-center gap-3 px-2 sm:justify-center">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                    <ItemIcon className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-bold text-slate-900">{String(title)}</span>
-                    <span className="hidden text-xs text-slate-500 sm:block">
-                      {String(description)}
-                    </span>
-                  </span>
+          <dl className="mt-6 grid border-t border-slate-200 lg:grid-cols-4">
+            {(
+              [
+                ["Focused communities", "Learn together"],
+                ["Practical classrooms", "Learn in sequence"],
+                ["Saved progress", "Pick up anytime"],
+                ["Creator tools", "Teach and grow"],
+              ] as const
+            ).map(([title, description], index) => (
+              <div
+                key={title}
+                className="flex items-baseline gap-4 border-b border-slate-200 py-6 lg:border-b-0 lg:border-l lg:px-6 lg:py-7 lg:first:border-l-0 lg:first:pl-0"
+              >
+                <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <dt className="font-display text-base font-bold tracking-tight text-slate-900">
+                    {title}
+                  </dt>
+                  <dd className="mt-0.5 text-sm text-slate-500">{description}</dd>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <SectionHeading
-            eyebrow="What you get inside"
-            title="A working home for what you teach."
-            description="No mock-ups and no invented numbers. These are the parts of The Scenes that are live today."
-            action={
-              <a href="/explore" className={buttonClass("secondary", "md")}>
-                See how it works <ArrowRight className="h-4 w-4" />
-              </a>
+          <EditorialSplit
+            sticky
+            aside={
+              <>
+                <Eyebrow>What you get inside</Eyebrow>
+                <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                  A working home for what you teach.
+                </h2>
+                <p className="mt-4 text-base leading-7 text-slate-600">
+                  No mock-ups and no invented numbers. These are the parts of The Scenes that are
+                  live today.
+                </p>
+                <a href="/explore" className={buttonClass("secondary", "md", "mt-6")}>
+                  See how it works <ArrowRight className="h-4 w-4" />
+                </a>
+              </>
             }
-          />
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(
-              [
-                [
-                  Users,
-                  "Communities with a purpose",
-                  "Give a skill a clear home with a name, tagline and category, so the right people can find it.",
-                ],
-                [
-                  BookOpen,
-                  "Classrooms in a deliberate order",
-                  "Group lessons into modules and attach resources so every learner has one obvious next step.",
-                ],
-                [
-                  TrendingUp,
-                  "Progress that is saved",
-                  "Learners enrol, finish lessons and return to exactly where they stopped.",
-                ],
-                [
-                  Sparkles,
-                  "A creator workspace that publishes",
-                  "Draft your community and course, review it, then publish when it is ready.",
-                ],
-                [
-                  Search,
-                  "Discovery that fills as you publish",
-                  "Search and category pages show real communities and courses the moment they go live.",
-                ],
-                [
-                  ShieldCheck,
-                  "Accounts with real boundaries",
-                  "Verified sign-in, private by default, and clear control over what is public.",
-                ],
-              ] as const
-            ).map(([Icon, title, detail]) => (
-              <Card key={title} className="p-5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <p className="mt-4 text-sm font-bold text-slate-900">{title}</p>
-                <p className="mt-1.5 text-sm leading-6 text-slate-600">{detail}</p>
-              </Card>
-            ))}
-          </div>
+          >
+            <NumberedList
+              items={[
+                {
+                  title: "Communities with a purpose",
+                  detail:
+                    "Give a skill a clear home with a name, tagline and category, so the right people can find it.",
+                },
+                {
+                  title: "Classrooms in a deliberate order",
+                  detail:
+                    "Group lessons into modules and attach resources so every learner has one obvious next step.",
+                },
+                {
+                  title: "Progress that is saved",
+                  detail:
+                    "Learners enrol, finish lessons and return to exactly where they stopped.",
+                },
+                {
+                  title: "A creator workspace that publishes",
+                  detail:
+                    "Draft your community and course, review it, then publish when it is ready.",
+                },
+                {
+                  title: "Discovery that fills as you publish",
+                  detail:
+                    "Search and category pages show real communities and courses the moment they go live.",
+                },
+                {
+                  title: "Accounts with real boundaries",
+                  detail:
+                    "Verified sign-in, private by default, and clear control over what is public.",
+                },
+              ]}
+            />
+          </EditorialSplit>
         </div>
       </section>
 
@@ -388,7 +396,7 @@ function Home() {
               </h2>
               <p className="mt-4 max-w-xl text-base leading-7 text-slate-300">
                 Bring your audience together, organise what you teach and give every learner a clear
-                next step — all in one welcoming space.
+                next step, all in one welcoming space.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="/register?role=creator" className={buttonClass("clay", "lg")}>

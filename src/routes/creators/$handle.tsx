@@ -39,6 +39,7 @@ export const Route = createFileRoute("/creators/$handle")({
       headline: first.instructorHeadline ?? "",
       location: first.instructorLocation ?? "",
       bio: first.instructorBio ?? "",
+      avatarUrl: first.instructorAvatarUrl ?? null,
     };
   },
   head: ({ loaderData }) => ({
@@ -66,7 +67,12 @@ function CreatorProfilePage() {
         <div className="h-32 bg-indigo-700 sm:h-44" />
         <div className="mx-auto max-w-6xl px-4 pb-7 sm:px-6 lg:px-8">
           <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end">
-            <Avatar name={creator.name} size={112} className="ring-4 ring-white" />
+            <Avatar
+              name={creator.name}
+              src={creator.avatarUrl ?? undefined}
+              size={112}
+              className="ring-4 ring-white"
+            />
             <div className="min-w-0 flex-1 sm:pb-1">
               <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950">
                 {creator.name}

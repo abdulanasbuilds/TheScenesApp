@@ -125,7 +125,13 @@ function LeaderboardPage() {
               >
                 {index + 1}
               </span>
-              <Avatar name={member.name} size={58} className="mx-auto" online={member.online} />
+              <Avatar
+                name={member.name}
+                src={member.avatarUrl ?? undefined}
+                size={58}
+                className="mx-auto"
+                online={member.online}
+              />
               <h2 className="mt-3 text-sm font-bold text-slate-900">
                 {privateMode ? `Member ${index + 1}` : member.name}
               </h2>
@@ -204,7 +210,12 @@ function LeaderboardPage() {
             >
               <span className="font-mono text-xs font-bold text-slate-500">{index + 4}</span>
               <div className="flex min-w-0 items-center gap-3">
-                <Avatar name={member.name} size={34} online={member.online} />
+                <Avatar
+                  name={member.name}
+                  src={member.avatarUrl ?? undefined}
+                  size={34}
+                  online={member.online}
+                />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-slate-900">
                     {privateMode && member.id !== currentUserId

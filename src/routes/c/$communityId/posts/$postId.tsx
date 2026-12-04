@@ -132,6 +132,7 @@ function PostDetailPage() {
               <div className="flex items-start gap-3">
                 <Avatar
                   name={author?.name ?? "Member"}
+                  src={author?.avatarUrl ?? undefined}
                   size={46}
                   online={Boolean(
                     "online" in (author ?? {}) && (author as { online?: boolean }).online,
@@ -257,7 +258,12 @@ function PostDetailPage() {
           <Card className="p-4 sm:p-5">
             <form onSubmit={submitComment} noValidate>
               <div className="flex gap-3">
-                <Avatar name={currentMember?.name ?? "You"} size={38} online />
+                <Avatar
+                  name={currentMember?.name ?? "You"}
+                  src={currentMember?.avatarUrl ?? undefined}
+                  size={38}
+                  online
+                />
                 <div className="min-w-0 flex-1">
                   <label htmlFor="new-comment" className="sr-only">
                     Add a comment
@@ -362,6 +368,7 @@ function Comment({
         <a href={`/c/${communitySlug}/members/${comment.authorId}`}>
           <Avatar
             name={author?.name ?? "Member"}
+            src={author?.avatarUrl ?? undefined}
             size={nested ? 30 : 36}
             online={Boolean("online" in (author ?? {}) && (author as { online?: boolean }).online)}
           />

@@ -165,7 +165,12 @@ function MembersDirectoryPage() {
                 className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
               >
                 <div className="flex items-start gap-3">
-                  <Avatar name={member.name} size={48} online={member.online} />
+                  <Avatar
+                    name={member.name}
+                    src={member.avatarUrl ?? undefined}
+                    size={48}
+                    online={member.online}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="truncate text-sm font-bold text-slate-900">{member.name}</h2>

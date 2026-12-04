@@ -412,9 +412,10 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                         onClick={() => setSelectedCourseId(course.id)}
                         className="flex w-full items-start gap-3 text-left"
                       >
-                        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                          <BookOpen className="h-5 w-5" aria-hidden="true" />
-                        </span>
+                        <BookOpen
+                          className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700"
+                          aria-hidden="true"
+                        />
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold text-slate-900">{course.title}</span>

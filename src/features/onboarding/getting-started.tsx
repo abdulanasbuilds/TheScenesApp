@@ -140,9 +140,7 @@ export function LearnerGettingStarted() {
       {recommended ? (
         <div className="mt-4 flex flex-col gap-3 rounded-xl border border-indigo-200 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-700 text-white">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700" aria-hidden="true" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-slate-900">{recommended.title}</p>
               <p className="mt-0.5 text-xs leading-5 text-slate-600">

@@ -124,6 +124,66 @@ export function SectionHeading({
   );
 }
 
+/**
+ * Borderless numbered list for feature or value-prop sections.
+ *
+ * Replaces icon-box cards: each item is separated by a hairline rule with generous padding, and the
+ * visual anchor is a typographic index rather than a tinted icon badge.
+ */
+export function NumberedList({
+  items,
+  className,
+}: {
+  items: readonly { title: string; detail?: ReactNode }[];
+  className?: string;
+}) {
+  return (
+    <ol className={cn("border-t border-slate-200", className)}>
+      {items.map((item, index) => (
+        <li
+          key={item.title}
+          className="grid grid-cols-[2.5rem_1fr] gap-4 border-b border-slate-200 py-6 sm:grid-cols-[3rem_1fr] sm:gap-6 sm:py-8"
+        >
+          <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              {item.title}
+            </h3>
+            {item.detail ? (
+              <p className="mt-1.5 text-sm leading-6 text-slate-600">{item.detail}</p>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Asymmetric editorial split: a narrow headline column beside a wider content column. On mobile the
+ * two columns stack into a single column.
+ */
+export function EditorialSplit({
+  aside,
+  children,
+  className,
+  sticky = false,
+}: {
+  aside: ReactNode;
+  children: ReactNode;
+  className?: string;
+  sticky?: boolean;
+}) {
+  return (
+    <div className={cn("grid gap-8 lg:grid-cols-[0.42fr_0.58fr] lg:gap-16", className)}>
+      <div className={cn("min-w-0", sticky && "lg:sticky lg:top-24 lg:self-start")}>{aside}</div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
 export function Badge({
   children,
   tone = "slate",

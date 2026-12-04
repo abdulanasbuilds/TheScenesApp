@@ -18,6 +18,10 @@ export type Creator = {
   followers: number;
   communities: string[];
   expertise: string[];
+  /** Absolute public URL of the creator's avatar image, when set. */
+  avatarUrl?: string;
+  /** Absolute public URL of the creator's cover image, when set. */
+  coverUrl?: string;
 };
 
 export type PricingModel =
@@ -104,6 +108,7 @@ export type Course = {
   instructorHeadline?: string | null;
   instructorLocation?: string | null;
   instructorBio?: string | null;
+  instructorAvatarUrl?: string | null;
   hours: number;
   students: number;
   rating: number;

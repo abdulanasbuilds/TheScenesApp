@@ -270,7 +270,12 @@ function MemberManagementLocalPage() {
                     <tr key={member.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <Avatar name={member.name} size={36} online={member.online} />
+                          <Avatar
+                            name={member.name}
+                            src={member.avatarUrl ?? undefined}
+                            size={36}
+                            online={member.online}
+                          />
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-slate-900">{member.name}</p>
                             <p className="truncate text-xs text-slate-500">

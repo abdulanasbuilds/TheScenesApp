@@ -35,7 +35,7 @@ import {
 } from "./creator.functions";
 import {
   ACCEPTED_IMAGE_ACCEPT,
-  readImageFile,
+  prepareImageForUpload,
   validateImageFile,
 } from "@/features/shared/image-upload";
 import { relativeTime } from "@/lib/utils";
@@ -110,7 +110,7 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
     }
     setImageBusy(true);
     try {
-      const payload = await readImageFile(file);
+      const payload = await prepareImageForUpload(file);
       const result = await uploadCommunityPostImage({ data: { communityId, ...payload } });
       if (!result.ok) {
         toast("Upload failed", result.error.message);

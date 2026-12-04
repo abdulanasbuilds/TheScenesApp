@@ -349,7 +349,12 @@ function PublicCommunityPage() {
                             key={member.id}
                             className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pr-3 pl-1.5"
                           >
-                            <Avatar name={member.name} size={28} online={member.online} />
+                            <Avatar
+                              name={member.name}
+                              src={member.avatarUrl ?? undefined}
+                              size={28}
+                              online={member.online}
+                            />
                             <span className="text-xs font-semibold text-slate-700">
                               {member.name}
                             </span>
@@ -369,6 +374,7 @@ function PublicCommunityPage() {
                 <div className="mt-3 flex items-center gap-3">
                   <Avatar
                     name={connectedHost?.instructorName ?? creator?.name ?? "Creator"}
+                    src={connectedHost?.instructorAvatarUrl ?? creator?.avatarUrl ?? undefined}
                     size={44}
                     online={dataMode === "fixtures"}
                   />

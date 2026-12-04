@@ -94,7 +94,11 @@ export function CommunityCard({
           </div>
           {!compact ? (
             <div className="mt-4 flex items-center gap-2">
-              <Avatar name={creator?.name ?? "Creator"} size={26} />
+              <Avatar
+                name={creator?.name ?? "Creator"}
+                src={creator?.avatarUrl ?? undefined}
+                size={26}
+              />
               <span className="min-w-0 truncate text-xs font-medium text-slate-600">
                 By {creator?.name ?? `@${community.creatorHandle}`}
               </span>
@@ -174,7 +178,11 @@ export function CommunityRow({ community }: { community: Community }) {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <Avatar name={creator?.name ?? community.creatorHandle} size={24} />
+        <Avatar
+          name={creator?.name ?? community.creatorHandle}
+          src={creator?.avatarUrl ?? undefined}
+          size={24}
+        />
         <span className="truncate text-xs font-medium text-slate-700">
           {creator?.name ?? `@${community.creatorHandle}`}
         </span>
@@ -207,7 +215,11 @@ export function CourseCard({ course, progress }: { course: Course; progress?: nu
             {course.subtitle}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-            <Avatar name={course.instructorName ?? instructor?.name ?? "Instructor"} size={25} />
+            <Avatar
+              name={course.instructorName ?? instructor?.name ?? "Instructor"}
+              src={instructor?.avatarUrl ?? course.instructorAvatarUrl ?? undefined}
+              size={25}
+            />
             <span>
               {course.instructorName ?? instructor?.name ?? `@${course.instructorHandle}`}
             </span>
@@ -323,7 +335,11 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-600">{product.blurb}</p>
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           <div className="flex items-center gap-2">
-            <Avatar name={creator?.name ?? "Creator"} size={24} />
+            <Avatar
+              name={creator?.name ?? "Creator"}
+              src={creator?.avatarUrl ?? undefined}
+              size={24}
+            />
             <span className="text-xs font-medium text-slate-600">{creator?.name}</span>
           </div>
         </div>
@@ -364,6 +380,7 @@ export function PostCard({ post, detailHref }: { post: Post; detailHref?: string
           <a href={`/c/${post.communitySlug}/members/${post.authorId}`}>
             <Avatar
               name={author?.name ?? "Member"}
+              src={author?.avatarUrl ?? undefined}
               size={40}
               online={
                 "online" in (author ?? {})
@@ -529,9 +546,7 @@ export function MiniLearningCard({
       className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300"
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-          <Play className="h-4 w-4 fill-indigo-700" />
-        </span>
+        <Play className="mt-0.5 h-4 w-4 shrink-0 fill-indigo-700 text-indigo-700" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-slate-900">{title}</p>
           <p className="mt-0.5 text-xs text-slate-500">{community}</p>

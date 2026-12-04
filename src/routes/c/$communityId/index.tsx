@@ -117,7 +117,12 @@ function CommunityFeedPage() {
             {dataMode === "fixtures" ? (
               <>
                 <div className="flex gap-3">
-                  <Avatar name={currentMember?.name ?? "Member"} size={40} online />
+                  <Avatar
+                    name={currentMember?.name ?? "Member"}
+                    src={currentMember?.avatarUrl ?? undefined}
+                    size={40}
+                    online
+                  />
                   <a
                     href={`/c/${community.slug}/posts/new`}
                     className="flex h-10 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 px-4 text-sm text-slate-500 hover:border-slate-400 hover:bg-white"
@@ -184,7 +189,12 @@ function CommunityFeedPage() {
         >
           <Card className="p-4">
             <div className="flex items-center gap-3">
-              <Avatar name={creator?.name ?? "Creator"} size={42} online />
+              <Avatar
+                name={creator?.name ?? "Creator"}
+                src={creator?.avatarUrl ?? undefined}
+                size={42}
+                online
+              />
               <div>
                 <p className="text-sm font-bold text-slate-900">{creator?.name}</p>
                 <p className="text-xs text-slate-500">Community host</p>

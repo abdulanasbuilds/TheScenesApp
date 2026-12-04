@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Badge, Card, buttonClass } from "@/components/ui";
+import { Badge, Card, EditorialSplit, NumberedList, buttonClass } from "@/components/ui";
 
 export const Route = createFileRoute("/become-a-teacher")({
   head: () => ({
@@ -169,53 +169,39 @@ function BecomeATeacherPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
-            What you can build
-          </p>
-          <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Four surfaces, one clear place to teach.
-          </h2>
-        </div>
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          {surfaces.map((surface) => {
-            const Icon = surface.icon;
-            return (
-              <Card key={surface.title} className="p-5 sm:p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 font-display text-lg font-extrabold text-slate-900">
-                  {surface.title}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{surface.body}</p>
-              </Card>
-            );
-          })}
-        </div>
+        <EditorialSplit
+          sticky
+          aside={
+            <>
+              <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
+                What you can build
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                Four surfaces, one clear place to teach.
+              </h2>
+            </>
+          }
+        >
+          <NumberedList
+            items={surfaces.map((surface) => ({ title: surface.title, detail: surface.body }))}
+          />
+        </EditorialSplit>
       </section>
 
       <section className="border-y border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
+            <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
               How it works
             </p>
             <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
               Start small and specific.
             </h2>
           </div>
-          <ol className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, index) => (
-              <li key={step.title} className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-700 font-mono text-xs font-bold text-white">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="mt-4 text-sm font-bold text-slate-900">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{step.body}</p>
-              </li>
-            ))}
-          </ol>
+          <NumberedList
+            className="mt-8"
+            items={steps.map((step) => ({ title: step.title, detail: step.body }))}
+          />
         </div>
       </section>
 

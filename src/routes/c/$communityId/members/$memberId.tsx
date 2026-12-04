@@ -83,6 +83,7 @@ function MemberProfilePage() {
           <div className="-mt-11 flex flex-col gap-4 sm:-mt-12 sm:flex-row sm:items-end">
             <Avatar
               name={profile.name}
+              src={profile.avatarUrl ?? undefined}
               size={96}
               className="ring-4 ring-white"
               online={member?.online ?? true}

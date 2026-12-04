@@ -60,6 +60,7 @@ function catalog(): ConnectedCatalog {
           headline: "Builder",
           location: null,
           bio: null,
+          avatarUrl: null,
         },
         outcomes: ["Ship an agent"],
         modules: [],

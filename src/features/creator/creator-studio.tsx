@@ -124,7 +124,9 @@ function useCreatorWorkspace() {
 
   const load = useCallback(async () => {
     setStatus("loading");
-    const result = await readCreatorWorkspace();
+    // No-argument GET server functions must still pass `{ data: {} }` so the no-input schema
+    // validates an object instead of receiving `undefined`.
+    const result = await readCreatorWorkspace({ data: {} });
     if (result.ok) {
       setSnapshot(result.data);
       setStatus("ready");
