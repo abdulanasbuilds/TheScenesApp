@@ -13,11 +13,18 @@ import type {
   CreateCourseInput,
   CreateModuleInput,
   CreateLessonInput,
+  CreatePostCommentInput,
+  CreatePostInput,
   CreatorCommunityMembers,
+  CreatorPosts,
   CreatorWorkspaceSnapshot,
+  DeletePostCommentInput,
+  DeletePostInput,
   UpdateCommunityInput,
   UpdateCourseInput,
   UpdateLessonInput,
+  UpdatePostCommentInput,
+  UpdatePostInput,
 } from "../../features/creator/contracts";
 
 /**
@@ -279,4 +286,60 @@ export async function deleteLessonResource(
   const { repo } = await requireCreator("Sign in to remove a resource.");
   mutationGuard(repo, await repo.deleteResource(resourceId, requestId));
   return snapshotAfter(repo);
+}
+
+/* ------------------------------------------------------------------ community posts */
+
+/** Read a community's posts. Row visibility is enforced by RLS in the database. */
+export async function getCommunityPosts(communityId: string): Promise<CreatorPosts> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to view posts.");
+  const repo = new CreatorRepository(createRequestSupabaseClient());
+  return repo.listCommunityPosts(communityId, principal.userId);
+}
+
+export async function createPost(input: CreatePostInput, requestId: string): Promise<CreatorPosts> {
+  const { repo, userId } = await requireCreator("Sign in to post in your community.");
+  mutationGuard(repo, await repo.createPost(input, requestId));
+  return repo.listCommunityPosts(input.communityId, userId);
+}
+
+export async function updatePost(input: UpdatePostInput, requestId: string): Promise<CreatorPosts> {
+  const { repo, userId } = await requireCreator("Sign in to edit your post.");
+  mutationGuard(repo, await repo.updatePost(input, requestId));
+  return repo.listCommunityPosts(input.communityId, userId);
+}
+
+export async function deletePost(input: DeletePostInput, requestId: string): Promise<CreatorPosts> {
+  const { repo, userId } = await requireCreator("Sign in to remove a post.");
+  mutationGuard(repo, await repo.deletePost(input.postId, requestId));
+  return repo.listCommunityPosts(input.communityId, userId);
+}
+
+export async function createPostComment(
+  input: CreatePostCommentInput,
+  requestId: string,
+): Promise<CreatorPosts> {
+  const { repo, userId } = await requireCreator("Sign in to comment.");
+  mutationGuard(repo, await repo.createComment(input.postId, input.body, requestId));
+  return repo.listCommunityPosts(input.communityId, userId);
+}
+
+export async function updatePostComment(
+  input: UpdatePostCommentInput,
+  requestId: string,
+): Promise<CreatorPosts> {
+  const { repo, userId } = await requireCreator("Sign in to edit your comment.");
+  mutationGuard(repo, await repo.updateComment(input.commentId, input.body, requestId));
+  return repo.listCommunityPosts(input.communityId, userId);
+}
+
+export async function deletePostComment(
+  input: DeletePostCommentInput,
+  requestId: string,
+): Promise<CreatorPosts> {
+  const { repo, userId } = await requireCreator("Sign in to remove a comment.");
+  mutationGuard(repo, await repo.deleteComment(input.commentId, requestId));
+  return repo.listCommunityPosts(input.communityId, userId);
 }

@@ -193,6 +193,93 @@ export type Database = {
           },
         ]
       }
+      community_post_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          post_id: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          post_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_post_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_posts: {
+        Row: {
+          author_id: string
+          body: string
+          community_id: string
+          created_at: string
+          id: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          community_id: string
+          created_at?: string
+          id?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          community_id?: string
+          created_at?: string
+          id?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_posts_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_enrollments: {
         Row: {
           course_id: string
@@ -894,6 +981,40 @@ export type Database = {
       }
       creator_update_module: {
         Args: { p_module_id: string; p_title: string; p_request_id: string }
+        Returns: Json
+      }
+      create_community_post: {
+        Args: {
+          p_community_id: string
+          p_title: string | null
+          p_body: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      create_post_comment: {
+        Args: { p_post_id: string; p_body: string; p_request_id: string }
+        Returns: Json
+      }
+      delete_community_post: {
+        Args: { p_post_id: string; p_request_id: string }
+        Returns: Json
+      }
+      delete_post_comment: {
+        Args: { p_comment_id: string; p_request_id: string }
+        Returns: Json
+      }
+      update_community_post: {
+        Args: {
+          p_post_id: string
+          p_title: string | null
+          p_body: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      update_post_comment: {
+        Args: { p_comment_id: string; p_body: string; p_request_id: string }
         Returns: Json
       }
       enrol_in_course: {

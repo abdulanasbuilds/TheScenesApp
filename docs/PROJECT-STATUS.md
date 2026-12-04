@@ -10,6 +10,50 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Community posts and comments - 4 December 2026 (authored, not applied)
+
+This pass addresses the "Community must work" part of the workspace mandate. The connected creator
+workspace could manage a community's settings, but a community could not carry a conversation because
+no posts or comments table existed. This adds that vertical slice, authored locally and **not yet
+applied to any hosted database**.
+
+**Implemented locally**
+
+- Two new tables: `community_posts` and `community_post_comments`, with length checks, indexes and
+  `ON DELETE CASCADE` from a comment to its post.
+- Row-level security: a post is readable when the caller manages the workspace, belongs to the
+  community, or the community is published/listed/public. Comment visibility follows its post. There
+  is no client insert/update/delete grant; writes exist only as caller-bound functions.
+- Six SECURITY DEFINER commands with an empty `search_path`: create/update/delete post and
+  create/update/delete comment. `auth.uid()` is derived inside each function, a null `request_id` is
+  rejected, only the author may edit, and a workspace manager may delete for moderation.
+- Connected creator workspace: the Community tab now shows a real post composer and feed below the
+  community settings, with author names, timestamps, inline editing of your own posts and comments,
+  comment threads, and deletion. No fabricated rows and no simulated success.
+- Contracts, repository reads (RLS-scoped), service layer, server functions and a 12-case unit test.
+
+**Awaiting approval**
+
+1. Apply `supabase/migrations/20261204100000_mvp_0023_community_posts.sql` to THE SCENES. It is
+   additive: two new tables, two policies, six functions, and it changes no existing table, policy or
+   grant. Until it is applied the creator Community tab will show a load error for posts, so the
+   migration must be applied before this commit is deployed.
+2. Push and deploy the commit after the migration is applied.
+
+**Verification on this tree**
+
+- `bun run typecheck`, `bun run lint`, `bun run build`: pass.
+- Unit suite: **326 passed, 0 failed** across 27 files (was 314/26).
+- Not run: the migration itself against a live database (no local Postgres/Docker), and hosted
+  browser flows that need a signed-in manager. Both are deferred to the approved hosted apply and the
+  founder's live test.
+
+**Still not implemented**
+
+Community posts/comments now exist in code; tags, events, file uploads and the public member-facing
+feed still have no production tables or storage bucket. They remain unimplemented and no placeholder
+control is shown for them.
+
 ## Authenticated workspace completion - 4 December 2026
 
 This pass addressed the founder's workspace objective: real creator/member functionality with no

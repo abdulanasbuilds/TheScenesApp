@@ -14,6 +14,9 @@ import {
   type CreatorCourse,
   type CreatorLesson,
   type CreatorModule,
+  type CreatorPost,
+  type CreatorPostComment,
+  type CreatorPosts,
   type CreatorWorkspaceSnapshot,
 } from "../../features/creator/contracts";
 
@@ -264,6 +267,151 @@ export class CreatorRepository {
     });
     if (error) throw error;
     return unwrap(data);
+  }
+
+  async createPost(
+    input: { communityId: string; title?: string | null; body: string },
+    requestId: string,
+  ) {
+    const { data, error } = await this.client.rpc("create_community_post", {
+      p_community_id: input.communityId,
+      p_title: input.title ?? null,
+      p_body: input.body,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async updatePost(
+    input: { postId: string; title?: string | null; body: string },
+    requestId: string,
+  ) {
+    const { data, error } = await this.client.rpc("update_community_post", {
+      p_post_id: input.postId,
+      p_title: input.title ?? null,
+      p_body: input.body,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async deletePost(postId: string, requestId: string) {
+    const { data, error } = await this.client.rpc("delete_community_post", {
+      p_post_id: postId,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async createComment(postId: string, body: string, requestId: string) {
+    const { data, error } = await this.client.rpc("create_post_comment", {
+      p_post_id: postId,
+      p_body: body,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async updateComment(commentId: string, body: string, requestId: string) {
+    const { data, error } = await this.client.rpc("update_post_comment", {
+      p_comment_id: commentId,
+      p_body: body,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async deleteComment(commentId: string, requestId: string) {
+    const { data, error } = await this.client.rpc("delete_post_comment", {
+      p_comment_id: commentId,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  /**
+   * Read one community's posts with their comments and author display names. Row visibility is
+   * enforced by RLS; this adds no privilege of its own.
+   */
+  async listCommunityPosts(communityId: string, viewerId: string): Promise<CreatorPosts> {
+    const { data: postRows, error: postError } = await this.client
+      .from("community_posts")
+      .select("id, community_id, author_id, title, body, created_at, updated_at")
+      .eq("community_id", communityId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (postError) throw postError;
+
+    const posts = postRows ?? [];
+    if (!posts.length) return { posts: [] };
+
+    const postIds = posts.map((post) => post.id);
+    const { data: commentRows, error: commentError } = await this.client
+      .from("community_post_comments")
+      .select("id, post_id, author_id, body, created_at, updated_at")
+      .in("post_id", postIds)
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (commentError) throw commentError;
+
+    const commentList = commentRows ?? [];
+    const authorIds = Array.from(
+      new Set([...posts.map((post) => post.author_id), ...commentList.map((c) => c.author_id)]),
+    );
+
+    let profiles: Array<{ id: string; display_name: string; handle: string }> = [];
+    if (authorIds.length) {
+      const { data: profileRows, error: profileError } = await this.client
+        .from("profiles")
+        .select("id, display_name, handle")
+        .in("id", authorIds);
+      if (profileError) throw profileError;
+      profiles = profileRows ?? [];
+    }
+    const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+
+    const commentsByPost = new Map<string, CreatorPostComment[]>();
+    for (const comment of commentList) {
+      const author = profileById.get(comment.author_id);
+      const list = commentsByPost.get(comment.post_id) ?? [];
+      list.push({
+        id: comment.id,
+        postId: comment.post_id,
+        authorId: comment.author_id,
+        authorName: author?.display_name ?? "Community member",
+        authorHandle: author?.handle ?? "",
+        body: comment.body,
+        createdAt: comment.created_at,
+        updatedAt: comment.updated_at,
+        canEdit: comment.author_id === viewerId,
+      });
+      commentsByPost.set(comment.post_id, list);
+    }
+
+    return {
+      posts: posts.map((post) => {
+        const author = profileById.get(post.author_id);
+        return {
+          id: post.id,
+          communityId: post.community_id,
+          authorId: post.author_id,
+          authorName: author?.display_name ?? "Community member",
+          authorHandle: author?.handle ?? "",
+          title: post.title,
+          body: post.body,
+          createdAt: post.created_at,
+          updatedAt: post.updated_at,
+          canEdit: post.author_id === viewerId,
+          comments: commentsByPost.get(post.id) ?? [],
+        };
+      }),
+    };
   }
 
   /**

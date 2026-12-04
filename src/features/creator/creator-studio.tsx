@@ -20,6 +20,7 @@ import {
   Users,
 } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
+import { CommunityPostsPanel } from "./community-posts";
 import {
   Badge,
   Button,
@@ -853,9 +854,12 @@ function CommunityPanel({
           ) : undefined
         }
       />
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         {community ? (
-          <CommunityEditor snapshot={snapshot} community={community} busy={busy} run={run} />
+          <>
+            <CommunityEditor snapshot={snapshot} community={community} busy={busy} run={run} />
+            <CommunityPostsPanel communityId={community.id} />
+          </>
         ) : (
           <CommunityCreator snapshot={snapshot} busy={busy} run={run} />
         )}

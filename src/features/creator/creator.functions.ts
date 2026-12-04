@@ -8,14 +8,20 @@ import {
   createCourseSchema,
   createLessonSchema,
   createModuleSchema,
+  createPostCommentSchema,
+  createPostSchema,
   creatorWorkspaceSchema,
   deleteItemSchema,
+  deletePostCommentSchema,
+  deletePostSchema,
   outcomesSchema,
   publicationSchema,
   updateCommunitySchema,
   updateCourseSchema,
   updateLessonSchema,
   updateModuleSchema,
+  updatePostCommentSchema,
+  updatePostSchema,
 } from "./contracts";
 
 const noInputSchema = z.object({});
@@ -183,5 +189,70 @@ export const deleteCreatorLessonResource = createServerFn({ method: "POST" })
     withSafeHandler(deleteItemSchema, async ({ data, requestId }) => {
       const { deleteLessonResource } = await import("../../server/services/creator.service.server");
       return deleteLessonResource(data.id, requestId);
+    }),
+  );
+
+/* ------------------------------------------------------------------ community posts */
+
+export const getCreatorCommunityPosts = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(communityMembersQuerySchema, async ({ data }) => {
+      const { getCommunityPosts } = await import("../../server/services/creator.service.server");
+      return getCommunityPosts(data.communityId);
+    }),
+  );
+
+export const createCreatorCommunityPost = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(createPostSchema, async ({ data, requestId }) => {
+      const { createPost } = await import("../../server/services/creator.service.server");
+      return createPost(data, requestId);
+    }),
+  );
+
+export const updateCreatorCommunityPost = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(updatePostSchema, async ({ data, requestId }) => {
+      const { updatePost } = await import("../../server/services/creator.service.server");
+      return updatePost(data, requestId);
+    }),
+  );
+
+export const deleteCreatorCommunityPost = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(deletePostSchema, async ({ data, requestId }) => {
+      const { deletePost } = await import("../../server/services/creator.service.server");
+      return deletePost(data, requestId);
+    }),
+  );
+
+export const createCreatorPostComment = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(createPostCommentSchema, async ({ data, requestId }) => {
+      const { createPostComment } = await import("../../server/services/creator.service.server");
+      return createPostComment(data, requestId);
+    }),
+  );
+
+export const updateCreatorPostComment = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(updatePostCommentSchema, async ({ data, requestId }) => {
+      const { updatePostComment } = await import("../../server/services/creator.service.server");
+      return updatePostComment(data, requestId);
+    }),
+  );
+
+export const deleteCreatorPostComment = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(deletePostCommentSchema, async ({ data, requestId }) => {
+      const { deletePostComment } = await import("../../server/services/creator.service.server");
+      return deletePostComment(data, requestId);
     }),
   );

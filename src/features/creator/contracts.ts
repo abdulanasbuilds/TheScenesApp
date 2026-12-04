@@ -202,6 +202,89 @@ export type CreatorWorkspaceSnapshot = {
   courses: CreatorCourse[];
 };
 
+/* ------------------------------------------------------------------ community posts */
+
+const postBodySchema = z.string().trim().min(1, "Write something to post.").max(8_000);
+const postTitleSchema = z
+  .string()
+  .trim()
+  .max(180, "Titles are limited to 180 characters.")
+  .optional()
+  .nullable();
+const commentBodySchema = z.string().trim().min(1, "Write a comment.").max(2_000);
+
+export const createPostSchema = z.object({
+  communityId: z.string().uuid(),
+  title: postTitleSchema,
+  body: postBodySchema,
+});
+
+export const updatePostSchema = z.object({
+  communityId: z.string().uuid(),
+  postId: z.string().uuid(),
+  title: postTitleSchema,
+  body: postBodySchema,
+});
+
+export const deletePostSchema = z.object({
+  communityId: z.string().uuid(),
+  postId: z.string().uuid(),
+});
+
+export const createPostCommentSchema = z.object({
+  communityId: z.string().uuid(),
+  postId: z.string().uuid(),
+  body: commentBodySchema,
+});
+
+export const updatePostCommentSchema = z.object({
+  communityId: z.string().uuid(),
+  commentId: z.string().uuid(),
+  body: commentBodySchema,
+});
+
+export const deletePostCommentSchema = z.object({
+  communityId: z.string().uuid(),
+  commentId: z.string().uuid(),
+});
+
+export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type UpdatePostInput = z.infer<typeof updatePostSchema>;
+export type DeletePostInput = z.infer<typeof deletePostSchema>;
+export type CreatePostCommentInput = z.infer<typeof createPostCommentSchema>;
+export type UpdatePostCommentInput = z.infer<typeof updatePostCommentSchema>;
+export type DeletePostCommentInput = z.infer<typeof deletePostCommentSchema>;
+
+export type CreatorPostComment = Readonly<{
+  id: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  authorHandle: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  /** True when the signed-in caller wrote this comment and may edit it. */
+  canEdit: boolean;
+}>;
+
+export type CreatorPost = Readonly<{
+  id: string;
+  communityId: string;
+  authorId: string;
+  authorName: string;
+  authorHandle: string;
+  title: string | null;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  /** True when the signed-in caller wrote this post and may edit it. */
+  canEdit: boolean;
+  comments: CreatorPostComment[];
+}>;
+
+export type CreatorPosts = Readonly<{ posts: CreatorPost[] }>;
+
 /**
  * A community member as shown in the creator directory. This is a display projection only: no email
  * or account identifiers beyond the public profile are exposed, and the list comes from a
