@@ -30,44 +30,6 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function ScreenshotFrame({
-  src,
-  alt,
-  label,
-  className,
-  imgClassName,
-}: {
-  src: string;
-  alt: string;
-  label: string;
-  className?: string;
-  imgClassName?: string;
-}) {
-  return (
-    <figure
-      className={`overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_24px_60px_-30px_rgba(15,23,42,0.45)] ${className ?? ""}`}
-    >
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2">
-        <span className="flex gap-1" aria-hidden="true">
-          <span className="h-2 w-2 rounded-full bg-slate-300" />
-          <span className="h-2 w-2 rounded-full bg-slate-300" />
-          <span className="h-2 w-2 rounded-full bg-slate-300" />
-        </span>
-        <span className="truncate text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-          {label}
-        </span>
-      </div>
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        decoding="async"
-        className={`block w-full bg-slate-50 object-cover object-top ${imgClassName ?? ""}`}
-      />
-    </figure>
-  );
-}
-
 function Home() {
   const { categories, communities, courses } = useApp();
   const featured = communities.filter((community) => community.featured);
@@ -244,42 +206,59 @@ function Home() {
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <SectionHeading
-            eyebrow="See the app"
-            title="The room, the classroom and the numbers in one place."
-            description="Take a look at how a learning space can feel — then create one around the skills, ideas and people you care about."
+            eyebrow="What you get inside"
+            title="A working home for what you teach."
+            description="No mock-ups and no invented numbers. These are the parts of The Scenes that are live today."
             action={
               <a href="/explore" className={buttonClass("secondary", "md")}>
                 See how it works <ArrowRight className="h-4 w-4" />
               </a>
             }
           />
-          <div className="mt-10 grid gap-5 lg:grid-cols-3">
-            <ScreenshotFrame
-              src="/media/screens/creator-overview.jpg"
-              alt="Illustrative creator workspace showing how a community and its learning content can be organised."
-              label="Creator overview"
-              className="lg:col-span-3"
-            />
-            <ScreenshotFrame
-              src="/media/screens/community-home.jpg"
-              alt="Illustrative community layout with example posts and learning areas."
-              label="Community home"
-            />
-            <ScreenshotFrame
-              src="/media/screens/classroom-lesson.jpg"
-              alt="Classroom lesson page with the course outline, lesson content and progress controls."
-              label="Classroom lesson"
-            />
-            <ScreenshotFrame
-              src="/media/screens/explore.jpg"
-              alt="Explore page with category filters and community results."
-              label="Explore"
-            />
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(
+              [
+                [
+                  Users,
+                  "Communities with a purpose",
+                  "Give a skill a clear home with a name, tagline and category, so the right people can find it.",
+                ],
+                [
+                  BookOpen,
+                  "Classrooms in a deliberate order",
+                  "Group lessons into modules and attach resources so every learner has one obvious next step.",
+                ],
+                [
+                  TrendingUp,
+                  "Progress that is saved",
+                  "Learners enrol, finish lessons and return to exactly where they stopped.",
+                ],
+                [
+                  Sparkles,
+                  "A creator workspace that publishes",
+                  "Draft your community and course, review it, then publish when it is ready.",
+                ],
+                [
+                  Search,
+                  "Discovery that fills as you publish",
+                  "Search and category pages show real communities and courses the moment they go live.",
+                ],
+                [
+                  ShieldCheck,
+                  "Accounts with real boundaries",
+                  "Verified sign-in, private by default, and clear control over what is public.",
+                ],
+              ] as const
+            ).map(([Icon, title, detail]) => (
+              <Card key={title} className="p-5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <p className="mt-4 text-sm font-bold text-slate-900">{title}</p>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">{detail}</p>
+              </Card>
+            ))}
           </div>
-          <p className="mt-5 text-xs leading-5 text-slate-500">
-            Illustrative screens use fictional example content. Your own space starts empty and
-            fills only when you publish.
-          </p>
         </div>
       </section>
 
@@ -427,18 +406,26 @@ function Home() {
                 </a>
               </div>
             </div>
-            <div className="relative min-h-64 overflow-hidden border-t border-slate-800 lg:border-t-0 lg:border-l">
-              <img
-                src="/media/screens/creator-overview.jpg"
-                alt="Illustrative creator workspace layout showing community and learning tools."
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-top"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
-              <span className="absolute inset-x-6 bottom-6 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-slate-200 backdrop-blur-sm">
-                Illustrative creator workspace
-              </span>
+            <div className="flex flex-col justify-center gap-4 border-t border-slate-800 p-7 sm:p-10 lg:border-t-0 lg:border-l">
+              <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-300 uppercase">
+                What you can do today
+              </p>
+              <ul className="space-y-3 text-sm leading-6 text-slate-200">
+                {[
+                  "Create a community with a name, tagline and category",
+                  "Build a course from modules, lessons and resources",
+                  "Review it, then publish when it is ready",
+                  "See it appear in public discovery immediately",
+                ].map((item) => (
+                  <li key={item} className="flex gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs leading-5 text-slate-400">
+                No placeholder learners, invented analytics or payment setup on your page.
+              </p>
             </div>
           </div>
         </Card>

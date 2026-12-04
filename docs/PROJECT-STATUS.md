@@ -40,8 +40,8 @@ email delivery still require founder-side provider verification after launch.
 
 ## Production-readiness hardening - 4 December 2026
 
-A full audit-and-remediation pass on the live product. Nothing in this section is pushed, merged or
-deployed yet; it is committed locally and waits for explicit release approval.
+A full audit-and-remediation pass on the live product. Pushed to `main` and deployed to production on
+4 December 2026 after founder approval (Cloudflare deployment at 12:01 UTC).
 
 **Security**
 
@@ -67,6 +67,9 @@ deployed yet; it is committed locally and waits for explicit release approval.
   "New course" and "Be one of the first members" instead, and present an honest empty state when a
   community has no published course.
 - Removed false capability claims from About and marked Events as "Coming soon" on Become a Teacher.
+- Removed the landing-page screenshot gallery: the images showed a fictional community, invented
+  member counts and people who do not exist. The four JPEGs were deleted from `public/media/screens/`
+  and replaced with an honest capabilities section and a real creator checklist (`docs/ASSET-PROVENANCE.md`).
 - Referral tools, creator events, members, categories and other unconnected deep routes already gate to
   a production "Coming soon" state; verified and left in place.
 

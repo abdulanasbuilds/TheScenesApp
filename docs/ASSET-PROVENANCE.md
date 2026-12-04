@@ -32,19 +32,21 @@ generated cover SVGs were removed in the same change.
 
 ## Product screenshots
 
-The public landing page shows real screenshots of this application. They were captured on
-16 November 2026 from the local fixture build at a 1440×900 viewport with device scale factor 1.5,
-which produces 2160×1350 JPEG files.
+The landing-page screenshot gallery was removed on 4 December 2026. It showed a fictional
+community, invented member counts and people who do not exist, which conflicts with the rule that
+the public product must not present fabricated users or statistics. The four JPEG files were
+deleted from `public/media/screens/` and the section now uses honest, text-based capability
+content and a real creator checklist.
 
-| File in `public/media/screens/` | Route | Notes |
+| Removed file | Former route | Why it was removed |
 | --- | --- | --- |
-| `creator-overview.jpg` | `/dashboard/creator` | Creator overview with sample performance data |
-| `community-home.jpg` | `/c/ai-builders-guild` | Community home and feed |
-| `classroom-lesson.jpg` | `/c/ai-builders-guild/classroom/prompt-systems-that-hold-up/les-evals-1` | Lesson viewer; the video panel says "Video hosting is coming soon" |
-| `explore.jpg` | `/explore` | Discovery catalogue with filters |
+| `creator-overview.jpg` | `/dashboard/creator` | Showed sample performance data |
+| `community-home.jpg` | `/c/ai-builders-guild` | Showed a fictional community, members and people |
+| `classroom-lesson.jpg` | `/c/ai-builders-guild/classroom/...` | Showed fictional lesson content |
+| `explore.jpg` | `/explore` | Showed a fictional catalogue of communities |
 
-The capture script is local tooling under `.audit/` and is gitignored. Screenshots must be recaptured
-whenever visible product copy changes, because they are published as marketing imagery.
+If marketing screenshots return, they must be captured from a real published catalogue with real
+records, or clearly presented as a product mockup with no invented numbers or identities.
 
 ## Generated brand marks
 
