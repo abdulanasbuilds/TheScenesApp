@@ -48,8 +48,8 @@ function readProfile(): OnboardingProfile {
   }
 }
 
-export function getOnboardingProfile(): OnboardingProfile {
-  if (!cache) cache = readProfile();
+export function getOnboardingProfile(persist = true): OnboardingProfile {
+  if (!cache) cache = persist ? readProfile() : EMPTY_ONBOARDING_PROFILE;
   return cache;
 }
 
@@ -57,9 +57,9 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
-export function saveOnboardingProfile(next: OnboardingProfile): void {
+export function saveOnboardingProfile(next: OnboardingProfile, persist = true): void {
   cache = next;
-  if (isBrowser()) {
+  if (persist && isBrowser()) {
     try {
       window.localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -104,10 +104,13 @@ if (isBrowser()) {
  * Reads the stored onboarding profile. `hydrated` is false during server rendering and the first
  * hydration pass, so callers can avoid rendering browser-dependent guidance into the server markup.
  */
-export function useOnboardingProfile(): { profile: OnboardingProfile; hydrated: boolean } {
+export function useOnboardingProfile(persist = true): {
+  profile: OnboardingProfile;
+  hydrated: boolean;
+} {
   const stored = useSyncExternalStore<OnboardingProfile | null>(
     subscribe,
-    getOnboardingProfile,
+    () => getOnboardingProfile(persist),
     () => null,
   );
   return {

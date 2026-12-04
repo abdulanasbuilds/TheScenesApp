@@ -19,7 +19,7 @@ Every feature, capability, and product surface must be traceable from this docum
 
 Requirements originate from:
 
-- **S1**: Original June 1, 2026 product notes (SukaSpace/The Scenes concept)
+- **S1**: Original June 1, 2026 product notes (The Scenes concept)
 - **S2**: Advanced platform requirements (production-grade expansion)
 - **S3**: Architecture decisions (documented in `docs/DECISIONS.md`)
 - **S4**: User/founder direction

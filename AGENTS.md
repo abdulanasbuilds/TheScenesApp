@@ -427,23 +427,14 @@ When backend work begins, enforce:
 - private-file access control;
 - audit logging.
 
-## Legacy warning
+## Legacy code warning
 
-The repository began as SukaSpace and contains historical implementation files, agent memory, schemas, and old plans.
+Git history contains older implementation files, schemas, agent memory and plans from before The Scenes
+was rebuilt. That material is **reference only**.
 
-Legacy material is **reference only**.
-
-Do not infer current The Scenes requirements from:
-
-- SukaSpace names;
-- old localStorage state;
-- old database schemas;
-- old payment logic;
-- old route assumptions;
-- old public UI constraints;
-- old agent plans.
-
-Promote legacy patterns only when they are deliberately compatible with the current The Scenes architecture.
+Do not infer current The Scenes requirements from old route names, localStorage state, database schemas,
+payment logic, public UI constraints or agent plans. Promote a legacy pattern only when it is deliberately
+compatible with the current The Scenes architecture.
 
 ## Definition of done
 

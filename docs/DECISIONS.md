@@ -144,7 +144,7 @@ Unclear or unresolved product/business questions are recorded in `docs/OPEN-PROD
 
 Status: Accepted
 
-SukaSpace code in Git history is reference material. It must not be merged, restored, or copy-pasted without adaptation to the current architecture, naming, and security rules. See `docs/LEGACY-CONTEXT.md`.
+Code from earlier product iterations in Git history is reference material. It must not be merged, restored, or copy-pasted without adaptation to the current architecture, naming, and security rules.
 
 ## ADR-023 — Documentation gate before implementation
 

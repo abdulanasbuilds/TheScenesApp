@@ -88,7 +88,6 @@ Overview, Users, Teachers/Creators, Categories, Content, Reports, Payments, Payo
 - Feature tracking: `docs/FEATURE-MATRIX.md`
 - Open decisions: `docs/OPEN-PRODUCT-DECISIONS.md`
 - Plain-English overview: `docs/PLAIN-ENGLISH-PRODUCT-EXPLANATION.md`
-- Legacy context: `docs/LEGACY-CONTEXT.md`
 
 ## Landing vs discovery
 

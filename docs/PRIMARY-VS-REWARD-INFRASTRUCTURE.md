@@ -644,9 +644,9 @@ Do NOT assume "it will be fine."
 
 ## HISTORICAL MISTAKE TO AVOID
 
-**SukaSpace Legacy Warning:**
+**Historical implementation warning:**
 
-The old SukaSpace implementation may have contained:
+An earlier iteration of the product may have contained:
 
 ```javascript
 // LEGACY PATTERN (DO NOT COPY)

@@ -21,17 +21,15 @@ This directory is the durable operating memory for the project.
 15. [Reward Infrastructure](./REWARD-INFRASTRUCTURE.md)
 16. [Agent Roles](./AGENT-ROLES.md)
 17. [Decisions](./DECISIONS.md)
-18. [Legacy Context](./LEGACY-CONTEXT.md)
-19. [Legacy Source Inventory](./LEGACY-SOURCE-INVENTORY.md)
-20. [Product Requirements](./PRODUCT-REQUIREMENTS.md) ï¿½ canonical feature source of truth
-21. [Feature Matrix](./FEATURE-MATRIX.md) ï¿½ traceability from requirement to release
-22. [**Skool & Circle Analysis**](./SKOOL-CIRCLE-ANALYSIS.md) ï¿½ competitive intelligence
-23. [Open Product Decisions](./OPEN-PRODUCT-DECISIONS.md) ï¿½ unresolved business questions
-24. [Plain-English Product Explanation](./PLAIN-ENGLISH-PRODUCT-EXPLANATION.md) ï¿½ non-technical overview
-25. [Folder Structure](./FOLDER-STRUCTURE.md) ï¿½ repository organization
-26. [Testing and Quality](./TESTING-AND-QUALITY.md) ï¿½ testing strategy
-27. [**Pricing Cost Research** (CRITICAL)](./PRICING-COST-RESEARCH.md) — infrastructure costs & pricing analysis
-28. [Environment and Cost Guardrails](./ENVIRONMENT-AND-COST-GUARDRAILS.md) ï¿½ cost/security safety
+18. [Product Requirements](./PRODUCT-REQUIREMENTS.md) ï¿½ canonical feature source of truth
+19. [Feature Matrix](./FEATURE-MATRIX.md) ï¿½ traceability from requirement to release
+20. [**Skool & Circle Analysis**](./SKOOL-CIRCLE-ANALYSIS.md) ï¿½ competitive intelligence
+21. [Open Product Decisions](./OPEN-PRODUCT-DECISIONS.md) ï¿½ unresolved business questions
+22. [Plain-English Product Explanation](./PLAIN-ENGLISH-PRODUCT-EXPLANATION.md) ï¿½ non-technical overview
+23. [Folder Structure](./FOLDER-STRUCTURE.md) ï¿½ repository organization
+24. [Testing and Quality](./TESTING-AND-QUALITY.md) ï¿½ testing strategy
+25. [**Pricing Cost Research** (CRITICAL)](./PRICING-COST-RESEARCH.md) — infrastructure costs & pricing analysis
+26. [Environment and Cost Guardrails](./ENVIRONMENT-AND-COST-GUARDRAILS.md) ï¿½ cost/security safety
 29. [Data Layer and Platform Research](./DATA-LAYER-RESEARCH.md) — current PostgreSQL/provider comparison and proposed data model
 30. [Mandatory Phase Planning Gate](./PHASE-PLANNING-GATE.md) — required planning, scale, security and verification contract before every phase
 31. [Phase 3A Revision 3 Specification](./PHASE-3-REVISION-3-SPEC.md) — founder-approved learning slice; executable local gates remain
@@ -90,8 +88,6 @@ AGENTS.md
       +-- REWARD-INFRASTRUCTURE.md
       +-- AGENT-ROLES.md
       +-- DECISIONS.md
-      +-- LEGACY-CONTEXT.md
-      +-- LEGACY-SOURCE-INVENTORY.md
       +-- PRODUCT-REQUIREMENTS.md
       +-- FEATURE-MATRIX.md
       +-- SKOOL-CIRCLE-ANALYSIS.md

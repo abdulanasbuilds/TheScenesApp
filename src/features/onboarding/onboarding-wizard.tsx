@@ -153,9 +153,9 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
       setError(onboarding.error.message);
       return;
     }
-    // The connected server save is authoritative; mirror it into the browser store only after it
-    // succeeds, so a failed save never leaves this browser marked as complete.
-    saveOnboardingProfile(profile);
+    // The connected server save is authoritative. Keep only a same-session in-memory mirror; do not
+    // write onboarding state to browser storage in production.
+    saveOnboardingProfile(profile, false);
     await router.invalidate();
     toast(
       "Profile updated",

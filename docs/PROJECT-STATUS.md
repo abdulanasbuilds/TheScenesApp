@@ -1,4 +1,4 @@
-# The Scenes — Current Project Status
+﻿# The Scenes â€” Current Project Status
 
 **Last updated:** 4 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
@@ -10,7 +10,7 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
-## Public launch — 4 December 2026
+## Public launch â€” 4 December 2026
 
 The founder authorized immediate public launch. Completed:
 
@@ -25,11 +25,16 @@ The founder authorized immediate public launch. Completed:
 - The fixture catalogue still exists for deterministic local tests but contains no invented creators,
   communities, courses, posts, events or products; connected routes read Supabase only.
 
+Live verification after the production build: `/`, `/explore`, `/login` and `/register` return HTTP 200
+with no fixture, preview, demo or legacy-branding text. The hosted catalogue contains 0 communities, 0
+courses, 0 lessons and 5 categories. The remote repository keeps only `main`; all 35 stale branches were
+deleted and the 16 legacy pull requests were closed. Connected onboarding no longer reads or writes
+`localStorage`; the server command is authoritative and only a same-session in-memory mirror remains.
 **Accepted risk:** Wave 5 representative-load, burst/recovery and restore rehearsal has not run. The
 public launch therefore makes no scale or issue-free promise. Feedback delivery and real-account
 email delivery still require founder-side provider verification after launch.
 
-## MVP creator publishing and persisted onboarding — 2 December 2026
+## MVP creator publishing and persisted onboarding â€” 2 December 2026
 
 Branch `mvp/real-product-onboarding-and-publishing`. This work makes the creator workspace and first-run
 onboarding real in connected modes while keeping fixtures in local/dev/tests. No push, merge or deploy
@@ -63,7 +68,7 @@ Scope boundaries preserved: production still starts empty of fictional users/com
 pricing surface was added; unimplemented dashboard sections present honest coming-soon states; and the
 creator shell shows its Preview badge only in fixtures mode.
 
-### Release-readiness corrections — 4 December 2026
+### Release-readiness corrections â€” 4 December 2026
 
 On the same branch, the CI failure (`bun run audit` exiting 1 on dependency advisories) was fixed with
 `overrides` (cross-spawn, ws, minimatch); `bun audit` now reports no vulnerabilities across 506
@@ -88,18 +93,18 @@ Playwright suite all pass. `db/database.types.ts` was normalised to LF. Applying
 running the pgTAP suite, plus any push/merge/deploy, remain blocked on founder authorization and a
 database runtime.
 
-## Feedback switched to GitHub Issues — 26 November 2026 (ADR-049)
+## Feedback switched to GitHub Issues â€” 26 November 2026 (ADR-049)
 
 The WhatsApp direct-chat feedback backend (ADR-048) is replaced by a GitHub Issue created server-side
 through the official GitHub REST API. `FEEDBACK_PROVIDER=github` plus `GITHUB_FEEDBACK_REPO` and
 `GITHUB_FEEDBACK_TOKEN` selects it; those values are server-only and never committed. Each submission
 becomes an Issue with category labels and a title prefix such as `[BUG] Course enrollment problem`.
-The private repository is the founder's management interface — no feedback database, no Supabase
+The private repository is the founder's management interface â€” no feedback database, no Supabase
 feedback table, no owner dashboard. Setup: `docs/GITHUB-FEEDBACK-SETUP.md`. The old
 `docs/WHATSAPP-FEEDBACK-SETUP.md` was removed. No real token, hosted variable or deployment is
 claimed.
 
-## P4-S2 rate limiter connected to Upstash — 19 November 2026 (local development only)
+## P4-S2 rate limiter connected to Upstash â€” 19 November 2026 (local development only)
 
 At the founder's explicit request, the official Upstash CLI (`npx -y upstash setup --opencode`) installed
 the **Upstash MCP server** (`https://mcp.upstash.com/mcp`, OAuth on first use) and the **Upstash skills**
@@ -110,14 +115,14 @@ founder's Personal team** and is now a permanent **Free-tier** database:
 - `RATE_LIMIT_DRIVER=upstash`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and a generated
   64-hex `RATE_LIMIT_HASH_SECRET` live in the git-ignored `.env`; all four are server-only and absent
   from the client bundle. It stores only `rl:*` keys.
-- Evidence: `bun run verify:rate-limit:prove` → **26/26 checks passed**, including two separate OS
+- Evidence: `bun run verify:rate-limit:prove` â†’ **26/26 checks passed**, including two separate OS
   processes sharing one bucket (20 allowed / 4 blocked of 24 concurrent `login` attempts), a cold-start
   process inheriting the limit, a `memory` control admitting 24/24, provider-side counter `24` with a
   ~15-minute TTL, fail-closed auth vs fail-open learning writes, a real-endpoint 401 rejection, and a
   clean client bundle. Output: `.audit/p4-s2-upstash/prove-af-south-1.txt` and timestamped JSON.
 - Latency from this development machine to `af-south-1`: limiter `p50 77.7 ms` / `p95 85.6 ms`, equal to
   a bare `PING` within noise. (An earlier unclaimed instance in the default region measured 239 ms,
-  which is what motivated the Cape Town region choice.) Still not a production latency claim — measure
+  which is what motivated the Cape Town region choice.) Still not a production latency claim â€” measure
   again with the Worker deployed near the database.
 - Command cost reduced (19 November 2026): an allowed check now costs 2 billed commands instead of 3
   (`PTTL` is only requested when a request is rejected), and repeats of a provider-confirmed block are
@@ -125,7 +130,7 @@ founder's Personal team** and is now a permanent **Free-tier** database:
 - Still **not** authorized or done: setting hosted staging or production secrets, any deployment, or any
   load/scale claim (ADR-041).
 
-## Founder working mode update — 13 November 2026 (ADR-046)
+## Founder working mode update â€” 13 November 2026 (ADR-046)
 
 The founder set the standing working mode: local-first work with no Docker dependency, code synced to
 GitHub when needed; hosted/provider actions run only when the founder connects the required tools and
@@ -138,7 +143,7 @@ The historical root audits (`*_AUDIT.md`, `ARCHITECTURAL_RISKS.md`, `RECOMMENDED
 `FINAL_ARCHITECTURE_ASSESSMENT.md`) describe the pre-implementation Phase 0 state and are superseded
 by this page.
 
-## Frontend audit Batch 1 — 14 November 2026
+## Frontend audit Batch 1 â€” 14 November 2026
 
 A frontend/competitor audit (`docs/FRONTEND-COMPETITOR-AUDIT-2026-11-14.docx`) reviewed the
 implemented surfaces against the reference Skool/Circle material and the creator-setup guidance.
@@ -167,7 +172,7 @@ Still intentionally out of scope (needs founder decisions or a later approved ph
 payments/checkout for creators, admin workspace, marketplace transactions, production auth and
 secrets, AI layer, web push, R2, and any one-to-one competitor copy or protected content.
 
-## Frontend audit Batch 2 — 14 November 2026
+## Frontend audit Batch 2 â€” 14 November 2026
 
 Batch 2 extended fixture-only onboarding, engagement and creator surfaces. Nothing here connects a
 provider or a payment; every "connected" claim is withheld and each surface says plainly what is a
@@ -186,7 +191,7 @@ interaction review confirmed the checklist counter, event-reminder toggle and we
 work. Prior intermittent failures were React hydration timing and cross-tab fixture-state artifacts,
 not code faults.
 
-## Frontend audit Batch 3 — 14 November 2026
+## Frontend audit Batch 3 â€” 14 November 2026
 
 Batch 3 closed the remaining competitor-parity gaps that can be implemented safely in the fixture
 frontend: no-emoji cleanup, creator branding/media uploads, creator-managed categories, drip content,
@@ -194,18 +199,18 @@ Course Key import, deeper affiliate controls, spaces/layouts, discovery keywords
 placeholder, a posting-level gate, a creator setup checklist and a member location summary. Uploads
 are preview-only (`URL.createObjectURL`) and every control states that storage is not connected.
 
-- No-emoji policy: removed the last decorative glyphs (`✓`, `✕`, `●`, `→`, `⌘`) from `src`, replacing
+- No-emoji policy: removed the last decorative glyphs (`âœ“`, `âœ•`, `â—`, `â†’`, `âŒ˜`) from `src`, replacing
   them with real Lucide icons or styled dots. No emoji remain in the product source.
 - Branding/media: a shared `MediaCover`/`MediaUploadField` primitive renders real images with generated
-  fallback art. Community icon (128×128), wordmark logo (200×50), cover (1084×576) and course cover
-  (1460×752) uploads exist in the creator workspace; license-safe generated SVG placeholders live in
+  fallback art. Community icon (128Ã—128), wordmark logo (200Ã—50), cover (1084Ã—576) and course cover
+  (1460Ã—752) uploads exist in the creator workspace; license-safe generated SVG placeholders live in
   `public/media/`.
 - Creator categories: `/dashboard/categories` lets a creator create and remove draft categories, which
   become selectable in the community editor. Public listing still requires review.
 - Drip content: lessons support a per-lesson unlock delay measured from the member's join date; locked
   lessons show an unlock explanation and cannot be completed.
 - Course Key import: a creator can enter an `ABCD-1234-EFGH` key to duplicate fixture content locally.
-- Affiliate depth: 10%–50% commission control, affiliate performance table, invitation links with access
+- Affiliate depth: 10%â€“50% commission control, affiliate performance table, invitation links with access
   level, trial length and coupon, and a "payouts not connected" placeholder.
 - Spaces/layouts and discovery: community settings gained Branding, Spaces and Discovery tabs (space
   groups, space types, Feed/List/Card layouts, space icon uploads, external links, up to 11 SEO
@@ -223,9 +228,9 @@ blocked.
 These are milestone estimates, not percentages generated from lines of code:
 
 - clickable fixture application: **100%**;
-- Phase 3A learning vertical slice (Waves 1–4): **complete and verified**;
+- Phase 3A learning vertical slice (Waves 1â€“4): **complete and verified**;
 - Phase 3A capacity/recovery rehearsal (Wave 5): **deferred by founder decision (ADR-041)**;
-- complete Phase 0–10 product vision: **about 30%**;
+- complete Phase 0â€“10 product vision: **about 30%**;
 - ready for real public users: **no**.
 
 ## What is complete
@@ -277,12 +282,12 @@ These are milestone estimates, not percentages generated from lines of code:
   `process.env` (ADR-045); build-time data-mode module removed; a misconfigured connected deployment
   fails closed with a variable-name-only notice. P4-S2 distributed rate limiting, P4-S3 connected
   in-app notifications, P4-S4 GitHub Issues/memory feedback provider and P4-S5 PWA/installability are
-  implemented with tests. Settings → Account shows a read-only integration health report (names and
+  implemented with tests. Settings â†’ Account shows a read-only integration health report (names and
   states only). P4-S6 web push, P4-S7 R2 and application (Resend) email are reported `disabled`.
 
 ## What is not complete
 
-The Phase 3A learning vertical slice (Waves 1–4) is complete and independently verified. By founder
+The Phase 3A learning vertical slice (Waves 1â€“4) is complete and independently verified. By founder
 decision in ADR-041, the Wave 5 capacity/recovery rehearsal is **formally deferred**: the deterministic
 representative dataset, 25-operation/second sustained workload, burst and 30-second recovery
 measurement, `EXPLAIN (ANALYZE, BUFFERS)` manifest, allowlisted data-only restore rehearsal, and
@@ -291,7 +296,7 @@ exit criterion is met. The rehearsal remains a mandatory precondition before any
 public launch, or scale claim. The local database stack is stopped; the Docker engine was unavailable
 and the unrelated `call-hola` local Supabase project owns the usual ports, which this project did not
 stop or modify. The founder-controlled account did not establish an active session in the shared test
-browser, so the authenticated browser replay of join → enrol → protected lesson → complete → reload was
+browser, so the authenticated browser replay of join â†’ enrol â†’ protected lesson â†’ complete â†’ reload was
 not captured on this tree; those same transitions were verified at the hosted database/RLS boundary.
 
 Profile updates now preserve omitted optional fields, clear only explicit `null`, and route persistence
@@ -324,7 +329,7 @@ Phase 4 code/local gaps that remain explicit:
 
 See `docs/CLOUDFLARE-DEPLOYMENT.md` for the variables and verification steps an approved deployment uses.
 
-## Phase 4 code/local verified checks — 11 November 2026
+## Phase 4 code/local verified checks â€” 11 November 2026
 
 - complete unit suite: **264 passed, 0 failed** across 23 files (adds runtime-environment, P4-S4
   feedback/integration-health and P4-S5 PWA conformance coverage);
@@ -339,7 +344,7 @@ See `docs/CLOUDFLARE-DEPLOYMENT.md` for the variables and verification steps an 
 These are code/local checks. They do not prove a hosted deployment, a real WhatsApp handoff, a real
 push subscription, an Upstash connection, or Wave 5 capacity/recovery.
 
-## Phase 3A verified checks — 11 November 2026
+## Phase 3A verified checks â€” 11 November 2026
 
 - focused environment/server-boundary tests: **40 passed, 0 failed**;
 - complete unit suite: **177 passed, 0 failed**;
@@ -363,10 +368,10 @@ push subscription, an Upstash connection, or Wave 5 capacity/recovery.
 - rolled-back hosted access matrix: join/enrol/complete, cross-user isolation, private concealment,
   idempotency, leave lock, history preservation, and rejoin restoration passed.
 
-These checks verify Waves 1–4 on the current tree. They do not replace Wave 5's capacity, recovery,
+These checks verify Waves 1â€“4 on the current tree. They do not replace Wave 5's capacity, recovery,
 restore, portability, and final acceptance gates.
 
-## Wave 1 live acceptance — 6 November 2026
+## Wave 1 live acceptance â€” 6 November 2026
 
 - `bun run phase3:stack:start`: **passed**, `isolated: true`;
 - `bun run db:reset`: **passed**, all 18 migrations and seed applied;
@@ -380,7 +385,7 @@ restore, portability, and final acceptance gates.
 
 Redacted evidence is in `docs/evidence/phase-3/2026-11-06-phase3a-wave1-live/`.
 
-## Wave 2 acceptance — 6 November 2026
+## Wave 2 acceptance â€” 6 November 2026
 
 - focused server/boundary tests: **15 passed, 0 failed**;
 - local/server integration: **20 passed, 0 failed**, including a loopback-only local Auth smoke;
@@ -400,7 +405,7 @@ Redacted evidence is in `docs/evidence/phase-3/2026-11-06-phase3a-wave1-live/`.
 
 **Wave 2 is promoted.**
 
-## Official working mode — lean build + pre-production final project
+## Official working mode â€” lean build + pre-production final project
 
 The founder approved this mode on 6 November 2026:
 
@@ -419,7 +424,7 @@ The founder approved this mode on 6 November 2026:
 
 ## Exact next step
 
-Phase 3A Waves 1–4 are accepted; the Wave 5 capacity/recovery rehearsal is deferred under ADR-041.
+Phase 3A Waves 1â€“4 are accepted; the Wave 5 capacity/recovery rehearsal is deferred under ADR-041.
 
 Phase 4 revision 2 is approved for **P4-S1** (code/local ADR-042, 11 November 2026; hosted account-email
 configuration on THE SCENES `okdzuqgzgnmmbtjxdaci` ADR-043, 11 November 2026) and for the **code/local
@@ -428,7 +433,7 @@ token authority.
 
 1. The P4-S1 recovery journey, redirect allowlist, setup checker, tests and documentation are implemented
    and committed.
-2. Apply the hosted Auth settings on THE SCENES only — URL allowlist plus Resend custom SMTP. The agent
+2. Apply the hosted Auth settings on THE SCENES only â€” URL allowlist plus Resend custom SMTP. The agent
    cannot script these (no Auth tools in the available MCP), so the founder does the dashboard steps.
 3. Create the Resend account, verify the domain and place the scoped key in the Supabase project.
 4. Run one founder-controlled inbox test, then record connected evidence.
@@ -444,7 +449,7 @@ token authority.
    channel) and P4-S5 (PWA/installability) follow as code/local slices only, each with its own tests,
    redacted evidence and commit. No provider account, hosted migration application, sending to real
    addresses, deployment or real customer data is authorized. P4-S6 (web push) and P4-S7 (R2 objects)
-   are not approved. `docs/PHASE-4-PLAN.md` §11 records each remaining provider decision.
+   are not approved. `docs/PHASE-4-PLAN.md` Â§11 records each remaining provider decision.
 
 The deferred Wave 5 rehearsal must run before any staging load test or public launch.
 
@@ -469,7 +474,7 @@ The deferred Wave 5 rehearsal must run before any staging load test or public la
   Site URL is `http://127.0.0.1:5000/login`. Details in `docs/ACCOUNT-EMAIL-SETUP.md`. The Supabase MCP
   here resolves to VOICE SYSTEM and must not be used until corrected. The deferred Wave 5 rehearsal still
   needs Docker/credit before any staging load test or public launch;
-- working tree: **clean on `mvp/real-product-onboarding-and-publishing` (2 December 2026)** — the MVP
+- working tree: **clean on `mvp/real-product-onboarding-and-publishing` (2 December 2026)** â€” the MVP
   creator-publishing/onboarding work is committed in four logical commits (`fe452dd` database commands,
   `8b9f7c7` server functions, `6f9f3d5` studio/routes/onboarding wiring, `3d05467` tests), not pushed;
   Phase 4 revision-2 review committed at `9cc91e3`; P4-S1 code/local committed; hosted account-email

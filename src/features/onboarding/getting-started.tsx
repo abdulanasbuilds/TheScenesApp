@@ -21,8 +21,10 @@ import { useOnboardingProfile } from "./profile-store";
  */
 export function LearnerGettingStarted() {
   const router = useRouter();
-  const { profile, hydrated } = useOnboardingProfile();
-  const { courses, communities, currentMember, enroll, joinCommunity } = useApp();
+  const { courses, communities, currentMember, enroll, joinCommunity, dataMode } = useApp();
+  // Browser storage is fixture-only. Connected onboarding is server state, and this session's
+  // in-memory mirror is never written to localStorage.
+  const { profile, hydrated } = useOnboardingProfile(dataMode === "fixtures");
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string[]>([]);

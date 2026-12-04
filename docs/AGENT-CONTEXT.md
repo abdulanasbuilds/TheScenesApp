@@ -205,4 +205,3 @@ The agent must never need the chat history to reconstruct the product.
 - Feature traceability: `docs/FEATURE-MATRIX.md`
 - Unresolved business questions: `docs/OPEN-PRODUCT-DECISIONS.md`
 - Non-technical product overview: `docs/PLAIN-ENGLISH-PRODUCT-EXPLANATION.md`
-- Legacy SukaSpace context: `docs/LEGACY-CONTEXT.md`
