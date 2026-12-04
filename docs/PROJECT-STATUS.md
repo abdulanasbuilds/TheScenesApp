@@ -1,11 +1,33 @@
 # The Scenes — Current Project Status
 
 **Last updated:** 4 December 2026
-**Current stage:** Phase 3A Waves 1–4 complete and the learning vertical slice accepted; Wave 5 capacity/recovery evidence formally deferred by founder decision (ADR-041); Phase 4 revision 2 approved for P4-S1 account email/password recovery (ADR-042 code/local; ADR-043 hosted account-email config on THE SCENES) and for the code/local scope of P4-S2 to P4-S5 one slice at a time (ADR-044); P4-S2 rate limiting, P4-S3 connected in-app notifications, P4-S4 feedback channel and P4-S5 PWA are implemented code/local, and deployment configuration is now driven by the runtime environment (ADR-045); P4-S2 now additionally has **local development** connected to a temporary Upstash Redis database with 26/26 proof checks passing (19 November 2026, see below) — this is not staging or production use; P4-S6 (web push) and P4-S7 (R2) remain not approved
-**Production status:** not deployed; THE SCENES Supabase project is the final long-term project but remains PRE-PRODUCTION until the release gate passes
+**Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
+founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 remains
+limited to the approved slices; P4-S6 (web push) and P4-S7 (R2) remain not approved.
+**Production status:** live against THE SCENES Supabase project `okdzuqgzgnmmbtjxdaci`; the catalogue is
+real and starts empty of fictional users, communities and courses.
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
+
+## Public launch — 4 December 2026
+
+The founder authorized immediate public launch. Completed:
+
+- Hosted migrations `mvp_0020_creator_publishing` and `mvp_0021_onboarding` applied to THE SCENES.
+- The fixed-UUID demo catalogue graph and its `@catalogue.invalid` auth users were deleted from the
+  hosted database. One real test account, the five launch taxonomy categories, and zero communities,
+  courses, workspaces, modules or lessons remain.
+- The Worker runs `APP_RUNTIME=production`, `VITE_DATA_MODE=supabase-production`,
+  `RATE_LIMIT_DRIVER=upstash`. Supabase, Resend and Upstash secrets are present server-side.
+- Feedback delivery is disabled (`FEEDBACK_PROVIDER=memory`) until the private GitHub feedback
+  repository and its fine-grained token are provisioned; it is reported as disabled, not as working.
+- The fixture catalogue still exists for deterministic local tests but contains no invented creators,
+  communities, courses, posts, events or products; connected routes read Supabase only.
+
+**Accepted risk:** Wave 5 representative-load, burst/recovery and restore rehearsal has not run. The
+public launch therefore makes no scale or issue-free promise. Feedback delivery and real-account
+email delivery still require founder-side provider verification after launch.
 
 ## MVP creator publishing and persisted onboarding — 2 December 2026
 
