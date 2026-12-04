@@ -20,6 +20,9 @@
   // committed config drift apart. Secrets must never be added here.
   "vars": {
     "APP_RUNTIME": "production",
+    // Exact HTTPS origin used to build account confirmation and recovery email links. It must
+    // match the browser origin and be present in the Supabase Auth redirect allowlist.
+    "APP_ORIGIN": "https://thescenes.app",
     "VITE_DATA_MODE": "supabase-production",
     // Public Supabase project URL and publishable key. Publishable keys are designed to be
     // shipped to browsers; RLS and column grants remain the access boundary.
