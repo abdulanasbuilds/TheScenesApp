@@ -51,13 +51,14 @@ day are unused and pending deletion.
   resolves over valid TLS and returns 404 at the bucket root (expected: no object at `/`).
 - Not yet run: the live upload round-trip. That is the founder's browser check after deployment. Local
   development has no Worker binding, so uploads fail closed with `UNAVAILABLE` instead of faking success.
+- The two unused Supabase Storage buckets (`media` public, `attachments` private) were deleted through
+  the dashboard; both were empty and a post-delete check returns no such buckets. Storage now lives in R2.
 
 **Remaining for this slice**
 
 1. Founder verifies the upload round-trip in the browser (avatar, cover, post image) and that the saved
    object loads from `media.thescenes.app`.
-2. Delete the two unused Supabase Storage buckets created earlier the same day.
-3. Community and course *cover* pickers in the creator workspace remain preview-only (they predate this
+2. Community and course *cover* pickers in the creator workspace remain preview-only (they predate this
    slice and have no persisted column); they are not claimed to upload.
 
 ## Community posts and comments - 4 December 2026
