@@ -58,6 +58,12 @@ export async function signIn(input: SignInInput) {
   const client = createRequestSupabaseClient();
   const { data, error } = await client.auth.signInWithPassword(input);
   if (error || !data.user) {
+    if (error?.code === "email_not_confirmed") {
+      throw new PublicAppError(
+        "UNAUTHENTICATED",
+        "Confirm your email address before signing in. Open the confirmation link we sent you.",
+      );
+    }
     throw new PublicAppError("UNAUTHENTICATED", "The email or password is incorrect.");
   }
   const profile = await new ProfileRepository(client).findPublicProfile(data.user.id);
