@@ -1,11 +1,12 @@
 import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, List, Plus, Repeat2 } from "lucide-react";
 import { EventCard } from "@/components/domain/cards";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Badge, Button, Card, Chip, EmptyState } from "@/components/ui";
 import { events, getCommunity } from "@/data/seed";
+import { describeRecurrence } from "@/lib/ics";
 import { cn, formatDate, formatTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/c/$communityId/calendar")({
@@ -159,9 +160,14 @@ function CommunityCalendarPage() {
                         {dayEvents.slice(0, 2).map((event) => (
                           <span
                             key={event.id}
-                            className="block truncate rounded bg-indigo-100 px-1.5 py-1 text-[9px] font-semibold text-indigo-900 sm:text-[10px]"
+                            className="flex items-center gap-1 rounded bg-indigo-100 px-1.5 py-1 text-[9px] font-semibold text-indigo-900 sm:text-[10px]"
                           >
-                            {formatTime(event.start)} {event.title}
+                            {describeRecurrence(event.recurrence) ? (
+                              <Repeat2 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                            ) : null}
+                            <span className="truncate">
+                              {formatTime(event.start)} {event.title}
+                            </span>
                           </span>
                         ))}
                         {dayEvents.length > 2 ? (
@@ -185,7 +191,14 @@ function CommunityCalendarPage() {
               {selectedEvents.length ? (
                 <div className="space-y-3">
                   {selectedEvents.map((event) => (
-                    <EventCard key={event.id} event={event} />
+                    <div key={event.id} className="space-y-1.5">
+                      {describeRecurrence(event.recurrence) ? (
+                        <Badge tone="outline">
+                          <Repeat2 className="h-3 w-3" /> {describeRecurrence(event.recurrence)}
+                        </Badge>
+                      ) : null}
+                      <EventCard event={event} />
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -205,7 +218,16 @@ function CommunityCalendarPage() {
             {visibleEvents.length ? (
               visibleEvents
                 .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
-                .map((event) => <EventCard key={event.id} event={event} />)
+                .map((event) => (
+                  <div key={event.id} className="space-y-1.5">
+                    {describeRecurrence(event.recurrence) ? (
+                      <Badge tone="outline">
+                        <Repeat2 className="h-3 w-3" /> {describeRecurrence(event.recurrence)}
+                      </Badge>
+                    ) : null}
+                    <EventCard event={event} />
+                  </div>
+                ))
             ) : (
               <EmptyState
                 type="empty"

@@ -48,15 +48,15 @@ creators upload their own assets and create their own categories.
 | Membership screening questions (up to 3)           | Implemented             | Public community page before joining                                                    |
 | Course name, description, cover (1460×752)         | Implemented             | Course editor with cover upload                                                         |
 | Lessons organised into folders                     | Implemented             | Modules and lessons                                                                     |
-| Rich text editor (headings, bold, italics, strike) | Placeholder             | Lesson bodies are structured text, no WYSIWYG editor                                    |
-| Code blocks                                        | Placeholder             | No code-block editor component                                                          |
-| Bullet and numbered lists                          | Implemented             | Structured lesson body spacing                                                          |
-| Embed video (YouTube, Vimeo, Loom, Wistia)         | Placeholder             | External resource links; no inline iframe embed                                         |
+| Rich text editor (headings, bold, italics, strike) | Implemented             | Connected lesson notes and posts accept Markdown and render it                                    |
+| Code blocks                                        | Implemented             | Triple-backtick fences render as copyable code blocks in lessons and posts              |
+| Bullet and numbered lists                          | Implemented             | Ordered and unordered Markdown lists render in lessons and posts                        |
+| Embed video (YouTube, Vimeo, Loom, Wistia)         | Implemented             | Safe provider-hosted embeds; The Scenes still hosts no video (ADR-029)                  |
 | File attachments and resource links                | Implemented             | Lesson resources as external links                                                      |
 | Drip content (unlock after N days)                 | Implemented             | Per-lesson drip days measured from join date                                            |
 | Calendar events (Q&A, coffee hours, co-working)    | Implemented             | Event kinds and pages                                                                   |
-| One-time or recurring events                       | Placeholder             | One-time fixture events; recurrence UI not built                                        |
-| Meeting links or physical addresses                | Placeholder             | Event location field only                                                               |
+| One-time or recurring events                       | Implemented (preview)   | Weekly / every-2-weeks / monthly recurrence in the local event editor                   |
+| Meeting links or physical addresses                | Implemented (preview)   | Online meeting link (https-validated) or in-person address in the event editor          |
 | Email reminder one day before                      | Placeholder             | Toggle implemented; no email delivery                                                   |
 | Custom level names                                 | Placeholder             | Fixed fixture names                                                                     |
 | Point requirement per level                        | Placeholder             | Fixture thresholds                                                                      |
@@ -100,7 +100,7 @@ creators upload their own assets and create their own categories.
 | Recurring events                                    | Placeholder           | Not built                                                                   |
 | Live Stream / Live Room formats                     | Blocked               | Needs provider and approval                                                 |
 | Automatic recording and replay                      | Blocked               | Needs provider                                                              |
-| RSVPs and calendar integration                      | Implemented (RSVP)    | RSVP works; ICS/calendar sync not connected                                 |
+| RSVPs and calendar integration                      | Implemented (RSVP+ICS)  | RSVP works; a browser-generated .ics add-to-calendar download is provided                |
 | Automatic email reminders                           | Placeholder           | Copy present; no delivery                                                   |
 | Modules and lessons                                 | Implemented           | Course structure                                                            |
 | Featured media (video/audio)                        | Placeholder           | External links, no hosting                                                  |
@@ -213,4 +213,32 @@ banners, icons and space icons, and create their own categories.
   overflow at the tested viewports.
 - The full fixture suite was attempted twice; both runs were interrupted by the local dev server
   restarting mid-run, so this pass records the targeted suites rather than a fresh full-suite number.
+
+## Update — connected rich content and event tooling (4 December 2026)
+
+This pass closes several content-authoring gaps from the source report. The lesson body is version-1
+JSONB validated by the shared Zod contract; widening the block union is a code-only change (the
+database already accepts a 1–100 block array), so no migration was required.
+
+- **Connected lesson content is structured, not flattened.** `connectedLessonBlockSchema` now accepts
+  paragraphs, headings, callouts, ordered/unordered lists, fenced code, quotes, dividers and external
+  video blocks. `catalog-adapter.ts` carries the blocks through to the lesson viewer, which renders
+  them with the shared `RichContent` component instead of joining them into plain paragraphs.
+- **Markdown authoring with live preview.** The creator lesson editor accepts Markdown, offers a
+  formatting toolbar that inserts tokens at the caret, converts Markdown to typed blocks on save, and
+  shows a live preview. Community post bodies render through the same renderer, with a preview toggle
+  in the composer and edit form.
+- **External video embeds.** YouTube, Vimeo, Loom and Wistia links on their own line render as
+  responsive, lazy iframes with a direct fallback link. The Scenes still hosts no video; the contract
+  rejects any other provider (ADR-029).
+- **Event tooling (local preview).** The event editor adds weekly / every-2-weeks / monthly
+  recurrence, an online meeting link (https-validated) or in-person address, and a reminder flag;
+  event pages generate a real `.ics` file in the browser for "add to calendar". There is still no
+  events table, so these controls write to the local preview only, and no email is sent.
+
+Verification on this tree: `bun run typecheck` (app + scripts) passes; `bun run lint` on all changed
+files passes; production `bun run build` passes; `bun run verify:client-boundary` verified; unit suite
+**366 passed, 0 failed** (29 files, +30 covering `rich-text` and `event-ics`). Live browser
+verification of the editor and embeds remains the founder's post-deploy check because local
+development has no connected catalogue.
 

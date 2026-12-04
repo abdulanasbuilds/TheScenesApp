@@ -10,6 +10,36 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Connected rich lesson content and event tooling - 4 December 2026
+
+On the founder's instruction to implement the Skool/Circle comparison findings and verify them, the
+connected classroom now renders structured lesson content instead of flattening it to paragraphs.
+
+- `connectedLessonBlockSchema` accepts paragraphs, headings, callouts (tip/warning/info), ordered and
+  unordered lists, fenced code, quotes, dividers and external video blocks. The lesson body is
+  version-1 JSONB whose only database constraint is "array of 1–100", so this is a code-only change;
+  no migration was applied.
+- New `src/lib/rich-text.ts` (markdown to typed blocks and back, inline formatting, safe
+  YouTube/Vimeo/Loom/Wistia detection) and `src/components/domain/rich-content.tsx` (rich renderer and
+  external video embed). The lesson viewer uses them; the creator lesson editor authors Markdown with
+  a caret-aware toolbar and a live preview; connected community posts render through the same
+  component with a preview toggle in the composer and edit form.
+- Event tooling in the local preview: weekly / every-2-weeks / monthly recurrence, an online meeting
+  link (https-validated) or in-person address, a reminder flag, and a browser-generated `.ics`
+  "add to calendar" download. There is no events store, so these remain local-preview only and no
+  email is sent.
+
+Verification on this tree: `bun run typecheck` (app + scripts), `bun run lint` (changed files),
+`bun run build` and `bun run verify:client-boundary` pass. Unit suite **366 passed, 0 failed** across
+29 files, including new coverage for the markdown/video parser and the iCalendar builder. The video
+contract was checked at runtime (supported provider accepted, unsupported rejected). Live browser
+verification of the editor and embeds is the founder's post-deploy check, because local development
+has no connected catalogue.
+
+Not implemented and still honest about it: an events store/table, real email reminders, native video
+hosting, payments, gamification persistence, and community keywords/spaces persistence (which need
+new columns). Nothing here claims those are connected.
+
 ## Member image uploads on Cloudflare R2 - 4 December 2026
 
 On explicit founder instruction ("create a bucket and make sure everything upload is possible,

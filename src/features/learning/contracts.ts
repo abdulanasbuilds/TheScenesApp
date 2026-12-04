@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseVideoEmbed } from "../../lib/rich-text";
 
 export const connectedResourceSchema = z.object({
   id: z.string().uuid(),
@@ -7,18 +8,41 @@ export const connectedResourceSchema = z.object({
   url: z.string().url().startsWith("https://"),
 });
 
+/**
+ * Version-1 lesson content blocks. The database stores only that `body` is a JSON array of size
+ * 1..100, so additional block types are a code-only change here and in the renderer. Video blocks
+ * must resolve to a supported external provider (The Scenes hosts no video).
+ */
 export const connectedLessonBlockSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("paragraph"), text: z.string() }),
+  z.object({ type: z.literal("paragraph"), text: z.string().max(4000) }),
   z.object({
     type: z.literal("heading"),
-    level: z.union([z.literal(2), z.literal(3)]),
-    text: z.string(),
+    level: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    text: z.string().max(240),
   }),
   z.object({
     type: z.literal("callout"),
     tone: z.enum(["tip", "warning", "info"]),
-    text: z.string(),
+    text: z.string().max(2000),
   }),
+  z.object({
+    type: z.literal("list"),
+    ordered: z.boolean(),
+    items: z.array(z.string().max(500)).min(1).max(50),
+  }),
+  z.object({
+    type: z.literal("code"),
+    language: z.string().max(32).optional(),
+    code: z.string().max(8000),
+  }),
+  z.object({ type: z.literal("quote"), text: z.string().max(2000) }),
+  z.object({ type: z.literal("divider") }),
+  z
+    .object({ type: z.literal("video"), url: z.string().url().max(2048) })
+    .refine((value) => parseVideoEmbed(value.url) !== null, {
+      message: "Use a YouTube, Vimeo, Loom or Wistia link.",
+      path: ["url"],
+    }),
 ]);
 
 export const connectedLessonSchema = z.object({

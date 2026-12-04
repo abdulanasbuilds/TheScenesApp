@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { VideoSourceNote } from "@/components/domain/media-upload";
+import { RichContent } from "@/components/domain/rich-content";
 import { Badge, Button, Card, FeatureTeaserModal, Progress } from "@/components/ui";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { cn } from "@/lib/utils";
@@ -76,6 +77,7 @@ function LessonViewerPage() {
     .flatMap((module) => module.lessons)
     .filter((item) => state.completedLessons.includes(item.id)).length;
   const courseProgress = Math.round((totalCompleted / lessonCount) * 100);
+  const hasEmbeddedVideo = Boolean(lesson.blocks?.some((block) => block.type === "video"));
 
   const markComplete = async () => {
     if (completionPending || contentLocked || dripLocked) return;
@@ -155,39 +157,43 @@ function LessonViewerPage() {
             <p className="mt-3 text-base leading-7 text-slate-600">{lesson.summary}</p>
 
             {lesson.type === "video" ? (
-              <>
-                <div className="mt-7 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 text-white shadow-sm">
-                  <div className="relative aspect-video">
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,#312e81_0,#0f172a_62%)]">
+              hasEmbeddedVideo ? null : (
+                <>
+                  <div className="mt-7 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 text-white shadow-sm">
+                    <div className="relative aspect-video">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,#312e81_0,#0f172a_62%)]">
+                        <button
+                          type="button"
+                          onClick={() => setVideoTeaserOpen(true)}
+                          className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-indigo-800 shadow-xl transition-transform hover:scale-105"
+                          aria-label="Play lesson video — native playback coming soon"
+                        >
+                          <Play className="ml-1 h-6 w-6 fill-current" />
+                        </button>
+                        <p className="mt-4 text-sm font-semibold">Lesson video</p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          Native playback is coming soon
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 border-t border-slate-800 px-4 py-3">
                       <button
                         type="button"
                         onClick={() => setVideoTeaserOpen(true)}
-                        className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-indigo-800 shadow-xl transition-transform hover:scale-105"
-                        aria-label="Play lesson video — native playback coming soon"
+                        className="text-slate-300 hover:text-white"
+                        aria-label="Play lesson video — coming soon"
                       >
-                        <Play className="ml-1 h-6 w-6 fill-current" />
+                        <Play className="h-4 w-4 fill-current" />
                       </button>
-                      <p className="mt-4 text-sm font-semibold">Lesson video</p>
-                      <p className="mt-1 text-xs text-slate-400">Native playback is coming soon</p>
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700" />
+                      <span className="font-mono text-[10px] text-slate-400">
+                        00:00 / {lesson.duration}
+                      </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 border-t border-slate-800 px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => setVideoTeaserOpen(true)}
-                      className="text-slate-300 hover:text-white"
-                      aria-label="Play lesson video — coming soon"
-                    >
-                      <Play className="h-4 w-4 fill-current" />
-                    </button>
-                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700" />
-                    <span className="font-mono text-[10px] text-slate-400">
-                      00:00 / {lesson.duration}
-                    </span>
-                  </div>
-                </div>
-                <VideoSourceNote className="mt-2" />
-              </>
+                  <VideoSourceNote className="mt-2" />
+                </>
+              )
             ) : (
               <Card className="mt-7 flex items-center gap-4 border-indigo-100 bg-indigo-50 p-5">
                 <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white text-indigo-700 ring-1 ring-indigo-100">
@@ -234,15 +240,18 @@ function LessonViewerPage() {
                 </p>
               </Card>
             ) : (
-              <article className="mt-8 space-y-5 text-[15px] leading-7 text-slate-700">
-                {lesson.body.map((paragraph, index) => (
-                  <p key={`${lesson.id}-${index}`}>{paragraph}</p>
-                ))}
-                <div className="rounded-xl border-l-4 border-indigo-600 bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
-                  <strong className="font-bold">Working note:</strong> Do the smallest version of
-                  the exercise before adding tools.
-                </div>
-              </article>
+              <div className="mt-8">
+                <RichContent
+                  blocks={lesson.blocks}
+                  source={lesson.body.join("\n\n")}
+                  footer={
+                    <div className="rounded-xl border-l-4 border-indigo-600 bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
+                      <strong className="font-bold">Working note:</strong> Do the smallest version
+                      of the exercise before adding tools.
+                    </div>
+                  }
+                />
+              </div>
             )}
 
             {lesson.resources.length ? (

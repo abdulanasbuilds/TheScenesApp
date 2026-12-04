@@ -1,3 +1,5 @@
+import type { LessonBlock } from "../lib/rich-text";
+
 export type Category = {
   id: string;
   name: string;
@@ -83,6 +85,11 @@ export type Lesson = {
   type: "video" | "reading" | "exercise";
   summary: string;
   body: string[];
+  /**
+   * Structured content blocks when the source carries them (connected lessons). `body` remains the
+   * flattened text fallback for any consumer that only needs plain strings.
+   */
+  blocks?: LessonBlock[];
   resources: { label: string; kind: string; meta: string; url?: string }[];
   free?: boolean;
   dripDays?: number;

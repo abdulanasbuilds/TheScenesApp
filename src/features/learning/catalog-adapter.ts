@@ -1,10 +1,29 @@
-import type { Category, Community, Course } from "../../data/types";
+import type { Category, Community, Course, Lesson } from "../../data/types";
+import type { LessonBlock } from "../../lib/rich-text";
 import type { ConnectedCatalog } from "./contracts";
 
 function blockText(
   block: ConnectedCatalog["courses"][number]["modules"][number]["lessons"][number]["body"][number],
-) {
-  return block.text;
+): string {
+  switch (block.type) {
+    case "list":
+      return block.items.join("\n");
+    case "code":
+      return block.code;
+    case "video":
+      return block.url;
+    case "divider":
+      return "";
+    default:
+      return block.text;
+  }
+}
+
+function toLessonBlocks(
+  body: ConnectedCatalog["courses"][number]["modules"][number]["lessons"][number]["body"],
+): LessonBlock[] {
+  // The contract and the renderer share one block shape; this is a structural pass-through.
+  return body.map((block) => ({ ...block }) as LessonBlock);
 }
 
 export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
@@ -94,6 +113,7 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
           type: lesson.kind,
           summary: lesson.summary,
           body: lesson.body.map(blockText),
+          blocks: toLessonBlocks(lesson.body),
           resources: lesson.resources.map((resource) => ({
             label: resource.label,
             kind: resource.kind,

@@ -14,6 +14,7 @@ import {
   Pencil,
   Plus,
   Radio,
+  Repeat2,
   Search,
   Ticket,
   Users,
@@ -25,6 +26,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Chip,
   Dropdown,
   DropdownContent,
@@ -47,7 +49,14 @@ import {
 } from "@/components/ui";
 import { members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
-import { createLocalId, formatCompact, formatDate, formatTime } from "@/lib/utils";
+import {
+  RECURRENCE_OPTIONS,
+  describeRecurrence,
+  isValidMeetingUrl,
+  parseRecurrence,
+  type RecurrenceKind,
+} from "@/lib/ics";
+import { cn, createLocalId, formatCompact, formatDate, formatTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/dashboard/events")({
@@ -334,6 +343,7 @@ function EventManagementLocalEditor() {
                         {visible.map((event) => {
                           const KindIcon = kindIcons[event.kind];
                           const local = event.id.startsWith("ev-local-");
+                          const recurrenceLabel = describeRecurrence(event.recurrence);
                           const fillPercent = event.capacity
                             ? Math.min(100, Math.round((event.attendees / event.capacity) * 100))
                             : 0;
@@ -353,6 +363,11 @@ function EventManagementLocalEditor() {
                                       <span>{kindLabels[event.kind]}</span>
                                       <span aria-hidden="true">·</span>
                                       <span className="truncate">{event.location}</span>
+                                      {recurrenceLabel ? (
+                                        <Badge tone="indigo">
+                                          <Repeat2 className="h-3 w-3" /> {recurrenceLabel}
+                                        </Badge>
+                                      ) : null}
                                       {local ? <Badge tone="slate">Local</Badge> : null}
                                     </p>
                                   </div>
@@ -626,7 +641,18 @@ function EventFormModal({
   );
   const [capacity, setCapacity] = useState(String(event?.capacity ?? 100));
   const [kind, setKind] = useState<EventItem["kind"]>(event?.kind ?? "live");
-  const [location, setLocation] = useState(event?.location ?? "Live room · The Scenes");
+  const [venueMode, setVenueMode] = useState<"online" | "in-person">(
+    event?.location.startsWith("In person ·") ? "in-person" : "online",
+  );
+  const [meetingUrl, setMeetingUrl] = useState(() => {
+    const match = event?.location.match(/https:\/\/\S+/);
+    return match ? match[0] : "";
+  });
+  const [address, setAddress] = useState(() =>
+    event?.location.startsWith("In person ·") ? event.location.replace("In person · ", "") : "",
+  );
+  const [recurrence, setRecurrence] = useState<RecurrenceKind>(parseRecurrence(event?.recurrence));
+  const [reminderEnabled, setReminderEnabled] = useState(Boolean(event?.reminderEnabled));
   const [status, setStatus] = useState<"draft" | "scheduled">(
     event?.status === "scheduled" ? "scheduled" : "draft",
   );
@@ -646,7 +672,13 @@ function EventFormModal({
       next.duration = "Use at least 15 minutes.";
     if (!Number.isFinite(capacityValue) || capacityValue < 1)
       next.capacity = "Capacity must be at least 1.";
-    if (location.trim().length < 3) next.location = "Name the room or place.";
+    if (venueMode === "online") {
+      if (meetingUrl.trim() && !isValidMeetingUrl(meetingUrl)) {
+        next.meetingUrl = "Use a full https:// meeting link.";
+      }
+    } else if (address.trim().length < 3) {
+      next.address = "Add the venue address.";
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -657,6 +689,12 @@ function EventFormModal({
     }
     const endDate = new Date(startDate.getTime() + durationValue * 60000);
     const stamp = Date.now();
+    const composedLocation =
+      venueMode === "online"
+        ? isValidMeetingUrl(meetingUrl)
+          ? `Online · ${meetingUrl.trim()}`
+          : "Online session"
+        : `In person · ${address.trim()}`;
 
     onSave({
       id: event?.id ?? `ev-local-${stamp}`,
@@ -668,11 +706,13 @@ function EventFormModal({
       end: endDate.toISOString(),
       timezone: event?.timezone ?? "GMT",
       hostHandle: event?.hostHandle ?? "",
-      location: location.trim(),
+      location: composedLocation,
       kind,
       attendees: event?.attendees ?? 0,
       capacity: Math.round(capacityValue),
       replay: event?.replay ?? false,
+      recurrence: recurrence === "none" ? undefined : recurrence,
+      reminderEnabled,
       accentHue: event?.accentHue ?? 246,
       status,
     });
@@ -796,19 +836,95 @@ function EventFormModal({
             </Select>
           </Field>
         </div>
-        <Field label="Room or place" htmlFor="event-location" error={errors.location} required>
-          <Input
-            id="event-location"
-            value={location}
-            onChange={(inputEvent) => setLocation(inputEvent.target.value)}
-            invalid={Boolean(errors.location)}
-          />
-        </Field>
+        <div className="space-y-2">
+          <span className="text-[13px] font-semibold text-slate-800">
+            Where{" "}
+            <span className="text-clay-600" aria-hidden="true">
+              *
+            </span>
+          </span>
+          <div className="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-1">
+            <button
+              type="button"
+              aria-pressed={venueMode === "online"}
+              onClick={() => setVenueMode("online")}
+              className={cn(
+                "flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold",
+                venueMode === "online" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500",
+              )}
+            >
+              <Video className="h-3.5 w-3.5" /> Online
+            </button>
+            <button
+              type="button"
+              aria-pressed={venueMode === "in-person"}
+              onClick={() => setVenueMode("in-person")}
+              className={cn(
+                "flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold",
+                venueMode === "in-person" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500",
+              )}
+            >
+              <MapPin className="h-3.5 w-3.5" /> In person
+            </button>
+          </div>
+        </div>
+        {venueMode === "online" ? (
+          <Field
+            label="Meeting link"
+            htmlFor="event-meeting-url"
+            hint="Leave blank if the link is not ready; the place is shown as an online session."
+            error={errors.meetingUrl}
+          >
+            <Input
+              id="event-meeting-url"
+              type="url"
+              value={meetingUrl}
+              onChange={(inputEvent) => setMeetingUrl(inputEvent.target.value)}
+              placeholder="https://meet.example.com/room"
+              invalid={Boolean(errors.meetingUrl)}
+            />
+          </Field>
+        ) : (
+          <Field label="Address" htmlFor="event-address" error={errors.address} required>
+            <Input
+              id="event-address"
+              value={address}
+              onChange={(inputEvent) => setAddress(inputEvent.target.value)}
+              placeholder="Venue name and street address"
+              invalid={Boolean(errors.address)}
+            />
+          </Field>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Repeats" htmlFor="event-recurrence">
+            <Select
+              id="event-recurrence"
+              value={recurrence}
+              onChange={(inputEvent) => setRecurrence(inputEvent.target.value as RecurrenceKind)}
+            >
+              {RECURRENCE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="flex items-end pb-2">
+            <Checkbox
+              id="event-reminder"
+              checked={reminderEnabled}
+              onChange={setReminderEnabled}
+              label="Remind members 1 day before"
+              description="Stored for this preview only; no email is sent."
+            />
+          </div>
+        </div>
         <div className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
           <p className="font-semibold text-slate-800">Preview boundary</p>
           <p className="mt-1">
-            This form writes to browser memory only. It does not send invitations, create a video
-            room, charge for tickets or update the member calendar.
+            This form writes to browser memory only. It does not send invitations or reminders,
+            create a video room or update the member calendar. Members can still download a calendar
+            file, and that file is generated entirely in their browser.
           </p>
         </div>
       </form>

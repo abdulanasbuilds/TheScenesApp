@@ -1,16 +1,25 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Archive,
   ArrowRight,
+  Bold,
   BookOpen,
   Check,
   CircleAlert,
+  Code2,
   Eye,
   FileText,
+  Heading,
+  Italic,
   Layers,
+  Lightbulb,
   Link2,
+  List,
+  ListOrdered,
+  Minus,
   Pencil,
   Plus,
+  Quote,
   Rocket,
   Save,
   Search,
@@ -18,6 +27,7 @@ import {
   Trash2,
   Undo2,
   Users,
+  Video,
 } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
 import { CommunityPostsPanel } from "./community-posts";
@@ -40,6 +50,8 @@ import {
 import type { SafeError, SafeResult } from "@/features/shared/contracts";
 import { useToast } from "@/store/app-store";
 import { cn, formatDate } from "@/lib/utils";
+import { blocksToMarkdown, markdownToBlocks } from "@/lib/rich-text";
+import { RichContent } from "@/components/domain/rich-content";
 import {
   addCreatorLessonResource,
   createCreatorCommunity,
@@ -1695,16 +1707,11 @@ function LessonRow({
 }
 
 function bodyToText(body: CreatorLesson["body"]): string {
-  return body.map((block) => block.text).join("\n\n");
+  return blocksToMarkdown(body);
 }
 
 function textToBody(text: string): CreatorLesson["body"] {
-  return text
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .slice(0, 100)
-    .map((paragraph) => ({ type: "paragraph" as const, text: paragraph }));
+  return markdownToBlocks(text).slice(0, 100);
 }
 
 function LessonDialog({
@@ -1739,12 +1746,16 @@ function LessonDialog({
     url: "",
   });
   const [resourceError, setResourceError] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
+  // The shared Textarea does not forward a ref, so the live node is captured on focus/change.
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(() => {
       setErrors({});
       setResourceError("");
+      setShowPreview(false);
       setResource({ label: "", kind: "link", url: "" });
       if (lesson) {
         setValues({
@@ -1769,15 +1780,54 @@ function LessonDialog({
     return () => window.clearTimeout(timer);
   }, [open, lesson]);
 
+  /**
+   * Insert a markdown token at the caret, wrapping the current selection when there is one. Block
+   * tokens start on their own line so the parser recognises a heading, list, quote or divider.
+   */
+  const insertMarkdown = (action: {
+    before: string;
+    after?: string;
+    placeholder?: string;
+    block?: boolean;
+  }) => {
+    const textarea = bodyRef.current;
+    const text = textarea?.value ?? values.body;
+    const start = textarea?.selectionStart ?? text.length;
+    const end = textarea?.selectionEnd ?? text.length;
+    const selected = text.slice(start, end);
+    const after = action.after ?? "";
+    const inner = selected || action.placeholder || "";
+    const onOwnLine = !action.block || start === 0 || text[start - 1] === "\n";
+    const prefix = onOwnLine ? action.before : `\n${action.before}`;
+    const inserted = `${prefix}${inner}${after}`;
+    const next = `${text.slice(0, start)}${inserted}${text.slice(end)}`;
+    setValues((current) => ({ ...current, body: next }));
+    const caretStart = start + prefix.length;
+    const caretEnd = inner ? caretStart + inner.length : start + inserted.length;
+    window.requestAnimationFrame(() => {
+      const node = bodyRef.current;
+      if (!node) return;
+      node.focus();
+      node.setSelectionRange(caretStart, caretEnd);
+    });
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const body = textToBody(values.body);
+    if (body.length === 0 && values.body.trim().length > 0) {
+      setErrors({
+        body: "These notes could not be read. Check the formatting or clear the field.",
+      });
+      return;
+    }
     const base = {
       title: values.title,
       summary: values.summary,
       kind: values.kind,
       durationMinutes: Number(values.durationMinutes),
       isPreview: values.isPreview,
-      body: textToBody(values.body),
+      body,
     };
     const parsed =
       mode === "create"
@@ -1815,6 +1865,51 @@ function LessonDialog({
     });
     if (result.ok) setResource({ label: "", kind: "link", url: "" });
   };
+
+  const formattingActions: {
+    label: string;
+    icon: typeof Bold;
+    before: string;
+    after?: string;
+    placeholder?: string;
+    block?: boolean;
+  }[] = [
+    { label: "Heading", icon: Heading, before: "## ", placeholder: "Heading", block: true },
+    { label: "Bold", icon: Bold, before: "**", after: "**", placeholder: "bold" },
+    { label: "Italic", icon: Italic, before: "*", after: "*", placeholder: "italic" },
+    { label: "Bullet list", icon: List, before: "- ", placeholder: "List item", block: true },
+    {
+      label: "Numbered list",
+      icon: ListOrdered,
+      before: "1. ",
+      placeholder: "List item",
+      block: true,
+    },
+    { label: "Quote", icon: Quote, before: "> ", placeholder: "Quote", block: true },
+    {
+      label: "Code block",
+      icon: Code2,
+      before: "```\n",
+      after: "\n```",
+      placeholder: "code",
+      block: true,
+    },
+    {
+      label: "Tip callout",
+      icon: Lightbulb,
+      before: "> [!TIP]\n> ",
+      placeholder: "Something helpful",
+      block: true,
+    },
+    { label: "Divider", icon: Minus, before: "---", after: "\n\n", block: true },
+    {
+      label: "Video",
+      icon: Video,
+      before: "",
+      placeholder: "https://www.youtube.com/watch?v=VIDEO_ID",
+      block: true,
+    },
+  ];
 
   return (
     <Modal
@@ -1875,19 +1970,70 @@ function LessonDialog({
           </Field>
         </div>
         <Field
-          label="Lesson notes"
+          label="Lesson notes (Markdown)"
           htmlFor="lesson-body"
-          hint="Separate paragraphs with a blank line. The first lesson can be short and useful."
+          hint="Format with # Heading, ## Subheading, - list, 1. numbered list, > quote, > [!TIP] callout (TIP/WARNING/INFO), a triple-backtick code fence, --- divider, **bold**, *italic*, ~~strike~~, [text](url), or paste a YouTube, Vimeo, Loom or Wistia link on its own line to embed the video."
           error={errors.body}
         >
-          <Textarea
-            id="lesson-body"
-            value={values.body}
-            onChange={(event) => setValues({ ...values, body: event.target.value })}
-            className="min-h-40"
-            invalid={Boolean(errors.body)}
-          />
+          <div>
+            <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 border-slate-300 bg-slate-50 p-2">
+              {formattingActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    key={action.label}
+                    type="button"
+                    onClick={() => insertMarkdown(action)}
+                    aria-label={`Insert ${action.label}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-slate-600 hover:bg-white hover:text-slate-900"
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {action.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setShowPreview((value) => !value)}
+                aria-pressed={showPreview}
+                className={cn(
+                  "ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold",
+                  showPreview
+                    ? "border-indigo-300 bg-indigo-50 text-indigo-800"
+                    : "border-slate-300 bg-white text-slate-600 hover:text-slate-900",
+                )}
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                {showPreview ? "Hide preview" : "Preview"}
+              </button>
+            </div>
+            <Textarea
+              id="lesson-body"
+              value={values.body}
+              onFocus={(event) => {
+                bodyRef.current = event.currentTarget;
+              }}
+              onChange={(event) => {
+                bodyRef.current = event.currentTarget;
+                setValues({ ...values, body: event.target.value });
+              }}
+              className="min-h-40 rounded-t-none"
+              invalid={Boolean(errors.body)}
+            />
+          </div>
         </Field>
+        {showPreview ? (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <p className="mb-3 text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
+              Preview
+            </p>
+            {values.body.trim() ? (
+              <RichContent source={values.body} />
+            ) : (
+              <p className="text-sm text-slate-500">Nothing to preview yet.</p>
+            )}
+          </div>
+        ) : null}
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"

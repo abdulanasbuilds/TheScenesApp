@@ -6,6 +6,7 @@ import {
   CalendarPlus,
   Check,
   Clock3,
+  Download,
   ExternalLink,
   MapPin,
   Repeat2,
@@ -24,6 +25,7 @@ import {
   FeatureTeaserModal,
 } from "@/components/ui";
 import { getCommunity, getCreator, getEvent, members } from "@/data/seed";
+import { buildIcsEvent, buildIcsFilename, describeRecurrence, isValidMeetingUrl } from "@/lib/ics";
 import { formatDate, formatTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
@@ -62,6 +64,34 @@ function EventDetailsPage() {
       toast("Copy unavailable", `Copy this address manually: ${url}`);
     }
   };
+
+  const meetingMatch = event.location.match(/https:\/\/\S+/);
+  const meetingUrl = meetingMatch && isValidMeetingUrl(meetingMatch[0]) ? meetingMatch[0] : null;
+
+  const addToCalendar = () => {
+    const ics = buildIcsEvent({
+      title: event.title,
+      description: event.description,
+      location: event.location,
+      start: event.start,
+      end: event.end,
+      recurrence: event.recurrence,
+      slug: event.slug,
+      url: window.location.href,
+    });
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const downloadUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = downloadUrl;
+    anchor.download = buildIcsFilename(event);
+    anchor.click();
+    URL.revokeObjectURL(downloadUrl);
+    toast(
+      "Calendar file generated",
+      "The .ics file was created in your browser. No email or calendar provider was contacted.",
+    );
+  };
+
   return (
     <CommunityShell community={community} active="calendar">
       <div className="border-b border-slate-200 bg-white">
@@ -85,9 +115,9 @@ function EventDetailsPage() {
           />
           <div className="mt-6 flex flex-wrap gap-2">
             <Badge tone="indigo">{event.kind.replace("-", " ")}</Badge>
-            {event.recurrence ? (
+            {describeRecurrence(event.recurrence) ? (
               <Badge tone="outline">
-                <Repeat2 className="h-3 w-3" /> {event.recurrence}
+                <Repeat2 className="h-3 w-3" /> {describeRecurrence(event.recurrence)}
               </Badge>
             ) : null}
             {event.replay ? (
@@ -186,6 +216,9 @@ function EventDetailsPage() {
             <Button variant="ghost" className="mt-2 w-full" onClick={() => void copyEventLink()}>
               <Share2 className="h-4 w-4" /> Share event
             </Button>
+            <Button variant="secondary" className="mt-2 w-full" onClick={addToCalendar}>
+              <Download className="h-4 w-4" /> Add to calendar
+            </Button>
           </Card>
           <Card className="p-4">
             <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
@@ -210,6 +243,16 @@ function EventDetailsPage() {
               <Bell className="h-4 w-4" />{" "}
               {reminder ? "Reminder on · 1 day before" : "Remind me 1 day before"}
             </Button>
+            {meetingUrl ? (
+              <a
+                href={meetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Join online
+              </a>
+            ) : null}
             {event.liveRoom && !event.replay ? (
               <Button
                 variant="ghost"
