@@ -175,7 +175,12 @@ function SettingsPage() {
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
-    toast("Password unchanged", "Preview session. No credential was stored.");
+    toast(
+      "Password unchanged",
+      dataMode === "fixtures"
+        ? "Preview session. No credential was stored."
+        : "In-app password changes are coming soon. Use the recovery link on the sign-in page to reset your password.",
+    );
   };
 
   const closeDanger = () => {
@@ -663,7 +668,11 @@ function SettingsPage() {
                   </Field>
                 </div>
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                  <p className="text-xs text-slate-500">Preferences are saved for this preview.</p>
+                  <p className="text-xs text-slate-500">
+                    {dataMode === "fixtures"
+                      ? "Preferences are saved for this preview."
+                      : "These preferences are not saved yet. Account-wide enforcement is coming soon."}
+                  </p>
                   <Button
                     onClick={() =>
                       toast("Privacy preferences saved", "Account-wide enforcement is coming soon.")
@@ -754,10 +763,21 @@ function SettingsPage() {
                 <Settings2 className="h-4 w-4 text-indigo-700" /> Account boundary
               </h2>
               <ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600">
-                <li>• Profile edits stay in browser memory</li>
-                <li>• Sign-in is a local demo session</li>
-                <li>• No password is stored or transmitted</li>
-                <li>• No verification email is sent</li>
+                {dataMode === "fixtures" ? (
+                  <>
+                    <li>• Profile edits stay in browser memory</li>
+                    <li>• Sign-in is a local demo session</li>
+                    <li>• No password is stored or transmitted</li>
+                    <li>• No verification email is sent</li>
+                  </>
+                ) : (
+                  <>
+                    <li>• Profile edits are saved to your account</li>
+                    <li>• Sign-in uses a verified account session</li>
+                    <li>• Passwords are handled by the authentication provider</li>
+                    <li>• Verification and recovery email are handled server-side</li>
+                  </>
+                )}
               </ul>
               <a href="/help#status" className={buttonClass("secondary", "sm", "mt-3 w-full")}>
                 View service status
@@ -771,7 +791,7 @@ function SettingsPage() {
         open={Boolean(dangerMode)}
         onOpenChange={(open) => (!open ? closeDanger() : undefined)}
         title={dangerMode === "delete" ? "Delete account data?" : "Deactivate account?"}
-        description="This is a preview explanation, not a destructive operation."
+        description="No account is deleted or deactivated in this release."
         footer={
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={closeDanger}>
@@ -790,9 +810,7 @@ function SettingsPage() {
               }}
             >
               <TriangleAlert className="h-4 w-4" />
-              {dangerMode === "delete"
-                ? "Confirm preview deletion"
-                : "Confirm preview deactivation"}
+              {dangerMode === "delete" ? "Deletion coming soon" : "Deactivation coming soon"}
             </Button>
           </div>
         }

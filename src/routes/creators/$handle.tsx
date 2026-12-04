@@ -77,7 +77,7 @@ function CreatorProfilePage() {
                   toggleFollow(creator.handle);
                   toast(
                     followed ? "Unfollowed" : "Creator followed",
-                    "Follow state is stored locally for this preview.",
+                    "Follow state is kept in this browser until following is connected.",
                   );
                 }}
               >

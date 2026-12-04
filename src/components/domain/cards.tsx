@@ -270,7 +270,7 @@ export function EventCard({ event, compact = false }: { event: EventItem; compac
               toggleRsvp(event.id);
               toast(
                 going ? "RSVP removed" : "You’re on the list",
-                going ? undefined : "Your RSVP is saved for this preview.",
+                going ? undefined : "Your RSVP is kept in this browser until events are connected.",
               );
             }}
           >
