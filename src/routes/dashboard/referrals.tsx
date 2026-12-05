@@ -98,8 +98,8 @@ function ReferralsPage() {
               description="When referral tracking and its abuse controls are connected, your links, referred members and earned entitlements will appear here."
               helperText="Referral rewards are platform entitlements, never guaranteed provider capacity (ADR-029). No link or reward is fabricated in the meantime."
               action={
-                <a href="/dashboard/creator" className={buttonClass("secondary", "md")}>
-                  Back to your creator home <ArrowRight className="h-4 w-4" />
+                <a href="/explore" className={buttonClass("primary", "md")}>
+                  Explore communities <ArrowRight className="h-4 w-4" />
                 </a>
               }
             />
@@ -234,6 +234,11 @@ function ReferralsLocalPage() {
                 icon={<Users className="h-5 w-5" />}
                 title="No referred members yet"
                 description="When someone joins through your referral link, they show up here with their status."
+                action={
+                  <a href="/explore" className={buttonClass("secondary", "md")}>
+                    Explore communities <ArrowRight className="h-4 w-4" />
+                  </a>
+                }
               />
             </Card>
 
@@ -302,6 +307,11 @@ function ReferralsLocalPage() {
                 icon={<TrendingUp className="h-5 w-5" />}
                 title="No affiliate activity yet"
                 description="Clicks, signups, paid members and earnings appear after affiliate tracking is connected."
+                action={
+                  <a href="/explore" className={buttonClass("secondary", "md")}>
+                    Explore communities <ArrowRight className="h-4 w-4" />
+                  </a>
+                }
               />
             </Card>
 
