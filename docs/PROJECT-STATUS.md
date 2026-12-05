@@ -1,6 +1,6 @@
 ﻿# The Scenes â€” Current Project Status
 
-**Last updated:** 4 December 2026
+**Last updated:** 5 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
 founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 remains
 limited to the approved slices; P4-S6 (web push) and P4-S7 (R2) remain not approved.
@@ -9,6 +9,47 @@ real and starts empty of fictional users, communities and courses.
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
+
+## Real events, real participation and an app lock - 5 December 2026
+
+On the founder's instruction ("make events real, not preview", "implement gamification for real",
+"behave fully as native as a mobile/desktop app", and "once a user signs in, lock them inside the
+app - no public website"), the connected product now stores real events and real participation, and a
+signed-in member no longer sees the public marketing site.
+
+**Real events and RSVPs.** Two additive migrations were applied to the live project
+`okdzuqgzgnmmbtjxdaci`: `mvp_0025_gamification` and `mvp_0026_events`. Sessions live in a real
+`events` table with a real `event_rsvps` table. A creator manages them from the dashboard (create,
+edit, mark completed, cancel, delete); a member reads the community calendar, opens an event and
+RSVPs going or interested, with an automatic waitlist once capacity is reached. The public community
+page shows the real next upcoming event through a public projection that never exposes the meeting
+link; the meeting link is returned only to members who may read the event.
+
+**Real gamification.** `member_points_ledger` is append-only and de-duplicated on
+`(user, action, source)`, so replaying an action cannot double-award. Points are granted by database
+triggers when a member joins a community (10), completes a lesson (25), creates a post (20), comments
+(5) or RSVPs to an event (15); a trigger never fails the underlying write. Levels come from a default
+ladder plus optional per-community `community_levels`. The community leaderboard and member directory
+now show these real totals instead of placeholder numbers.
+
+**App-like behaviour and the signed-in lock.** The root document uses `viewport-fit=cover` and a
+small `native-shell.css` (safe-area padding, no overscroll bounce when installed). Once a verified
+member is signed in, the public marketing and account-entry pages (`/`, `/pricing`, `/about`,
+`/become-a-teacher`, `/help`, `/legal*`, `/login`, `/register`, `/forgot-password`) redirect into the
+app home. Discovery, public community pages, creator profiles, search and password reset stay
+reachable, so shared links and recovery still work. This is a navigation guard, not authorization:
+every protected route still re-verifies the session on the server.
+
+**Verification on this tree.** `bun run typecheck`, `bun run lint` on changed files and
+`bun run verify:client-boundary` pass; `bun run build` succeeds; the unit suite is **366 passed, 0
+failed** and the fixture browser suite is **59 passed, 22 skipped, 0 failed**. The live migration was
+applied and the live schema inspected (4 new tables, 19 functions, 6 triggers), with regenerated
+types committed. Live browser verification of the new surfaces in the deployed app is the founder's
+post-deploy check, because local development has no connected catalogue.
+
+Still not connected and still honest about it: transactional email reminders, calendar invites,
+native live rooms, payments, the marketplace, the production AI layer and community keywords/spaces
+persistence.
 
 ## Connected rich lesson content and event tooling - 4 December 2026
 

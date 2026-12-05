@@ -1,0 +1,22 @@
+/*
+ * Native-app shell ergonomics.
+ *
+ * Kept in its own entry so the product styling (the Hallmark theme) can evolve independently. Only
+ * device-level behaviours live here: safe areas and, when installed, a viewport that does not
+ * rubber-band like a web page.
+ *
+ * `viewport-fit=cover` (set in the root document) makes the `env(safe-area-inset-*)` values
+ * meaningful, so content clears the home indicator and rounded corners.
+ */
+
+/* Keep the bottom of the app clear of the home indicator on notched devices. */
+body {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Installed app: remove the browser's pull-to-refresh / overscroll bounce. */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+}

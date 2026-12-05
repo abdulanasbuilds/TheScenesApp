@@ -1,8 +1,16 @@
 import type { ReactNode } from "react";
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  createRootRoute,
+  redirect,
+} from "@tanstack/react-router";
 import { InternalNavigationBridge } from "@/components/internal-navigation-bridge";
 import { ConnectivityBanner, DegradedNotice } from "@/components/feedback/route-states";
 import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { signedInRedirectTarget } from "@/features/auth/lock";
 import { getConnectedCatalog, getLearningState } from "@/features/learning/learning.functions";
 import { getNotificationUnreadCount } from "@/features/notifications/notifications.functions";
 import { resolveRuntimeConfiguration } from "@/features/shared/runtime-mode";
@@ -10,9 +18,10 @@ import { getPwaRuntimeMode } from "@/features/shared/setup.functions";
 import { PwaExperience } from "@/features/pwa/pwa-experience";
 import { AppProvider, ToastProvider } from "@/store/app-store";
 import appCss from "../styles.css?url";
+import nativeShellCss from "../native-shell.css?url";
 
 export const Route = createRootRoute({
-  loader: async () => {
+  loader: async ({ location }) => {
     const [configuration, pwaResult] = await Promise.all([
       resolveRuntimeConfiguration(),
       getPwaRuntimeMode({ data: undefined }),
@@ -43,10 +52,16 @@ export const Route = createRootRoute({
     if (!catalogResult.ok) degraded.push("the catalogue");
     if (!learningResult.ok) degraded.push("your learning progress");
     if (!notificationResult.ok) degraded.push("notifications");
+    const viewer = viewerResult.ok ? viewerResult.data : null;
+    // Keep a signed-in member inside the app: the public marketing and account-entry pages are not
+    // part of an authenticated session. This is navigation, not authorization — protected routes
+    // still re-verify the session on the server.
+    const lockedTarget = signedInRedirectTarget(location.pathname, Boolean(viewer));
+    if (lockedTarget) throw redirect({ href: lockedTarget });
     return {
       dataMode,
       configuration,
-      viewer: viewerResult.ok ? viewerResult.data : null,
+      viewer,
       catalog: catalogResult.ok ? catalogResult.data : null,
       learningState: learningResult.ok
         ? learningResult.data
@@ -59,7 +74,7 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       {
         name: "description",
         content:
@@ -73,6 +88,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: nativeShellCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },

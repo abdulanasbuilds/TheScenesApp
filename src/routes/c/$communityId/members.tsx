@@ -1,20 +1,38 @@
-import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { MapPin, Search, Users } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Card, Chip, EmptyState, Select } from "@/components/ui";
-import { getCommunity, members } from "@/data/seed";
+import { members as fixtureMembers } from "@/data/seed";
+import { getCommunityRoster } from "@/features/gamification/gamification.functions";
+import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { formatCompact } from "@/lib/utils";
 
 export const Route = createFileRoute("/c/$communityId/members")({
-  beforeLoad: async ({ params }) => {
-    await redirectConnectedMemberRoute(params.communityId);
-  },
-  loader: ({ params }) => {
-    const community = getCommunity(params.communityId);
+  loader: async ({ params }) => {
+    const catalog = await loadCatalogForRoute();
+    const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
-    return { community };
+    const mode = await resolveRuntimeDataMode();
+    if (mode === "fixtures") {
+      return { community, connected: false, members: [] as DirectoryRow[] };
+    }
+    const result = await getCommunityRoster({ data: { communityId: community.id } });
+    const members: DirectoryRow[] = (result.ok ? result.data.members : []).map((member) => ({
+      id: member.id,
+      name: member.displayName,
+      handle: member.handle,
+      headline: member.headline ?? "",
+      location: "",
+      role: member.role,
+      online: true,
+      points: member.points,
+      level: member.level,
+      levelLabel: member.levelName,
+      hasAvatar: false,
+    }));
+    return { community, connected: true, members };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `Members · ${loaderData?.community.name ?? "The Scenes"}` }],
@@ -22,27 +40,59 @@ export const Route = createFileRoute("/c/$communityId/members")({
   component: MembersDirectoryPage,
 });
 
+type DirectoryRow = {
+  id: string;
+  name: string;
+  handle: string;
+  headline: string;
+  location: string;
+  role: string;
+  online: boolean;
+  points: number;
+  level: number;
+  levelLabel: string;
+  hasAvatar: boolean;
+  avatarUrl?: string;
+  communities?: string[];
+};
+
 function MembersDirectoryPage() {
-  const { community } = Route.useLoaderData();
+  const { community, connected, members } = Route.useLoaderData();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState("all");
-  const directory = useMemo(
-    () =>
-      members.filter((member) => {
-        const communityMatch = member.communities.includes(community.slug);
-        const queryMatch =
-          !query.trim() ||
-          `${member.name} ${member.handle} ${member.headline} ${member.location}`
-            .toLowerCase()
-            .includes(query.trim().toLowerCase());
-        const roleMatch = role === "all" || member.role.toLowerCase() === role;
-        const statusMatch =
-          status === "all" || (status === "online" ? member.online : !member.online);
-        return communityMatch && queryMatch && roleMatch && statusMatch;
-      }),
-    [community.slug, query, role, status],
-  );
+
+  const directory = useMemo<DirectoryRow[]>(() => {
+    const rows: DirectoryRow[] = connected
+      ? members
+      : fixtureMembers.map((member) => ({
+          id: member.id,
+          name: member.name,
+          handle: member.handle,
+          headline: member.headline,
+          location: member.location,
+          role: member.role,
+          online: member.online,
+          points: member.points,
+          level: member.level,
+          levelLabel: `Level ${member.level}`,
+          hasAvatar: Boolean(member.avatarUrl),
+          ...(member.avatarUrl ? { avatarUrl: member.avatarUrl } : {}),
+          communities: member.communities,
+        }));
+    return rows.filter((member) => {
+      const communityMatch = connected || (member.communities?.includes(community.slug) ?? false);
+      const queryMatch =
+        !query.trim() ||
+        `${member.name} ${member.handle} ${member.headline} ${member.location}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase());
+      const roleMatch = role === "all" || member.role.toLowerCase() === role;
+      const statusMatch =
+        status === "all" || (status === "online" ? member.online : !member.online);
+      return communityMatch && queryMatch && roleMatch && statusMatch;
+    });
+  }, [community.slug, connected, members, query, role, status]);
 
   const locations = useMemo(() => {
     const counts = new Map<string, number>();
@@ -57,6 +107,8 @@ function MembersDirectoryPage() {
       .slice(0, 6);
   }, [directory]);
 
+  const total = connected ? members.length : community.members;
+
   return (
     <CommunityShell community={community} active="members">
       <section className="border-b border-slate-200 bg-white">
@@ -70,9 +122,7 @@ function MembersDirectoryPage() {
                 Members
               </h1>
               <p className="mt-1 text-sm text-slate-500">
-                {community.members > 0
-                  ? `${formatCompact(community.members)} members`
-                  : "Be one of the first members"}
+                {total > 0 ? `${formatCompact(total)} members` : "Be one of the first members"}
               </p>
             </div>
             <div className="relative w-full sm:w-72">
@@ -85,29 +135,34 @@ function MembersDirectoryPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search name, skill or city"
+                placeholder="Search name or handle"
                 className="h-10 w-full rounded-lg border border-slate-300 pr-3 pl-9 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
               />
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Chip active={status === "all"} onClick={() => setStatus("all")}>
-              Everyone
-            </Chip>
-            <Chip active={status === "online"} onClick={() => setStatus("online")}>
-              <span
-                className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500 align-middle"
-                aria-hidden="true"
-              />
-              Online
-            </Chip>
-            <Chip active={status === "offline"} onClick={() => setStatus("offline")}>
-              Offline
-            </Chip>
+            {connected ? null : (
+              <>
+                <Chip active={status === "all"} onClick={() => setStatus("all")}>
+                  Everyone
+                </Chip>
+                <Chip active={status === "online"} onClick={() => setStatus("online")}>
+                  <span
+                    className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500 align-middle"
+                    aria-hidden="true"
+                  />
+                  Online
+                </Chip>
+                <Chip active={status === "offline"} onClick={() => setStatus("offline")}>
+                  Offline
+                </Chip>
+              </>
+            )}
             <Select
               value={role}
               onChange={(event) => setRole(event.target.value)}
               className="ml-auto w-36 border-0 bg-slate-50"
+              aria-label="Filter members by role"
             >
               <option value="all">All roles</option>
               <option value="owner">Owner</option>
@@ -119,41 +174,45 @@ function MembersDirectoryPage() {
         </div>
       </section>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <Card className="mb-5 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-indigo-700" />
-              <h2 className="font-display text-base font-extrabold text-slate-900">
-                Where members are
-              </h2>
+        {connected ? null : (
+          <Card className="mb-5 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-indigo-700" />
+                <h2 className="font-display text-base font-extrabold text-slate-900">
+                  Where members are
+                </h2>
+              </div>
+              <span className="text-xs text-slate-500">
+                Top cities from member profiles · interactive map coming soon
+              </span>
             </div>
-            <span className="text-xs text-slate-500">
-              Top cities from member profiles · interactive map coming soon
-            </span>
-          </div>
-          {locations.length ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {locations.map((place) => (
-                <span
-                  key={place.city}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
-                >
-                  {place.city}
-                  <span className="rounded-full bg-white px-1.5 text-[10px] font-bold text-indigo-700 ring-1 ring-slate-200">
-                    {place.count}
+            {locations.length ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {locations.map((place) => (
+                  <span
+                    key={place.city}
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                  >
+                    {place.city}
+                    <span className="rounded-full bg-white px-1.5 text-[10px] font-bold text-indigo-700 ring-1 ring-slate-200">
+                      {place.count}
+                    </span>
                   </span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-xs text-slate-500">
-              No member locations match the current filters.
-            </p>
-          )}
-        </Card>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-slate-500">
+                No member locations match the current filters.
+              </p>
+            )}
+          </Card>
+        )}
 
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-sm font-bold text-slate-900">{directory.length} preview profiles</p>
+          <p className="text-sm font-bold text-slate-900">
+            {directory.length} {connected ? "members" : "preview profiles"}
+          </p>
           <p className="text-xs text-slate-500">Sorted by recent activity</p>
         </div>
         {directory.length ? (
@@ -167,27 +226,35 @@ function MembersDirectoryPage() {
                 <div className="flex items-start gap-3">
                   <Avatar
                     name={member.name}
-                    src={member.avatarUrl ?? undefined}
+                    src={member.avatarUrl}
                     size={48}
                     online={member.online}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="truncate text-sm font-bold text-slate-900">{member.name}</h2>
-                      {member.role !== "Member" ? <Badge tone="indigo">{member.role}</Badge> : null}
+                      {member.role.toLowerCase() !== "member" ? (
+                        <Badge tone="indigo">{member.role}</Badge>
+                      ) : null}
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">@{member.handle}</p>
                   </div>
                 </div>
                 <p className="mt-3 line-clamp-2 min-h-10 text-sm leading-5 text-slate-600">
-                  {member.headline}
+                  {member.headline || "No headline yet."}
                 </p>
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {member.location.split(",")[0]}
+                    {member.location ? (
+                      <>
+                        <MapPin className="h-3.5 w-3.5" /> {member.location.split(",")[0]}
+                      </>
+                    ) : (
+                      <span className="text-slate-400">{community.name}</span>
+                    )}
                   </span>
                   <span className="font-semibold text-slate-700">
-                    Level {member.level} · {formatCompact(member.points)} pts
+                    {member.levelLabel} · {formatCompact(member.points)} pts
                   </span>
                 </div>
               </a>

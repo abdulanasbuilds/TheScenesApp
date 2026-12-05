@@ -244,11 +244,27 @@ export function CourseCard({ course, progress }: { course: Course; progress?: nu
   );
 }
 
-export function EventCard({ event, compact = false }: { event: EventItem; compact?: boolean }) {
+export function EventCard({
+  event,
+  compact = false,
+  rsvp,
+}: {
+  event: EventItem;
+  compact?: boolean;
+  /**
+   * Connected, server-backed RSVP. When provided the card reflects and writes the caller's real RSVP;
+   * when omitted it falls back to the local preview store used by the fixture experience.
+   */
+  rsvp?: {
+    status: "going" | "interested" | "waitlist" | "cancelled" | null;
+    pending?: boolean;
+    onSelect: (status: "going" | "interested" | "cancelled") => void;
+  };
+}) {
   const host = getCreator(event.hostHandle);
   const { state, toggleRsvp } = useApp();
   const { toast } = useToast();
-  const going = state.rsvps.includes(event.id);
+  const going = rsvp ? rsvp.status === "going" : state.rsvps.includes(event.id);
   return (
     <Card className={cn("p-4", compact && "p-3.5")}>
       <div className="flex gap-3">
@@ -268,7 +284,8 @@ export function EventCard({ event, compact = false }: { event: EventItem; compac
             {event.title}
           </a>
           <p className="mt-1 text-xs text-slate-500">
-            {formatTime(event.start)} · {event.timezone} · {host?.name}
+            {formatTime(event.start)} · {event.timezone}
+            {host?.name ? ` · ${host.name}` : ""}
           </p>
         </div>
       </div>
@@ -278,7 +295,12 @@ export function EventCard({ event, compact = false }: { event: EventItem; compac
           <Button
             variant={going ? "secondary" : "soft"}
             size="sm"
+            disabled={rsvp?.pending}
             onClick={() => {
+              if (rsvp) {
+                rsvp.onSelect(going ? "cancelled" : "going");
+                return;
+              }
               toggleRsvp(event.id);
               toast(
                 going ? "RSVP removed" : "You’re on the list",

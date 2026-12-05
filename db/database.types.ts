@@ -145,6 +145,44 @@ export type Database = {
           },
         ]
       }
+      community_levels: {
+        Row: {
+          community_id: string
+          created_at: string
+          id: string
+          level: number
+          min_points: number
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          id?: string
+          level: number
+          min_points: number
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          id?: string
+          level?: number
+          min_points?: number
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_levels_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_memberships: {
         Row: {
           community_id: string
@@ -472,6 +510,139 @@ export type Database = {
           },
         ]
       }
+      event_rsvps: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          accent_hue: number
+          capacity: number | null
+          community_id: string
+          created_at: string
+          created_by: string | null
+          description: string
+          end_at: string | null
+          host_id: string | null
+          id: string
+          kind: string
+          location: string | null
+          meeting_url: string | null
+          recurrence: string | null
+          reminder_enabled: boolean
+          slug: string
+          start_at: string
+          status: string
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          accent_hue?: number
+          capacity?: number | null
+          community_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          end_at?: string | null
+          host_id?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          meeting_url?: string | null
+          recurrence?: string | null
+          reminder_enabled?: boolean
+          slug: string
+          start_at: string
+          status?: string
+          timezone?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          accent_hue?: number
+          capacity?: number | null
+          community_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          end_at?: string | null
+          host_id?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          meeting_url?: string | null
+          recurrence?: string | null
+          reminder_enabled?: boolean
+          slug?: string
+          start_at?: string
+          status?: string
+          timezone?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_completions: {
         Row: {
           completed_at: string
@@ -644,6 +815,54 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "course_modules"
             referencedColumns: ["course_id", "id"]
+          },
+        ]
+      }
+      member_points_ledger: {
+        Row: {
+          action: string
+          community_id: string
+          created_at: string
+          id: string
+          points: number
+          source_id: string
+          source_type: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          community_id: string
+          created_at?: string
+          id?: string
+          points: number
+          source_id: string
+          source_type: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          community_id?: string
+          created_at?: string
+          id?: string
+          points?: number
+          source_id?: string
+          source_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_points_ledger_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_points_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1060,6 +1279,74 @@ export type Database = {
           p_completed: boolean
           p_request_id: string
         }
+        Returns: Json
+      }
+      community_roster: {
+        Args: { p_community_id: string; p_limit?: number }
+        Returns: Json
+      }
+      community_leaderboard: {
+        Args: { p_community_id: string }
+        Returns: Json
+      }
+      create_event: {
+        Args: {
+          p_community_id: string
+          p_title: string
+          p_description: string
+          p_start_at: string
+          p_end_at: string | null
+          p_timezone: string
+          p_location: string | null
+          p_meeting_url: string | null
+          p_kind: string
+          p_capacity: number | null
+          p_recurrence: string | null
+          p_reminder_enabled: boolean
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      update_event: {
+        Args: {
+          p_event_id: string
+          p_title: string
+          p_description: string
+          p_start_at: string
+          p_end_at: string | null
+          p_timezone: string
+          p_location: string | null
+          p_meeting_url: string | null
+          p_kind: string
+          p_capacity: number | null
+          p_recurrence: string | null
+          p_reminder_enabled: boolean
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      set_event_status: {
+        Args: { p_event_id: string; p_status: string; p_request_id: string }
+        Returns: Json
+      }
+      delete_event: {
+        Args: { p_event_id: string; p_request_id: string }
+        Returns: Json
+      }
+      set_event_rsvp: {
+        Args: { p_event_id: string; p_status: string; p_request_id: string }
+        Returns: Json
+      }
+      list_community_events: {
+        Args: { p_community_id: string; p_limit?: number }
+        Returns: Json
+      }
+      get_event: {
+        Args: { p_event_id: string }
+        Returns: Json
+      }
+      community_public_events: {
+        Args: { p_community_id: string; p_limit?: number }
         Returns: Json
       }
     }

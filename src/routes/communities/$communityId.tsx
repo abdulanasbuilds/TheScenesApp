@@ -18,7 +18,11 @@ import {
 } from "@/components/ui";
 import { MediaCover } from "@/components/domain/media-upload";
 import { events, getCreator, members, posts } from "@/data/seed";
+import type { EventItem } from "@/data/types";
+import { toEventItems } from "@/features/events/event-adapter";
+import { getPublicCommunityEvents } from "@/features/events/events.functions";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 
 import { formatCompact } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
@@ -28,7 +32,13 @@ export const Route = createFileRoute("/communities/$communityId")({
     const catalog = await loadCatalogForRoute();
     const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
-    return { community, courses: catalog.courses };
+    const mode = await resolveRuntimeDataMode();
+    let publicEvents: EventItem[] = [];
+    if (mode !== "fixtures") {
+      const result = await getPublicCommunityEvents({ data: { communityId: community.id } });
+      publicEvents = result.ok ? toEventItems(result.data.events, community.slug) : [];
+    }
+    return { community, courses: catalog.courses, publicEvents };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.community.name ?? "Community"} — The Scenes` }],
@@ -37,14 +47,14 @@ export const Route = createFileRoute("/communities/$communityId")({
 });
 
 function PublicCommunityPage() {
-  const { community, courses } = Route.useLoaderData();
+  const { community, courses, publicEvents } = Route.useLoaderData();
   const { state, joinCommunity, leaveCommunity, dataMode } = useApp();
   const connected = dataMode !== "fixtures";
   const creator = connected ? undefined : getCreator(community.creatorHandle);
   const communityCourses = courses.filter((course) => course.communitySlug === community.slug);
   const connectedHost = communityCourses[0];
   const communityEvents = connected
-    ? []
+    ? publicEvents
     : events.filter((event) => event.communitySlug === community.slug && !event.replay);
   const communityPosts = connected
     ? []
@@ -303,23 +313,36 @@ function PublicCommunityPage() {
                 )}
               </TabsContent>
               <TabsContent value="events">
-                {connected ? (
-                  <Card className="p-6">
-                    <Badge tone="slate">Not available yet</Badge>
-                    <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
-                      Community events are not available yet.
-                    </h2>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">
-                      Event scheduling, RSVPs and reminders will appear here when they are connected
-                      to your community.
-                    </p>
-                  </Card>
-                ) : (
+                {communityEvents.length ? (
                   <div className="space-y-3">
                     {communityEvents.map((event) => (
-                      <EventCard key={event.id} event={event} />
+                      <EventCard
+                        key={event.id}
+                        event={event}
+                        rsvp={
+                          connected
+                            ? {
+                                status: null,
+                                onSelect: () => {
+                                  window.location.href = `/c/${community.slug}/events/${event.id}`;
+                                },
+                              }
+                            : undefined
+                        }
+                      />
                     ))}
                   </div>
+                ) : (
+                  <Card className="p-8 text-center">
+                    <Badge tone="slate">Events</Badge>
+                    <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
+                      No upcoming events yet
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      This community has not scheduled a public session yet. Follow it to be ready
+                      when the first one opens.
+                    </p>
+                  </Card>
                 )}
               </TabsContent>
               <TabsContent value="members">

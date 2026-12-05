@@ -1,22 +1,46 @@
-import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus, Repeat2 } from "lucide-react";
 import { EventCard } from "@/components/domain/cards";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Badge, Button, Card, Chip, EmptyState } from "@/components/ui";
-import { events, getCommunity } from "@/data/seed";
+import { events as fixtureEvents } from "@/data/seed";
+import { rsvpStateByEventId, toEventItems } from "@/features/events/event-adapter";
+import { getCommunityEvents, getPublicCommunityEvents } from "@/features/events/events.functions";
+import { useEventRsvp } from "@/features/events/use-event-rsvp";
+import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { describeRecurrence } from "@/lib/ics";
 import { cn, formatDate, formatTime } from "@/lib/utils";
+import { useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/c/$communityId/calendar")({
-  beforeLoad: async ({ params }) => {
-    await redirectConnectedMemberRoute(params.communityId);
-  },
-  loader: ({ params }) => {
-    const community = getCommunity(params.communityId);
+  loader: async ({ params }) => {
+    const catalog = await loadCatalogForRoute();
+    const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
-    return { community };
+    const mode = await resolveRuntimeDataMode();
+    if (mode === "fixtures") {
+      return {
+        community,
+        connected: false,
+        events: fixtureEvents.filter((event) => event.communitySlug === community.slug),
+        rsvp: {} as Record<string, never>,
+      };
+    }
+    // A member of the community reads the full schedule; anyone else falls back to the public,
+    // anon-readable projection rather than failing.
+    const memberResult = await getCommunityEvents({ data: { communityId: community.id } });
+    const result = memberResult.ok
+      ? memberResult
+      : await getPublicCommunityEvents({ data: { communityId: community.id } });
+    const connectedEvents = result.ok ? result.data.events : [];
+    return {
+      community,
+      connected: true,
+      events: toEventItems(connectedEvents, community.slug),
+      rsvp: rsvpStateByEventId(connectedEvents),
+    };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `Calendar · ${loaderData?.community.name ?? "The Scenes"}` }],
@@ -25,17 +49,40 @@ export const Route = createFileRoute("/c/$communityId/calendar")({
 });
 
 function CommunityCalendarPage() {
-  const { community } = Route.useLoaderData();
+  const {
+    community,
+    connected,
+    events: communityEvents,
+    rsvp: initialRsvp,
+  } = Route.useLoaderData();
+  const { toast } = useToast();
   const [view, setView] = useState<"month" | "list">("month");
   const [monthOffset, setMonthOffset] = useState(0);
-  const [selectedDay, setSelectedDay] = useState(5);
-  const base = new Date(2026, 10 + monthOffset, 1);
+  const [selectedDay, setSelectedDay] = useState(() => (connected ? new Date().getDate() : 5));
+  const now = useMemo(() => new Date(), []);
+  const anchor = connected ? now : new Date(2026, 10, 1);
+  const base = new Date(anchor.getFullYear(), anchor.getMonth() + monthOffset, 1);
   const year = base.getFullYear();
   const month = base.getMonth();
   const monthName = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(base);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
-  const communityEvents = events.filter((event) => event.communitySlug === community.slug);
+  const { statuses, pendingId, select } = useEventRsvp(initialRsvp);
+  const rsvpFor = (eventId: string) =>
+    connected
+      ? {
+          status: statuses[eventId] ?? null,
+          pending: pendingId === eventId,
+          onSelect: (status: "going" | "interested" | "cancelled") => {
+            void select(eventId, status).catch((error) =>
+              toast(
+                "RSVP was not saved",
+                error instanceof Error ? error.message : "Please try again.",
+              ),
+            );
+          },
+        }
+      : undefined;
   const visibleEvents = communityEvents.filter((event) => {
     const date = new Date(event.start);
     return date.getMonth() === month && date.getFullYear() === year;
@@ -133,7 +180,11 @@ function CommunityCalendarPage() {
                   const dayEvents = day
                     ? visibleEvents.filter((event) => new Date(event.start).getDate() === day)
                     : [];
-                  const today = monthOffset === 0 && day === 3;
+                  const today = connected
+                    ? base.getFullYear() === now.getFullYear() &&
+                      base.getMonth() === now.getMonth() &&
+                      day === now.getDate()
+                    : monthOffset === 0 && day === 3;
                   return (
                     <button
                       key={index}
@@ -197,7 +248,7 @@ function CommunityCalendarPage() {
                           <Repeat2 className="h-3 w-3" /> {describeRecurrence(event.recurrence)}
                         </Badge>
                       ) : null}
-                      <EventCard event={event} />
+                      <EventCard event={event} rsvp={rsvpFor(event.id)} />
                     </div>
                   ))}
                 </div>
@@ -225,7 +276,7 @@ function CommunityCalendarPage() {
                         <Repeat2 className="h-3 w-3" /> {describeRecurrence(event.recurrence)}
                       </Badge>
                     ) : null}
-                    <EventCard event={event} />
+                    <EventCard event={event} rsvp={rsvpFor(event.id)} />
                   </div>
                 ))
             ) : (
@@ -233,11 +284,19 @@ function CommunityCalendarPage() {
                 type="empty"
                 icon={<CalendarDays className="h-5 w-5" />}
                 title={`No events in ${monthName}`}
-                description="Move to another month or return to November's fixture schedule."
-                helperText="Every scheduled event still appears in the current fixture list."
+                description={
+                  connected
+                    ? "Move to another month to see scheduled sessions."
+                    : "Move to another month or return to November's fixture schedule."
+                }
+                helperText={
+                  connected
+                    ? "Events appear here once the community schedules them."
+                    : "Every scheduled event still appears in the current fixture list."
+                }
                 action={
                   <Button variant="secondary" onClick={() => setMonthOffset(0)}>
-                    Back to November
+                    {connected ? "Back to this month" : "Back to November"}
                   </Button>
                 }
               />

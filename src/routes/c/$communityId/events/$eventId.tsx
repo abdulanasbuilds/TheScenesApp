@@ -1,4 +1,3 @@
-import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -24,20 +23,130 @@ import {
   CoverArt,
   FeatureTeaserModal,
 } from "@/components/ui";
-import { getCommunity, getCreator, getEvent, members } from "@/data/seed";
+import { getCreator, getEvent as getFixtureEvent, members } from "@/data/seed";
+import type { EventItem } from "@/data/types";
+import { toEventItem } from "@/features/events/event-adapter";
+import { getEvent, getPublicCommunityEvents } from "@/features/events/events.functions";
+import { useEventRsvp } from "@/features/events/use-event-rsvp";
+import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { buildIcsEvent, buildIcsFilename, describeRecurrence, isValidMeetingUrl } from "@/lib/ics";
 import { formatDate, formatTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
+type RsvpState = "going" | "interested" | "waitlist" | "cancelled" | null;
+
+type EventView = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  start: string;
+  end: string;
+  timezone: string;
+  kind: EventItem["kind"];
+  location: string;
+  meetingUrl: string | null;
+  attendees: number;
+  interested: number;
+  capacity: number;
+  accentHue: number;
+  recurrence?: string;
+  reminderEnabled: boolean;
+  replay: boolean;
+  liveRoom: boolean;
+  connected: boolean;
+  rsvpState: RsvpState;
+  hostHandle: string;
+  hostName: string;
+  hostLocation: string;
+  hostHeadline: string;
+  hostAvatarUrl: string | null;
+};
+
 export const Route = createFileRoute("/c/$communityId/events/$eventId")({
-  beforeLoad: async ({ params }) => {
-    await redirectConnectedMemberRoute(params.communityId);
-  },
-  loader: ({ params }) => {
-    const community = getCommunity(params.communityId);
-    const event = getEvent(params.eventId);
-    if (!community || !event || event.communitySlug !== community.slug) throw notFound();
-    return { community, event };
+  loader: async ({ params }) => {
+    const catalog = await loadCatalogForRoute();
+    const community = catalog.communities.find((item) => item.slug === params.communityId);
+    if (!community) throw notFound();
+    const mode = await resolveRuntimeDataMode();
+
+    if (mode === "fixtures") {
+      const fixture = getFixtureEvent(params.eventId);
+      if (!fixture || fixture.communitySlug !== community.slug) throw notFound();
+      const host = getCreator(fixture.hostHandle);
+      const match = fixture.location.match(/https:\/\/\S+/);
+      const event: EventView = {
+        id: fixture.id,
+        slug: fixture.slug,
+        title: fixture.title,
+        description: fixture.description,
+        start: fixture.start,
+        end: fixture.end,
+        timezone: fixture.timezone,
+        kind: fixture.kind,
+        location: fixture.location,
+        meetingUrl: match && isValidMeetingUrl(match[0]) ? match[0] : null,
+        attendees: fixture.attendees,
+        interested: 0,
+        capacity: fixture.capacity,
+        accentHue: fixture.accentHue,
+        ...(fixture.recurrence ? { recurrence: fixture.recurrence } : {}),
+        reminderEnabled: Boolean(fixture.reminderEnabled),
+        replay: Boolean(fixture.replay),
+        liveRoom: Boolean(fixture.liveRoom),
+        connected: false,
+        rsvpState: null,
+        hostHandle: fixture.hostHandle,
+        hostName: host?.name ?? "",
+        hostLocation: host?.location ?? "",
+        hostHeadline: host?.headline ?? "",
+        hostAvatarUrl: host?.avatarUrl ?? null,
+      };
+      return { community, connected: false, event };
+    }
+
+    // A member reads the managed event (which includes the meeting link). Anyone else falls back to
+    // the public projection, which never carries the meeting link.
+    const memberResult = await getEvent({ data: { eventId: params.eventId } });
+    let connectedEvent = memberResult.ok ? memberResult.data.event : null;
+    if (!connectedEvent) {
+      const publicResult = await getPublicCommunityEvents({ data: { communityId: community.id } });
+      connectedEvent = publicResult.ok
+        ? (publicResult.data.events.find((item) => item.id === params.eventId) ?? null)
+        : null;
+    }
+    if (!connectedEvent) throw notFound();
+
+    const adapted = toEventItem(connectedEvent, community.slug);
+    const event: EventView = {
+      id: adapted.id,
+      slug: adapted.slug,
+      title: adapted.title,
+      description: adapted.description,
+      start: adapted.start,
+      end: adapted.end,
+      timezone: adapted.timezone,
+      kind: adapted.kind,
+      location: adapted.location,
+      meetingUrl: connectedEvent.meetingUrl,
+      attendees: connectedEvent.going,
+      interested: connectedEvent.interested,
+      capacity: connectedEvent.capacity ?? 0,
+      accentHue: adapted.accentHue,
+      ...(adapted.recurrence ? { recurrence: adapted.recurrence } : {}),
+      reminderEnabled: adapted.reminderEnabled ?? false,
+      replay: false,
+      liveRoom: Boolean(connectedEvent.meetingUrl),
+      connected: true,
+      rsvpState: connectedEvent.me,
+      hostHandle: connectedEvent.hostHandle ?? "",
+      hostName: connectedEvent.hostName ?? "",
+      hostLocation: "",
+      hostHeadline: "",
+      hostAvatarUrl: null,
+    };
+    return { community, connected: true, event };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.event.title ?? "Event"} — The Scenes` }],
@@ -46,13 +155,19 @@ export const Route = createFileRoute("/c/$communityId/events/$eventId")({
 });
 
 function EventDetailsPage() {
-  const { community, event } = Route.useLoaderData();
-  const host = getCreator(event.hostHandle);
+  const { community, connected, event } = Route.useLoaderData();
   const { state, toggleRsvp } = useApp();
   const { toast } = useToast();
-  const going = state.rsvps.includes(event.id);
-  const full = event.attendees >= event.capacity;
-  const [reminder, setReminder] = useState(Boolean(event.reminderEnabled));
+  const { statuses, pendingId, select } = useEventRsvp(
+    connected ? { [event.id]: event.rsvpState } : {},
+  );
+  const currentRsvp = connected ? (statuses[event.id] ?? event.rsvpState) : null;
+  const going = connected ? currentRsvp === "going" : state.rsvps.includes(event.id);
+  const waitlisted = connected && currentRsvp === "waitlist";
+  const hasCapacity = event.capacity > 0;
+  const full = hasCapacity && event.attendees >= event.capacity;
+  const pending = pendingId === event.id;
+  const [reminder, setReminder] = useState(event.reminderEnabled);
   const [liveTeaserOpen, setLiveTeaserOpen] = useState(false);
 
   const copyEventLink = async () => {
@@ -65,8 +180,21 @@ function EventDetailsPage() {
     }
   };
 
-  const meetingMatch = event.location.match(/https:\/\/\S+/);
-  const meetingUrl = meetingMatch && isValidMeetingUrl(meetingMatch[0]) ? meetingMatch[0] : null;
+  const meetingUrl = event.meetingUrl;
+
+  const handleRsvp = () => {
+    if (connected) {
+      void select(event.id, going ? "cancelled" : "going").catch((error) =>
+        toast("RSVP was not saved", error instanceof Error ? error.message : "Please try again."),
+      );
+      return;
+    }
+    toggleRsvp(event.id);
+    toast(
+      going ? "RSVP removed" : "Place reserved locally",
+      "No external event service was contacted.",
+    );
+  };
 
   const addToCalendar = () => {
     const ics = buildIcsEvent({
@@ -159,7 +287,9 @@ function EventDetailsPage() {
               <div>
                 <p className="text-xs font-semibold text-slate-500">Attendance</p>
                 <p className="mt-1 text-sm font-bold text-slate-900">
-                  {event.attendees} / {event.capacity} places
+                  {hasCapacity
+                    ? `${event.attendees} / ${event.capacity} places`
+                    : `${event.attendees} going`}
                 </p>
               </div>
             </Card>
@@ -171,11 +301,13 @@ function EventDetailsPage() {
             <div className="mt-3 space-y-4 text-sm leading-7 text-slate-700">
               <p>
                 This session belongs to the {community.name} event programme. Members can RSVP and
-                keep the event on their calendar for this preview.
+                keep the event on their calendar
+                {connected ? " from here." : " for this preview."}
               </p>
               <p>
-                Your reminder preference is saved for this preview. Email reminders, live rooms and
-                attendance tracking are coming soon.
+                Your reminder preference is saved
+                {connected ? " for this visit." : " for this preview."} Email reminders, live rooms
+                and attendance tracking are coming soon.
               </p>
             </div>
           </section>
@@ -188,30 +320,30 @@ function EventDetailsPage() {
             <p className="mt-2 font-display text-2xl font-extrabold text-slate-900">
               {event.replay
                 ? "Watch replay"
-                : full && !going
-                  ? "Waitlist"
-                  : going
-                    ? "You’re going"
-                    : "Reserve a place"}
+                : waitlisted
+                  ? "On the waitlist"
+                  : currentRsvp === "interested"
+                    ? "Interested"
+                    : going
+                      ? "You’re going"
+                      : full
+                        ? "Waitlist"
+                        : "Reserve a place"}
             </p>
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              RSVP changes are stored locally and do not send a confirmation email.
+              {connected
+                ? "Your RSVP is saved to your account. No confirmation email is sent yet."
+                : "RSVP changes are stored locally and do not send a confirmation email."}
             </p>
             <Button
               className="mt-4 w-full"
               size="lg"
               variant={going ? "secondary" : "primary"}
-              disabled={full && !going}
-              onClick={() => {
-                toggleRsvp(event.id);
-                toast(
-                  going ? "RSVP removed" : "Place reserved locally",
-                  "No external event service was contacted.",
-                );
-              }}
+              disabled={connected ? pending : full && !going}
+              onClick={handleRsvp}
             >
               {going ? <Check className="h-4 w-4" /> : <CalendarPlus className="h-4 w-4" />}
-              {going ? "Going" : full ? "Event full" : "RSVP"}
+              {going ? "Going" : full ? (connected ? "Join waitlist" : "Event full") : "RSVP"}
             </Button>
             <Button variant="ghost" className="mt-2 w-full" onClick={() => void copyEventLink()}>
               <Share2 className="h-4 w-4" /> Share event
@@ -225,7 +357,7 @@ function EventDetailsPage() {
               Reminders &amp; access
             </p>
             <p className="mt-2 text-xs leading-5 text-slate-600">
-              Your reminder preference is saved for this preview. Email reminders are coming soon.
+              Your reminder preference is saved for this visit. Email reminders are coming soon.
             </p>
             <Button
               variant={reminder ? "secondary" : "primary"}
@@ -270,22 +402,32 @@ function EventDetailsPage() {
             </p>
             <div className="mt-3 flex items-center gap-3">
               <Avatar
-                name={host?.name ?? "Host"}
-                src={host?.avatarUrl ?? undefined}
+                name={event.hostName || "Community host"}
+                src={event.hostAvatarUrl ?? undefined}
                 size={44}
                 online
               />
               <div>
-                <a
-                  href={`/creators/${host?.handle}`}
-                  className="text-sm font-bold text-slate-900 hover:text-indigo-700"
-                >
-                  {host?.name}
-                </a>
-                <p className="text-xs text-slate-500">{host?.location}</p>
+                {event.hostHandle ? (
+                  <a
+                    href={`/creators/${event.hostHandle}`}
+                    className="text-sm font-bold text-slate-900 hover:text-indigo-700"
+                  >
+                    {event.hostName || event.hostHandle}
+                  </a>
+                ) : (
+                  <span className="text-sm font-bold text-slate-900">
+                    {event.hostName || "Community host"}
+                  </span>
+                )}
+                <p className="text-xs text-slate-500">{event.hostLocation || community.name}</p>
               </div>
             </div>
-            <p className="mt-3 line-clamp-3 text-xs leading-5 text-slate-600">{host?.headline}</p>
+            {event.hostHeadline ? (
+              <p className="mt-3 line-clamp-3 text-xs leading-5 text-slate-600">
+                {event.hostHeadline}
+              </p>
+            ) : null}
           </Card>
           <Card className="p-4">
             <div className="flex items-center justify-between">
@@ -294,11 +436,14 @@ function EventDetailsPage() {
               </p>
               <span className="text-xs font-semibold text-slate-500">{event.attendees}</span>
             </div>
-            <div className="mt-3">
-              <AvatarStack names={members.slice(0, 7).map((member) => member.name)} max={6} />
-            </div>
+            {members.length ? (
+              <div className="mt-3">
+                <AvatarStack names={members.slice(0, 7).map((member) => member.name)} max={6} />
+              </div>
+            ) : null}
             <p className="mt-3 text-xs leading-5 text-slate-500">
-              Attendance is sample data for this preview.
+              {event.attendees} going
+              {event.interested ? ` · ${event.interested} interested` : ""}.
             </p>
           </Card>
         </aside>
@@ -309,7 +454,7 @@ function EventDetailsPage() {
         onOpenChange={setLiveTeaserOpen}
         feature="Live streaming"
         title="Live streaming is coming soon"
-        description="This session shows a live room, but no video room is provisioned yet."
+        description="This session links out to a meeting room; The Scenes does not host the video."
         points={[
           "Native live delivery needs a dedicated provider, capacity and cost decision.",
           "At launch, sessions can point to an external live link instead.",

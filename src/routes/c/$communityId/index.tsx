@@ -5,7 +5,11 @@ import { EventCard, PostCard } from "@/components/domain/cards";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
 import { events, getCreator } from "@/data/seed";
+import type { EventItem } from "@/data/types";
+import { toEventItem } from "@/features/events/event-adapter";
+import { getCommunityEvents, getPublicCommunityEvents } from "@/features/events/events.functions";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { formatCompact } from "@/lib/utils";
 import { useApp, usePosts } from "@/store/app-store";
 
@@ -14,7 +18,26 @@ export const Route = createFileRoute("/c/$communityId/")({
     const catalog = await loadCatalogForRoute();
     const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
-    return { community };
+    const mode = await resolveRuntimeDataMode();
+    let nextEvent: EventItem | null = null;
+    if (mode !== "fixtures") {
+      // A member reads the full schedule; anyone else falls back to the public projection.
+      const memberResult = await getCommunityEvents({ data: { communityId: community.id } });
+      const result = memberResult.ok
+        ? memberResult
+        : await getPublicCommunityEvents({ data: { communityId: community.id } });
+      const upcoming = result.ok
+        ? result.data.events
+            .filter(
+              (event) =>
+                event.status === "scheduled" &&
+                new Date(event.endAt ?? event.startAt).getTime() >= Date.now(),
+            )
+            .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
+        : [];
+      nextEvent = upcoming[0] ? toEventItem(upcoming[0], community.slug) : null;
+    }
+    return { community, nextEvent };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -27,7 +50,7 @@ export const Route = createFileRoute("/c/$communityId/")({
 });
 
 function CommunityFeedPage() {
-  const { community } = Route.useLoaderData();
+  const { community, nextEvent } = Route.useLoaderData();
   const { dataMode, currentMember } = useApp();
   const allPosts = usePosts();
   const posts = (dataMode === "fixtures" ? allPosts : []).filter(
@@ -36,7 +59,10 @@ function CommunityFeedPage() {
   const communityEvents =
     dataMode === "fixtures"
       ? events.filter((event) => event.communitySlug === community.slug && !event.replay)
-      : [];
+      : nextEvent
+        ? [nextEvent]
+        : [];
+  const featuredEvent = communityEvents[0];
   const creator = getCreator(community.creatorHandle);
   const categories = useMemo(
     () => ["All", ...new Set(posts.map((post) => post.category))],
@@ -209,7 +235,7 @@ function CommunityFeedPage() {
             </a>
           </Card>
 
-          {communityEvents[0] ? (
+          {featuredEvent ? (
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">
@@ -222,7 +248,19 @@ function CommunityFeedPage() {
                   View calendar
                 </a>
               </div>
-              <EventCard event={communityEvents[0]} />
+              <EventCard
+                event={featuredEvent}
+                rsvp={
+                  dataMode === "fixtures"
+                    ? undefined
+                    : {
+                        status: null,
+                        onSelect: () => {
+                          window.location.href = `/c/${community.slug}/events/${featuredEvent.id}`;
+                        },
+                      }
+                }
+              />
             </div>
           ) : null}
 

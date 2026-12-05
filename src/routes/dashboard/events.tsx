@@ -3,7 +3,6 @@ import { requireAuthenticatedViewer } from "@/features/auth/guard";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   CalendarDays,
   CalendarPlus,
   Check,
@@ -45,10 +44,10 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
-  buttonClass,
 } from "@/components/ui";
 import { members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
+import { EventManagementConnected } from "@/features/events/event-management";
 import {
   RECURRENCE_OPTIONS,
   describeRecurrence,
@@ -98,39 +97,7 @@ function EventManagementPage() {
   const { dataMode } = useApp();
 
   if (dataMode !== "fixtures") {
-    return (
-      <CreatorShell active="events">
-        <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
-              Live and scheduled
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-950">
-              Events
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Scheduling, invitations, reminders and attendee management need an events store and a
-              calendar that are not part of the connected product yet.
-            </p>
-          </div>
-        </section>
-        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-          <Card className="p-6 sm:p-8">
-            <EmptyState
-              icon={<CalendarDays className="h-5 w-5" />}
-              title="No events yet"
-              description="When event scheduling and its permissions are connected, your sessions, workshops and office hours will appear here with attendees and reminders."
-              helperText="Nothing is scheduled and no event is fabricated in the meantime."
-              action={
-                <a href="/dashboard/creator" className={buttonClass("secondary", "md")}>
-                  Back to your creator home <ArrowRight className="h-4 w-4" />
-                </a>
-              }
-            />
-          </Card>
-        </div>
-      </CreatorShell>
-    );
+    return <EventManagementConnected />;
   }
 
   return <EventManagementLocalEditor />;
