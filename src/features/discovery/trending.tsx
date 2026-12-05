@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, GraduationCap, TrendingUp, Users } from "lucide-react";
+import { GraduationCap, TrendingUp, Users } from "lucide-react";
 import { Badge, Card, Chip, EmptyState, SectionHeading, buttonClass } from "@/components/ui";
 import { formatCompact } from "@/lib/utils";
 import { useApp } from "@/store/app-store";
@@ -100,12 +100,6 @@ export function TrendingNow() {
           eyebrow="Activity"
           title="Trending now"
           description="Ranked by the activity we can see today — members in each community and learners on each course. No estimated growth or revenue."
-          action={
-            <a href="/categories" className={buttonClass("secondary", "sm")}>
-              Browse categories
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          }
         />
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
