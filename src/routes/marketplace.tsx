@@ -31,12 +31,15 @@ function MarketplacePage() {
             Useful resources deserve a good home.
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            The creator marketplace is not available yet. It will open when listings, secure
+            There are no products listed yet. The creator marketplace opens when listings, secure
             delivery, checkout, refunds and creator payouts are ready to work together.
           </p>
-          <a href="/register" className={buttonClass("primary", "lg", "mt-7")}>
-            Get started free <ArrowRight className="h-4 w-4" />
+          <a href="/explore" className={buttonClass("primary", "lg", "mt-7")}>
+            Explore communities <ArrowRight className="h-4 w-4" />
           </a>
+          <p className="mx-auto mt-3 max-w-2xl text-xs leading-5 text-slate-500">
+            Nothing is listed or sold here yet, and no products are fabricated in the meantime.
+          </p>
         </Card>
       </section>
     </PublicShell>
