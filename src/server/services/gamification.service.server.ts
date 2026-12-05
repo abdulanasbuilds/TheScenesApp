@@ -4,10 +4,7 @@ import { GamificationRepository } from "../repositories/gamification.repository.
 import { getVerifiedPrincipal } from "../supabase/auth.server";
 import { createRequestSupabaseClient } from "../supabase/server-client.server";
 import { PublicAppError } from "../../features/shared/safe-handler";
-import type {
-  CommunityLeaderboard,
-  CommunityRoster,
-} from "../../features/gamification/contracts";
+import type { CommunityLeaderboard, CommunityRoster } from "../../features/gamification/contracts";
 
 function mapFailure(code: string | undefined): PublicAppError {
   switch (code) {
@@ -34,9 +31,7 @@ export async function getCommunityRoster(communityId: string): Promise<Community
 }
 
 /** The top members by points plus the caller's own standing. */
-export async function getCommunityLeaderboard(
-  communityId: string,
-): Promise<CommunityLeaderboard> {
+export async function getCommunityLeaderboard(communityId: string): Promise<CommunityLeaderboard> {
   applyPrivateNoStoreResponse();
   const principal = await getVerifiedPrincipal();
   if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to view the leaderboard.");

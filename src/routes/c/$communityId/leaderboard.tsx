@@ -103,9 +103,7 @@ function LeaderboardPage() {
       .sort((a, b) => b.score - a.score);
   }, [connected, entries, me, period]);
 
-  const currentRank = connected
-    ? (me?.rank ?? 0)
-    : rows.findIndex((row) => row.isYou) + 1;
+  const currentRank = connected ? (me?.rank ?? 0) : rows.findIndex((row) => row.isYou) + 1;
   const currentLevel = connected
     ? (me?.level ?? 1)
     : (fixtureMembers.find((member) => member.id === currentUserId)?.level ?? 1);
@@ -185,8 +183,9 @@ function LeaderboardPage() {
           <Card className="mb-5 flex flex-wrap items-center gap-3 border-amber-200 bg-amber-50 p-4">
             <Info className="h-5 w-5 shrink-0 text-amber-700" />
             <p className="min-w-0 flex-1 text-xs leading-5 text-amber-950">
-              Leaderboards are marked <strong>NEEDS DECISION</strong> in product requirements because
-              public rank can harm privacy and motivation. This UI is a reversible fixture only.
+              Leaderboards are marked <strong>NEEDS DECISION</strong> in product requirements
+              because public rank can harm privacy and motivation. This UI is a reversible fixture
+              only.
             </p>
             <button
               type="button"
@@ -204,7 +203,10 @@ function LeaderboardPage() {
               {rows.slice(0, 3).map((row, index) => (
                 <Card
                   key={row.id}
-                  className={cn("p-5 text-center", index === 0 && "border-amber-300 bg-amber-50/50")}
+                  className={cn(
+                    "p-5 text-center",
+                    index === 0 && "border-amber-300 bg-amber-50/50",
+                  )}
                 >
                   <span
                     className={cn(
