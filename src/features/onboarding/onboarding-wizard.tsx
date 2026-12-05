@@ -3,18 +3,34 @@ import { useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   BookOpen,
+  Bot,
+  Briefcase,
   Check,
   CheckCircle2,
   Circle,
+  Clapperboard,
+  Code,
   Compass,
   GraduationCap,
   MessageSquareText,
+  Palette,
   Sparkles,
   Users,
 } from "lucide-react";
 import { Brand } from "@/components/layout/public-shell";
-import { Avatar, Badge, Button, Card, Chip, Field, Input, Progress } from "@/components/ui";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Chip,
+  ComingSoonBadge,
+  Field,
+  Input,
+  Progress,
+} from "@/components/ui";
 import { updateOwnProfile } from "@/features/auth/auth.functions";
 import { useApp, useToast } from "@/store/app-store";
 import { cn } from "@/lib/utils";
@@ -32,32 +48,143 @@ import {
 import { saveOnboardingState } from "./onboarding.functions";
 import { saveOnboardingProfile } from "./profile-store";
 
-const STEP_LABELS = ["Goals & focus", "Profile", "First step"] as const;
+/**
+ * First-run onboarding for The Scenes.
+ *
+ * Shape (five short steps, top progress bar):
+ *   1. Goal        — who you are here (large single-choice icon tiles)
+ *   2. Interests   — what you want to learn (multi-select icon tiles from the catalogue taxonomy)
+ *   3. Profile     — display name, handle and generated avatar
+ *   4. Where you work — optional platform preference; connections are labelled coming soon
+ *   5. First step  — one recommended free course (learner) or the creator workspace checklist
+ *
+ * Steps 1–4 are presentation only. The finish path is unchanged: it saves the same profile fields
+ * through the same server functions and keeps fixture mode working. The platform preference on step
+ * four is ephemeral UI state; it is never sent to the server and never triggers a network call.
+ */
+
+const STEP_GOAL = 1;
+const STEP_INTERESTS = 2;
+const STEP_PROFILE = 3;
+const STEP_CREATE = 4;
+const STEP_FIRST = 5;
+
+const STEP_LABELS = [
+  "Your goal",
+  "What to learn",
+  "Your profile",
+  "Where you create",
+  "First step",
+] as const;
+const TOTAL_STEPS = STEP_LABELS.length;
+
+/**
+ * Places a member may already publish or work. These are preferences only — nothing is connected
+ * and no account is accessed; the step is explicitly labelled "coming soon".
+ */
+const CREATE_PLATFORMS = [
+  "YouTube",
+  "Instagram",
+  "TikTok",
+  "Skool",
+  "Circle",
+  "Kajabi",
+  "Notion",
+  "Other",
+] as const;
 
 function hueGradient(hue: number) {
   return `linear-gradient(140deg, hsl(${hue} 46% 42%), hsl(${(hue + 38) % 360} 54% 30%))`;
 }
 
+/** Icon tile for a catalogue category slug, with a neutral fallback. */
+function interestIcon(slug: string) {
+  switch (slug) {
+    case "ai-automation":
+      return Bot;
+    case "design":
+      return Palette;
+    case "web-product":
+      return Code;
+    case "business-freelancing":
+      return Briefcase;
+    case "content-media":
+      return Clapperboard;
+    case "data-analytics":
+      return BarChart3;
+    case "career-learning":
+      return GraduationCap;
+    default:
+      return Compass;
+  }
+}
+
+/** Rough, honest time estimate for the header. Never presented as exact. */
+function timeLeftLabel(step: number): string {
+  const remaining = TOTAL_STEPS - step;
+  if (remaining <= 0) return "Almost done";
+  const minutes = Math.max(1, Math.ceil((remaining * 20) / 60));
+  return `~${minutes} min left`;
+}
+
 export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole }) {
   const router = useRouter();
-  const { signInDemo, joinCommunity, currentMember, dataMode, communities, courses, enroll } =
-    useApp();
+  const {
+    signInDemo,
+    joinCommunity,
+    currentMember,
+    dataMode,
+    categories,
+    communities,
+    courses,
+    enroll,
+  } = useApp();
   const { toast } = useToast();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const advanceTimer = useRef<number | null>(null);
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(STEP_GOAL);
   const [role, setRole] = useState<OnboardingRole>(initialRole);
   const [focusAreas, setFocusAreas] = useState<string[]>([]);
   const [name, setName] = useState(currentMember?.name ?? "");
   const [handle, setHandle] = useState(currentMember?.handle ?? "");
   const [avatarHue, setAvatarHue] = useState<number>(AVATAR_HUES[0]);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [createPlatforms, setCreatePlatforms] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     headingRef.current?.focus();
   }, [step]);
+
+  useEffect(
+    () => () => {
+      if (advanceTimer.current !== null) window.clearTimeout(advanceTimer.current);
+    },
+    [],
+  );
+
+  /**
+   * The interests step reads the live catalogue taxonomy (data-driven, expandable). When the
+   * catalogue is empty — for example a connected session before the catalogue loads — it falls back
+   * to the curated launch focus areas so the step is never blank.
+   */
+  const interests = useMemo(
+    () =>
+      categories.length
+        ? categories.map((category) => ({
+            id: category.slug,
+            label: category.name,
+            description: category.blurb,
+          }))
+        : FOCUS_AREAS.map((area) => ({
+            id: area.id,
+            label: area.label,
+            description: area.description,
+          })),
+    [categories],
+  );
 
   const recommendations = useMemo(
     () =>
@@ -77,24 +204,43 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
 
+  const togglePlatform = (platform: string) =>
+    setCreatePlatforms((current) =>
+      current.includes(platform)
+        ? current.filter((item) => item !== platform)
+        : [...current, platform],
+    );
+
+  const chooseRole = (value: OnboardingRole, viaPointer: boolean) => {
+    setRole(value);
+    // Single-choice auto-advance, mirroring the reference flow. Only pointer selections advance;
+    // keyboard users move on with the explicit Continue button so focus is never taken away.
+    if (viaPointer) {
+      if (advanceTimer.current !== null) window.clearTimeout(advanceTimer.current);
+      advanceTimer.current = window.setTimeout(() => {
+        setStep((current) => (current === STEP_GOAL ? STEP_INTERESTS : current));
+      }, 180);
+    }
+  };
+
   const next = () => {
-    if (step === 2 && name.trim().length < 2) {
+    if (step === STEP_PROFILE && name.trim().length < 2) {
       setError("Add a display name with at least 2 characters.");
       return;
     }
     setError("");
-    setStep((value) => Math.min(3, value + 1));
+    setStep((value) => Math.min(TOTAL_STEPS, value + 1));
   };
 
   const back = () => {
     setError("");
-    setStep((value) => Math.max(1, value - 1));
+    setStep((value) => Math.max(STEP_GOAL, value - 1));
   };
 
   const finish = async () => {
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      setStep(2);
+      setStep(STEP_PROFILE);
       setError("Add a display name with at least 2 characters.");
       return;
     }
@@ -144,7 +290,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
         focusAreas,
         avatarHue,
         firstCourseId: selectedCourse?.id ?? null,
-        currentStep: 3,
+        currentStep: TOTAL_STEPS,
         completed: true,
       },
     });
@@ -170,11 +316,16 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
+      <Progress
+        value={(step / TOTAL_STEPS) * 100}
+        label={`Onboarding step ${step} of ${TOTAL_STEPS}`}
+      />
+
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Brand />
           <span className="text-xs font-semibold text-slate-500" aria-live="polite">
-            Step {step} of {STEP_LABELS.length}
+            Step {step} of {TOTAL_STEPS} · {timeLeftLabel(step)}
           </span>
         </div>
       </header>
@@ -186,7 +337,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
         <Stepper step={step} />
 
         <div key={step} className="mt-6 animate-[onboarding-step-in_160ms_ease-out]">
-          {step === 1 ? (
+          {step === STEP_GOAL ? (
             <div>
               <div className="max-w-xl">
                 <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
@@ -200,7 +351,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   What brings you here?
                 </h1>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Two quick choices. You can change both later.
+                  Pick the one that fits. You can change it later.
                 </p>
               </div>
 
@@ -216,9 +367,9 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        onClick={() => setRole(option.value)}
+                        onClick={(event) => chooseRole(option.value, event.detail > 0)}
                         className={cn(
-                          "relative rounded-xl border p-4 text-left transition-colors",
+                          "relative flex h-full flex-col rounded-xl border p-5 text-left transition-colors",
                           active
                             ? "border-indigo-600 bg-indigo-50 ring-1 ring-indigo-200"
                             : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
@@ -226,17 +377,82 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                       >
                         <span
                           className={cn(
-                            "flex h-10 w-10 items-center justify-center rounded-lg",
+                            "flex h-12 w-12 items-center justify-center rounded-xl",
+                            active ? "bg-indigo-700 text-white" : "bg-slate-100 text-slate-600",
+                          )}
+                        >
+                          <Icon className="h-6 w-6" aria-hidden="true" />
+                        </span>
+                        <span className="mt-4 block pr-7 text-base font-bold text-slate-900">
+                          {option.title}
+                        </span>
+                        <span className="mt-1 block text-sm leading-6 text-slate-600">
+                          {option.description}
+                        </span>
+                        {active ? (
+                          <Check
+                            className="absolute top-5 right-5 h-5 w-5 text-indigo-700"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+          ) : null}
+
+          {step === STEP_INTERESTS ? (
+            <div>
+              <div className="max-w-xl">
+                <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
+                  Your interests
+                </p>
+                <h1
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950 focus:outline-none sm:text-4xl"
+                >
+                  What do you want to learn?
+                </h1>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Pick any that fit. We use this to choose your first course.
+                </p>
+              </div>
+
+              <fieldset className="mt-6">
+                <legend className="sr-only">What do you want to learn?</legend>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {interests.map((interest) => {
+                    const active = focusAreas.includes(interest.id);
+                    const Icon = interestIcon(interest.id);
+                    return (
+                      <button
+                        key={interest.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => toggleFocus(interest.id)}
+                        className={cn(
+                          "relative flex h-full flex-col rounded-xl border p-4 text-left transition-colors",
+                          active
+                            ? "border-indigo-600 bg-indigo-50 ring-1 ring-indigo-200"
+                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-11 w-11 items-center justify-center rounded-lg",
                             active ? "bg-indigo-700 text-white" : "bg-slate-100 text-slate-600",
                           )}
                         >
                           <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>
-                        <span className="mt-3 block pr-7 text-sm font-bold text-slate-900">
-                          {option.title}
+                        <span className="mt-3 block pr-6 text-sm font-bold text-slate-900">
+                          {interest.label}
                         </span>
                         <span className="mt-1 block text-xs leading-5 text-slate-600">
-                          {option.description}
+                          {interest.description}
                         </span>
                         {active ? (
                           <Check
@@ -250,39 +466,15 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                 </div>
               </fieldset>
 
-              <fieldset className="mt-7">
-                <legend className="text-[13px] font-semibold text-slate-800">
-                  What do you want to focus on?
-                </legend>
-                <p className="mt-1 text-xs text-slate-500">
-                  Pick any that fit. We use this to choose your first course.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {FOCUS_AREAS.map((area) => {
-                    const active = focusAreas.includes(area.id);
-                    return (
-                      <Chip
-                        key={area.id}
-                        active={active}
-                        onClick={() => toggleFocus(area.id)}
-                        className="px-4 py-2.5 text-sm"
-                      >
-                        {active ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                        {area.label}
-                      </Chip>
-                    );
-                  })}
-                </div>
-                <p className="mt-3 text-xs text-slate-500">
-                  {focusAreas.length
-                    ? `${focusAreas.length} selected · free to change later`
-                    : "No pressure — skip and we will start you with a popular free course."}
-                </p>
-              </fieldset>
+              <p className="mt-3 text-xs text-slate-500">
+                {focusAreas.length
+                  ? `${focusAreas.length} selected · free to change later`
+                  : "No pressure — skip and we will start you with a popular free course."}
+              </p>
             </div>
           ) : null}
 
-          {step === 2 ? (
+          {step === STEP_PROFILE ? (
             <div className="grid gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:items-start">
               <Card className="p-5 text-center">
                 <div className="flex justify-center">
@@ -371,7 +563,55 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
             </div>
           ) : null}
 
-          {step === 3 && role === "learner" ? (
+          {step === STEP_CREATE ? (
+            <div>
+              <div className="max-w-xl">
+                <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
+                  Optional · where you work
+                </p>
+                <h1
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950 focus:outline-none sm:text-4xl"
+                >
+                  Where do you create or work today?
+                </h1>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Pick the places you already publish or run your work. This only shapes your
+                  workspace — you can skip it.
+                </p>
+              </div>
+
+              <fieldset className="mt-6">
+                <legend className="sr-only">Where you create or work today</legend>
+                <div className="flex flex-wrap gap-2">
+                  {CREATE_PLATFORMS.map((platform) => {
+                    const active = createPlatforms.includes(platform);
+                    return (
+                      <Chip
+                        key={platform}
+                        active={active}
+                        onClick={() => togglePlatform(platform)}
+                        className="px-4 py-2.5 text-sm"
+                      >
+                        {active ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                        {platform}
+                      </Chip>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center">
+                <ComingSoonBadge className="self-start">Connections coming soon</ComingSoonBadge>
+                <p className="text-xs leading-5 text-slate-600">
+                  This is a preference only. Nothing is linked and no account is accessed yet.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {step === STEP_FIRST && role === "learner" ? (
             <div>
               <div className="max-w-xl">
                 <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
@@ -474,7 +714,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
             </div>
           ) : null}
 
-          {step === 3 && role === "creator" ? (
+          {step === STEP_FIRST && role === "creator" ? (
             <div>
               <div className="max-w-xl">
                 <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
@@ -541,14 +781,19 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
         ) : null}
 
         <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            {step > 1 ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {step > STEP_GOAL ? (
               <Button variant="secondary" onClick={back} className="w-full sm:w-auto">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
               </Button>
             ) : null}
+            {step === STEP_CREATE ? (
+              <Button variant="ghost" onClick={next} className="w-full sm:w-auto">
+                Skip for now
+              </Button>
+            ) : null}
           </div>
-          {step < 3 ? (
+          {step < TOTAL_STEPS ? (
             <Button onClick={next} className="w-full sm:w-auto">
               Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -569,7 +814,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
         </div>
 
         <p className="mt-4 text-center text-[11px] text-slate-500">
-          About 30 seconds · everything can change later
+          About a minute · everything can change later
         </p>
       </main>
     </div>
@@ -578,49 +823,43 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
 
 function Stepper({ step }: { step: number }) {
   return (
-    <div>
-      <Progress
-        value={(step / STEP_LABELS.length) * 100}
-        label={`Onboarding step ${step} of ${STEP_LABELS.length}`}
-      />
-      <ol className="mt-3 flex items-center gap-2" aria-label="Onboarding progress">
-        {STEP_LABELS.map((label, index) => {
-          const value = index + 1;
-          const done = value < step;
-          const current = value === step;
-          return (
-            <li key={label} className="flex min-w-0 flex-1 items-center gap-2">
+    <ol className="flex items-center gap-2" aria-label="Onboarding progress">
+      {STEP_LABELS.map((label, index) => {
+        const value = index + 1;
+        const done = value < step;
+        const current = value === step;
+        return (
+          <li key={label} className="flex min-w-0 flex-1 items-center gap-2">
+            <span
+              aria-current={current ? "step" : undefined}
+              className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                done
+                  ? "bg-indigo-700 text-white"
+                  : current
+                    ? "bg-indigo-100 text-indigo-800 ring-1 ring-indigo-300"
+                    : "bg-slate-100 text-slate-400",
+              )}
+            >
+              {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : value}
+            </span>
+            <span
+              className={cn(
+                "hidden truncate text-xs font-semibold sm:block",
+                current ? "text-slate-900" : done ? "text-slate-600" : "text-slate-400",
+              )}
+            >
+              {label}
+            </span>
+            {index < STEP_LABELS.length - 1 ? (
               <span
-                aria-current={current ? "step" : undefined}
-                className={cn(
-                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
-                  done
-                    ? "bg-indigo-700 text-white"
-                    : current
-                      ? "bg-indigo-100 text-indigo-800 ring-1 ring-indigo-300"
-                      : "bg-slate-100 text-slate-400",
-                )}
-              >
-                {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : value}
-              </span>
-              <span
-                className={cn(
-                  "hidden truncate text-xs font-semibold sm:block",
-                  current ? "text-slate-900" : done ? "text-slate-600" : "text-slate-400",
-                )}
-              >
-                {label}
-              </span>
-              {index < STEP_LABELS.length - 1 ? (
-                <span
-                  className={cn("h-px flex-1", done ? "bg-indigo-300" : "bg-slate-200")}
-                  aria-hidden="true"
-                />
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+                className={cn("h-px flex-1", done ? "bg-indigo-300" : "bg-slate-200")}
+                aria-hidden="true"
+              />
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
