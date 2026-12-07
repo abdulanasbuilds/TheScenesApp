@@ -106,16 +106,29 @@ Confirmation and password-recovery email is delivered by **Supabase Auth custom 
 the Supabase dashboard for `okdzuqgzgnmmbtjxdaci` (see `docs/ACCOUNT-EMAIL-SETUP.md`). The application
 runtime does not read SMTP credentials.
 
+### Web Push (P4-S6 / ADR-050, ADR-051) — schema applied, delivery disabled
+
+Code/local support and a workerd crypto proof are complete. The additive P4-S6 migration is applied to
+THE SCENES hosted database (ADR-051), but neither Worker is enabled for live delivery. When live
+activation is separately approved, configure the app Worker with `PUSH_DELIVERY_ENABLED`,
+`VAPID_PUBLIC_KEY` and `PUSH_SUBSCRIPTION_ENCRYPTION_KEY`. It does not need the VAPID signing key.
+Configure the isolated dispatcher Worker from `wrangler.push-dispatcher.jsonc` with those push values
+plus `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; store the
+signing and service-role keys only as secrets on that worker. Never add them to the application Worker
+or client bundle. The dispatcher has a one-minute cron and an HTTP route that returns 404. Keep its
+committed `PUSH_DELIVERY_ENABLED` value `false` until the separate runtime activation review is complete.
+See ADR-050, ADR-051 and `docs/NOTIFICATIONS.md`.
+
 ## Integrations that are NOT activated by adding keys
 
 These are reported `disabled` in **Settings → Account → Connected services**, regardless of variables,
 because their code path is not enabled in this build:
 
-| Integration                     | Variables it would read                                                                 | Why it stays disabled                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Web push (P4-S6)                | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                | Needs founder approval plus a Cloudflare/workerd compatibility proof |
-| Application email (Resend)      | `RESEND_API_KEY`, `EMAIL_FROM`                                                          | No approved application-originated email event                       |
-| Platform object storage (P4-S7) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | No approved concrete platform-managed object                         |
+| Integration                     | Variables it would read                                                                 | Why it stays disabled                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Web push (P4-S6)                | `PUSH_DELIVERY_ENABLED`, VAPID keys/subject, `PUSH_SUBSCRIPTION_ENCRYPTION_KEY`         | Schema applied (ADR-051); runtime delivery disabled until approved    |
+| Application email (Resend)      | `RESEND_API_KEY`, `EMAIL_FROM`                                                          | No approved application-originated email event                        |
+| Platform object storage (P4-S7) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | No approved concrete platform-managed object                          |
 
 Adding these variables alone will not activate the feature. Do not set them expecting an effect.
 

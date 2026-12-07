@@ -852,3 +852,85 @@ already knows how to run, without adding a database, an owner dashboard or a pai
 
 Durable record: `.env.example`, `docs/GITHUB-FEEDBACK-SETUP.md`, `docs/INTEGRATIONS.md`,
 `docs/CLOUDFLARE-DEPLOYMENT.md`, `AGENTS.md`, `src/server/feedback/github-issues.server.ts`.
+
+## ADR-050 — Implement consented Web Push behind a separate dispatcher
+
+Status: Accepted for code/local implementation only (7 December 2026). This records the user's request
+to continue implementation in this task. It does not authorize hosted schema changes, provider/account
+configuration, generation or installation of real key material, delivery to a real browser, deployment,
+production changes or customer data. **The hosted schema application was later authorized separately by
+ADR-051; every other limit in this ADR remains in force.**
+
+### Decision
+
+1. **Keep the notification feed authoritative.** Existing in-app notifications are persisted as before.
+   Push is an optional reminder and never contains notification titles, bodies, course or community
+   details, or other protected content.
+2. **Require explicit browser consent and category preferences.** Request browser permission only from
+   the Settings action. Subscription registration and revocation use authenticated caller-bound RPCs;
+   the endpoint and encryption keys are stored encrypted in the private schema, while the endpoint hash
+   is used for ownership and deduplication. Subscription detail is not returned to the browser after
+   registration.
+3. **Isolate scheduled delivery.** A separate Cloudflare Worker claims a bounded batch through a fixed
+   service-role RPC allowlist. Its HTTP route returns 404; the service-role key belongs only in that
+   Worker's secret store. The worker is disabled by default and refuses partial configuration. App and
+   dispatcher runtime values are configured separately; the app does not need the VAPID signing key.
+4. **Bound and explain delivery.** Provider acceptance is not device display or user reading. The system
+   records delivery acceptance and notification-open events separately; opening a push does not mark
+   the in-app notification read. Retries are bounded, 404/410 subscriptions are revoked, requests have
+   timeouts, and delivery cleanup is bounded.
+5. **Keep the migration additive.** The new migration is authored for code/local verification only.
+   It is not applied to a hosted database in this task. Live activation requires a separate decision
+   covering hosted migration, VAPID/encryption keys, isolated worker secrets and deployment.
+
+### Verification evidence
+
+- `@block65/webcrypto-web-push` 2.0.0 uses Web Crypto for Web Push; a temporary local workerd proof
+  exercised request construction, VAPID authorization, encrypted payload headers and bounded ciphertext.
+- Primary references: [Cloudflare Workers Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/),
+  [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html), [RFC 8292](https://www.rfc-editor.org/rfc/rfc8292.html),
+  and the [library source](https://github.com/block65/webcrypto-web-push).
+- Redacted run record: `docs/evidence/phase-4/2026-12-07-p4-s6-workerd/summary.md`.
+
+Durable record: `.env.example`, `docs/PHASE-4-PLAN.md`, `docs/INTEGRATIONS.md`,
+`docs/NOTIFICATIONS.md`, `docs/CLOUDFLARE-DEPLOYMENT.md`, `docs/SECURITY-RULES.md`,
+`docs/PHASES.md`, `docs/PROJECT-STATUS.md`, `wrangler.push-dispatcher.jsonc`.
+
+## ADR-051 — P4-S6 Web Push schema applied to THE SCENES; delivery remains disabled
+
+Status: Accepted (7 December 2026)
+
+The founder explicitly instructed the agent to check the approved database, apply the pending
+migrations and push the work to GitHub. This is the separate approval ADR-050 required for the hosted
+schema, limited to the additive `20261207170000_phase4_0029_web_push.sql` migration on THE SCENES
+(`okdzuqgzgnmmbtjxdaci`). It is not approval for runtime delivery.
+
+### Authorized action performed
+
+1. Applied `phase4_0029_web_push` to `okdzuqgzgnmmbtjxdaci` through the Supabase MCP. Hosted migration
+   history records version `20261207174552`.
+2. Verified three private tables (`push_subscriptions`, `push_delivery_jobs`, `push_delivery_attempts`)
+   with RLS enabled, no grants to `anon`, `authenticated` or `service_role`, and access only through the
+   reviewed RPCs.
+3. Verified the four authenticated RPCs, the five service-role worker RPCs and the
+   `notifications_enqueue_push` trigger. A rolled-back transaction confirmed that an enabled
+   `push_learning` preference enqueues exactly one job and leaves no data behind.
+
+### Not authorized and not performed
+
+- no VAPID or encryption key was generated, installed, read or stored;
+- no Cloudflare secret, dispatcher deployment or application deployment;
+- no real browser subscription, provider request, push message or customer data;
+- no change to `PUSH_DELIVERY_ENABLED`; the committed dispatcher value remains `false`;
+- no P4-S7, payment, launch or scale action.
+
+### Consequences
+
+The in-app notification centre remains the source of truth; push stays optional and disabled. Runtime
+activation remains a separate review covering real keys, isolated dispatcher secrets, a real
+subscription, deployment and founder verification. The hosted schema is additive and can be left in
+place while delivery is off; removing it would require a separately reviewed forward migration.
+
+Durable record: `docs/PROJECT-STATUS.md`, `docs/evidence/phase-4/2026-12-07-p4-s6-hosted/summary.md`,
+`docs/NOTIFICATIONS.md`, `docs/CLOUDFLARE-DEPLOYMENT.md`, `docs/INTEGRATIONS.md`, `docs/PHASES.md`,
+`docs/PHASE-4-PLAN.md`, `docs/SECURITY-RULES.md`, `AGENTS.md`.

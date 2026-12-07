@@ -37,6 +37,7 @@
     "phase3:stack:stop": "bun scripts/phase3-stack.ts stop"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@hookform/resolvers": "^5.4.0",
     "@radix-ui/react-accordion": "^1.2.16",
     "@radix-ui/react-alert-dialog": "^1.1.19",
@@ -116,7 +117,7 @@
     "wrangler": "4.157.0"
   },
   "overrides": {
-    "cross-spawn": "^7.1.0",
+    "cross-spawn": "^7.1.1",
     "ws": "^8.23.1",
     "minimatch": "^11.0.10"
   },

@@ -37,13 +37,18 @@ const APPROVED_AUTH_NEXT_PATTERNS = [
   /^\/c\/[a-z0-9-]{1,120}\/classroom\/[a-z0-9-]{1,120}\/[a-z0-9-]{1,120}$/,
 ] as const;
 
+const PUSH_OPENED_NOTIFICATION_NEXT =
+  /^\/notifications\?pushOpened=[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export type AuthNextPath = (typeof APPROVED_AUTH_NEXT_PATHS)[number] | string;
 
 export function isApprovedAuthNextPath(value: unknown): value is string {
   if (typeof value !== "string") return false;
   if (value.length === 0 || value.length > 512) return false;
   if (!value.startsWith("/") || value.startsWith("//")) return false;
-  if (value.includes("\\") || value.includes("?") || value.includes("#")) return false;
+  if (value.includes("\\") || value.includes("#")) return false;
+  if (PUSH_OPENED_NOTIFICATION_NEXT.test(value)) return true;
+  if (value.includes("?")) return false;
   if ((APPROVED_AUTH_NEXT_PATHS as readonly string[]).includes(value)) return true;
   return APPROVED_AUTH_NEXT_PATTERNS.some((pattern) => pattern.test(value));
 }

@@ -156,9 +156,13 @@ Use for installability and consented notifications.
   (ADR-044).** The manifest, owned icons, offline shell and a narrowly allowlisted service worker ship
   with the build; the worker is registered only in a production build and caches only versioned
   `/assets/*`, `/icons/*`, the manifest and the offline shell.
-- **P4-S6 (Web Push) is NOT approved.** Web Push requires (a) a Cloudflare/workerd compatibility proof
-  and (b) a separate approval before creating a VAPID key pair or any push subscription. It is reported
-  `disabled` in the integration health report.
+- **P4-S6 code/local implementation is authorized by ADR-050; its additive schema is applied to THE
+  SCENES under ADR-051.** The local workerd compatibility proof passed. The browser flow, encrypted
+  private subscription store, preference-gated queue and separate disabled-by-default dispatcher are
+  implemented. No real VAPID or encryption key has been configured, no real subscription has been
+  registered, and no Worker has been deployed. Live activation requires a separate approval for key
+  configuration, isolated dispatcher secrets and deployment. Incomplete configuration fails closed;
+  health reports configuration state without returning secret values.
 
 Notification preferences and abuse controls are required.
 

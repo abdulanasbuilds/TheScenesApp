@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "thescenes-push-dispatcher",
+  "main": "./src/server/push/push-dispatcher.worker.ts",
+  "compatibility_date": "2026-11-10",
+  "triggers": {
+    "crons": ["*/1 * * * *"],
+  },
+  "vars": {
+    "PUSH_DELIVERY_ENABLED": "false",
+  },
+}

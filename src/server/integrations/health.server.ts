@@ -7,6 +7,7 @@ import { readRateLimitConfig } from "../security/rate-limit-config.server";
 import { describeFeedbackProvider, readFeedbackConfig } from "../feedback/feedback-config.server";
 import { readPwaMode } from "../pwa/pwa-config.server";
 import { isMediaStorageConfigured } from "../storage/r2.server";
+import { readWebPushConfiguration, WEB_PUSH_VARIABLES } from "../push/push-config.server";
 
 /**
  * Non-leaking integration health for the current deployment.
@@ -49,7 +50,6 @@ export type IntegrationsReport = Readonly<{
   ok: boolean;
 }>;
 
-const VAPID_REQUIRED = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
 const R2_REQUIRED = ["R2_PUBLIC_BASE_URL"] as const;
 
 function supabaseHealth(configuration: ConfigurationDiagnostic): IntegrationHealth {
@@ -265,6 +265,43 @@ function notificationsHealth(configuration: ConfigurationDiagnostic): Integratio
   });
 }
 
+function webPushHealth(
+  configuration: ConfigurationDiagnostic,
+  source: RuntimeEnvSource,
+): IntegrationHealth {
+  const push = readWebPushConfiguration(source);
+  const base = {
+    name: "web-push" as const,
+    label: "Web push",
+    requiredVariables: WEB_PUSH_VARIABLES,
+  };
+  if (configuration.dataMode === "fixtures" || push.state === "disabled") {
+    return Object.freeze({
+      ...base,
+      state: "disabled" as const,
+      detail:
+        "Browser alerts are optional and disabled. Persistent in-app notifications remain available.",
+      missingVariables: Object.freeze([]),
+    });
+  }
+  if (push.state === "misconfigured") {
+    return Object.freeze({
+      ...base,
+      state: "misconfigured" as const,
+      detail:
+        "Browser alert configuration is incomplete or invalid; in-app notifications remain active.",
+      missingVariables: push.missingVariables,
+    });
+  }
+  return Object.freeze({
+    ...base,
+    state: "configured-unverified" as const,
+    detail:
+      "Web Push configuration is present. Provider delivery still needs a verified browser subscription and accepted delivery response.",
+    missingVariables: Object.freeze([]),
+  });
+}
+
 function pwaHealth(source: RuntimeEnvSource): IntegrationHealth {
   const configuredValue = source.PWA_MODE?.trim().toLowerCase();
   const invalid =
@@ -356,15 +393,7 @@ export function inspectIntegrations(source?: RuntimeEnvSource): IntegrationsRepo
       requiredVariables: Object.freeze(["RESEND_API_KEY", "EMAIL_FROM"]),
       missingVariables: Object.freeze([]),
     }),
-    Object.freeze({
-      name: "web-push" as const,
-      label: "Web push",
-      state: "disabled" as const,
-      detail:
-        "Not enabled in this build. Enabling it needs founder approval and a Cloudflare runtime proof.",
-      requiredVariables: Object.freeze([...VAPID_REQUIRED]),
-      missingVariables: Object.freeze([]),
-    }),
+    webPushHealth(configuration, environment),
     objectStorageHealth(environment),
   ]);
 

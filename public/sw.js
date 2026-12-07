@@ -16,7 +16,7 @@
  * link; the application continues as an ordinary web page.
  */
 
-const VERSION = "thescenes-pwa-v1";
+const VERSION = "thescenes-pwa-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 
@@ -53,7 +53,9 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(
-        keys.filter((key) => key !== STATIC_CACHE).map((key) => caches.delete(key)),
+        keys
+          .filter((key) => key.startsWith("thescenes-pwa-") && key !== STATIC_CACHE)
+          .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
     })(),
@@ -63,6 +65,57 @@ self.addEventListener("activate", (event) => {
 /* The page posts "SKIP_WAITING" when the user chooses to reload onto the new version. */
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
+});
+
+/* Push is an optional alert layer; the persistent notification centre remains the source of truth. */
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let data = {};
+      try {
+        const parsed = event.data ? event.data.json() : null;
+        if (parsed && typeof parsed === "object") data = parsed;
+      } catch {
+        // A malformed payload still becomes a generic visible alert; it never exposes its contents.
+      }
+      const title = "The Scenes";
+      const notificationId =
+        typeof data.notificationId === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          data.notificationId,
+        )
+          ? data.notificationId
+          : null;
+      await self.registration.showNotification(title, {
+        body: "You have a new notification. Open The Scenes to see what’s new.",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        tag: notificationId ? `notification-${notificationId}` : "thescenes-notification",
+        data: { notificationId },
+      });
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const target = new URL("/notifications", self.location.origin);
+      const notificationId = event.notification.data?.notificationId;
+      if (typeof notificationId === "string" && /^[0-9a-f-]{36}$/i.test(notificationId)) {
+        target.searchParams.set("pushOpened", notificationId);
+      }
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if (new URL(client.url).origin === self.location.origin && "navigate" in client) {
+          await client.navigate(target.href);
+          return;
+        }
+      }
+      await self.clients.openWindow(target.href);
+    })(),
+  );
 });
 
 self.addEventListener("fetch", (event) => {

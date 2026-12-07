@@ -38,6 +38,10 @@ describe("Wave 3 — hosted Auth negative cases", () => {
       expect(normalizeAuthNext("/home")).toBe("/home");
       expect(normalizeAuthNext("/onboarding")).toBe("/onboarding");
       expect(normalizeAuthNext("/settings")).toBe("/settings");
+      expect(
+        normalizeAuthNext("/notifications?pushOpened=11111111-1111-4111-8111-111111111111"),
+      ).toBe("/notifications?pushOpened=11111111-1111-4111-8111-111111111111");
+      expect(normalizeAuthNext("/notifications?pushOpened=https://evil.example")).toBe("/home");
     });
 
     test("custom fallback is used when value is invalid", () => {

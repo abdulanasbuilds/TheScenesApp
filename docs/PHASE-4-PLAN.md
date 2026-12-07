@@ -1,6 +1,6 @@
 # The Scenes — Phase 4 Plan: Email, notifications, PWA and operational services
 
-**Planning status:** APPROVED — P4-S1, P4-S2, P4-S3, P4-S4 and P4-S5 implemented code/local; P4-S6/S7 not approved
+**Planning status:** P4-S1 through P4-S6 implemented code/local; P4-S7 remains conditional/deferred
 **Revision:** 2 — 11 November 2026
 **Founder approval:** APPROVED for P4-S1 code/local (ADR-042), for hosted account-email configuration on THE SCENES (ADR-043, 11 November 2026), and for the code/local scope of P4-S2 ... P4-S5 one slice at a time (ADR-044, 11 November 2026)
 **Parent:** `docs/PHASES.md`, ADR-006, ADR-009, ADR-010, ADR-012, ADR-017, ADR-029,
@@ -10,7 +10,7 @@ ADR-040 and ADR-041
 
 ADR-042 authorizes P4-S1 code/local work; ADR-043 additionally authorizes hosted account-email
 configuration on THE SCENES (`okdzuqgzgnmmbtjxdaci`) only; ADR-044 pre-approves the code/local scope of
-P4-S2 ... P4-S5 one slice at a time. Nothing in this document authorizes any other provider
+P4-S2 ... P4-S5 one slice at a time; ADR-050 records P4-S6 code/local only. Nothing in this document authorizes any other provider
 creation/configuration, sending real messages, hosted migration, deployment, production data, payments
 or spend. Any other slice or remote action begins only after the founder approves it in §12.
 
@@ -27,7 +27,7 @@ payments or later-phase operations:
 - connected owner-only in-app notifications and preferences;
 - the founder-approved, replaceable Telegram feedback channel (`TS-FEED-001/002`);
 - PWA installability and deliberately bounded low-bandwidth/offline behavior;
-- consented web push after a Cloudflare-runtime compatibility proof;
+- consented web push after a local workerd compatibility proof;
 - separately approved narrow platform-managed objects only when a concrete object exists.
 
 Business value:
@@ -65,11 +65,11 @@ security/browser checks, and has a documented rollback. Provider configuration i
    guidance and a service worker that caches versioned public static assets plus a generic offline shell
    only. Never cache authenticated HTML, Supabase responses, server-function responses, cookies,
    notification data or protected lesson content.
-6. **P4-S6 — Consented web push.** First prove the selected Web Push implementation works in the
-   Cloudflare/workerd production runtime. Then add explicit permission UI, private subscription storage,
-   preferences, send/revoke handling and invalid-subscription cleanup. If the runtime proof fails, keep
-   in-app notifications/PWA and record push as deferred; do not change the deployment architecture just
-   to force push.
+6. **P4-S6 — Consented web push (implemented code/local, ADR-050; hosted schema applied, ADR-051).**
+   Local workerd crypto proof passed. The app includes explicit permission UI, private encrypted
+   subscription storage, preference-gated delivery, a separate disabled-by-default dispatcher, revoke
+   handling and invalid-subscription cleanup. The additive hosted migration is applied; real
+   keys/subscriptions, provider configuration, runtime delivery and deployment remain unapproved.
 7. **P4-S7 — Conditional narrow object storage.** Only after a separate founder approval identifies the
    exact platform-managed object, retention and access contract. R2 remains forbidden for creator
    course files/video/live hosting under ADR-029.
@@ -288,7 +288,8 @@ TTL, exact object/owner binding, private-by-default bucket and denial tests. No 
   - Redis REST: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`,
     `RATE_LIMIT_HASH_SECRET`;
   - Telegram: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_FEEDBACK_CHAT_ID`;
-  - web push: `VAPID_PUBLIC_KEY` (public), `VAPID_PRIVATE_KEY` (server-only), `VAPID_SUBJECT`;
+  - web push: app Worker `VAPID_PUBLIC_KEY` (public) and encryption key; dispatcher-only
+    `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` and Supabase service-role secret;
   - conditional R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`,
     `R2_ENDPOINT`.
 - Supabase custom SMTP credentials live in Supabase Auth configuration, not browser/application config.
@@ -444,12 +445,12 @@ the approved provider/platform secret store; the agent verifies presence/behavio
 ## 12. Approval record
 
 ```text
-Planning status: APPROVED (P4-S1 implemented; P4-S2 ... P4-S5 code/local approved one at a time)
-Founder approval: APPROVED (ADR-042 P4-S1 code/local; ADR-043 hosted account-email config; ADR-044 P4-S2...P4-S5 code/local, 11 November 2026)
+Planning status: P4-S1 ... P4-S6 implemented code/local; P4-S7 deferred
+Founder approval: ADR-042 P4-S1 code/local; ADR-043 hosted account-email config; ADR-044 P4-S2...P4-S5 code/local (11 November 2026); ADR-050 P4-S6 code/local only (7 December 2026)
 Reviewed scope version/date: Phase 4 revision 2 / 11 November 2026
-Approved slices: P4-S1 (implemented); P4-S2 ... P4-S5 code/local, one at a time (ADR-044)
+Approved slices: P4-S1 ... P4-S5 code/local (ADR-042 ... ADR-044); P4-S6 code/local (ADR-050)
 Approved remote actions: hosted account-email configuration on THE SCENES (okdzuqgzgnmmbtjxdaci) only (ADR-043)
-Approved providers/accounts: Resend as Supabase Auth custom SMTP (account/domain/key still founder-created); Upstash/Telegram/VAPID accounts NOT approved
+Approved providers/accounts: Resend as Supabase Auth custom SMTP (account/domain/key still founder-created); VAPID account/key configuration and live push NOT approved
 Production actions authorized: NONE
 Real customer data authorized: NO
 Deployment authorized: NO
@@ -458,8 +459,8 @@ Known blockers:
 - Resend account, verified sending domain and SMTP credentials still need to be created and applied.
 - The Supabase MCP in this environment resolves to VOICE SYSTEM and must not be used until corrected.
 - Connected recovery verification requires the dashboard settings plus one founder-controlled inbox test (ADR-043).
-- P4-S2...P4-S5 remote/provider pieces are NOT approved: Upstash Redis, Telegram and VAPID accounts, and the P4-S3 hosted migration application, each need a separate approval.
-- S6 requires a Cloudflare/workerd Web Push compatibility proof.
+- P4-S2...P4-S5 remote/provider pieces are NOT approved: Upstash Redis and P4-S3 hosted migration application need separate approval; Telegram is superseded by ADR-049.
+- P4-S6 VAPID/encryption key configuration, isolated dispatcher secrets, real browser subscription, runtime delivery and deployment remain separately gated; the additive hosted schema is applied (ADR-051).
 - S7 has no approved concrete object use case.
 Required re-review triggers:
 - provider, data model, retention, hosting/runtime or scope change;
@@ -468,8 +469,9 @@ Required re-review triggers:
 ```
 
 Founder approval named the approved revision, first slice and remote/provider permissions in ADR-042
-(11 November 2026), the hosted account-email configuration in ADR-043 (11 November 2026) and the
-P4-S2 ... P4-S5 code/local scope in ADR-044 (11 November 2026). Those decisions are copied into
+(11 November 2026), the hosted account-email configuration in ADR-043 (11 November 2026), the
+P4-S2 ... P4-S5 code/local scope in ADR-044 (11 November 2026) and P4-S6 code/local scope in ADR-050
+(7 December 2026). Those decisions are copied into
 `docs/DECISIONS.md`, `docs/PROJECT-STATUS.md`, `docs/PHASES.md` and `docs/INTEGRATIONS.md`.
 
 ## 13. Current authoritative references checked

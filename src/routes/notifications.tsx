@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { requireAuthenticatedViewer } from "@/features/auth/guard";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   BookOpen,
@@ -20,12 +20,24 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/features/notifications/notifications.functions";
+import { recordPushNotificationOpened } from "@/features/notifications/push.functions";
 import { cn, relativeTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/notifications")({
-  loader: async () => {
-    await requireAuthenticatedViewer("/notifications");
+  validateSearch: (search: Record<string, unknown>) => ({
+    pushOpened:
+      typeof search.pushOpened === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        search.pushOpened,
+      )
+        ? search.pushOpened
+        : undefined,
+  }),
+  loader: async ({ location }) => {
+    const pushOpened = (location.search as { pushOpened?: string }).pushOpened;
+    const next = pushOpened ? `/notifications?pushOpened=${pushOpened}` : "/notifications";
+    await requireAuthenticatedViewer(next);
   },
   head: () => ({ meta: [{ title: "Notifications — The Scenes" }] }),
   component: NotificationsRoute,
@@ -143,6 +155,8 @@ type ListStatus = "loading" | "ready" | "error";
 function ConnectedNotificationsPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { pushOpened } = Route.useSearch();
+  const recordedPushOpen = useRef<string | null>(null);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -152,6 +166,20 @@ function ConnectedNotificationsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [markingAll, setMarkingAll] = useState(false);
+
+  useEffect(() => {
+    if (!pushOpened || recordedPushOpen.current === pushOpened) return;
+    recordedPushOpen.current = pushOpened;
+    void recordPushNotificationOpened({ data: { notificationId: pushOpened } }).then((result) => {
+      if (result.ok) {
+        void router.navigate({
+          to: "/notifications",
+          search: { pushOpened: undefined },
+          replace: true,
+        });
+      } else recordedPushOpen.current = null;
+    });
+  }, [pushOpened, router]);
 
   const loadFirstPage = useCallback(
     async (targetFilter: "all" | "unread") => {

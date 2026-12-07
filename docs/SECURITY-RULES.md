@@ -1,10 +1,12 @@
 # The Scenes — Security and Privacy Rules
 
-**Last reviewed:** 13 November 2026
+**Last reviewed:** 7 December 2026
 **Current implementation boundary:** the Phase 3A learning slice (Waves 1–4) is accepted with its
 recorded Auth, RLS and client/server boundary gates. Phase 4 P4-S1 ... P4-S5 are implemented
-code/local (ADR-042 ... ADR-044); P4-S6 (web push) and P4-S7 (R2) are unapproved. No production
-deployment, payment, real customer data or unapproved provider-side mutation is authorized. Per
+code/local (ADR-042 ... ADR-044); P4-S6 Web Push is implemented code/local (ADR-050) with its additive
+private-schema migration applied (ADR-051) and runtime delivery disabled, while P4-S7 (R2) remains
+unapproved. No production deployment, payment, real customer data or unapproved provider-side mutation
+is authorized. Per
 ADR-046 (13 November 2026), hosted/provider actions run only after the founder connects the required
 tools and approves the target.
 
@@ -258,6 +260,15 @@ moderation, payments, and impersonation remain out of scope.
     remains. An allowed rejoin restores access without erasing history.
 87. **SEC-087 — Mutations are POST-only.** Signup, login, logout, profile update, join, leave, enrol and
     complete use POST server functions. GET is side-effect-free; wrong methods return 405.
+88. **SEC-088 — Push is optional and consented.** The app requests browser permission only after an
+    explicit Settings action. Push payloads contain generic text and an internal notification id only;
+    the in-app feed remains authoritative and a click does not mark an item read.
+89. **SEC-089 — Push endpoints are secrets.** Browser endpoints and encryption keys are encrypted before
+    database storage; endpoint hashes are used for ownership and deduplication. Do not put endpoint URLs
+    in GET parameters, logs or analytics. Subscription RPCs are authenticated and caller-bound.
+90. **SEC-090 — The dispatcher is isolated.** Only the disabled-by-default scheduled worker may hold the
+    service-role secret, and it may call only the fixed push-worker RPC allowlist. Private tables have no
+    direct role grants. Hosted migration, real keys and deployment remain separately approved actions.
 
 ## 12. Phase 3 verification checklist
 

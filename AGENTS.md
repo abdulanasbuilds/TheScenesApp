@@ -64,8 +64,11 @@ See ADR-040 and `docs/PROJECT-STATUS.md`.
 On 9 November 2026 the founder accepted the Phase 3A learning slice with Wave 5 deferred and opened
 Phase 4 for planning only (ADR-041). On 11 November 2026 the founder approved P4-S1 code/local work
 (ADR-042), hosted account-email configuration on THE SCENES only (ADR-043), and the code/local scope of
-P4-S2 ... P4-S5 one slice at a time (ADR-044). No provider account, hosted migration application,
-deployment, real message or real customer data is approved. P4-S6 and P4-S7 remain unapproved.
+P4-S2 ... P4-S5 one slice at a time (ADR-044). On 7 December 2026, P4-S6 code/local implementation
+was authorized under ADR-050, and the founder then explicitly authorized applying the additive P4-S6
+Web Push migration to THE SCENES (`okdzuqgzgnmmbtjxdaci`) under ADR-051. The schema is applied; live
+push delivery remains disabled. No new provider account, deployment, real message, push subscription or
+real customer data is approved. P4-S7 remains unapproved.
 
 Agents MUST NOT:
 

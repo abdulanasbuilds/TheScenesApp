@@ -1411,6 +1411,62 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_community_creators: {
+        Args: { p_community_ids: string[] }
+        Returns: {
+          community_id: string
+          handle: string
+          display_name: string
+          headline: string | null
+          location: string | null
+          avatar_url: string | null
+        }[]
+      }
+      get_my_push_subscription_status: {
+        Args: { p_endpoint_hash: string | null }
+        Returns: { active_count: number; active_for_this_browser: boolean }[]
+      }
+      register_push_subscription: {
+        Args: {
+          p_endpoint_hash: string
+          p_subscription_ciphertext: string
+          p_expires_at?: string | null
+        }
+        Returns: undefined
+      }
+      revoke_my_push_subscription: {
+        Args: { p_endpoint_hash: string }
+        Returns: boolean
+      }
+      record_push_notification_opened: {
+        Args: { p_notification_id: string }
+        Returns: boolean
+      }
+      push_worker_claim_jobs: {
+        Args: { p_limit?: number }
+        Returns: { notification_id: string; user_id: string; attempt_count: number }[]
+      }
+      push_worker_list_subscriptions: {
+        Args: { p_notification_id: string }
+        Returns: { endpoint_hash: string; subscription_ciphertext: string }[]
+      }
+      push_worker_record_delivery: {
+        Args: {
+          p_notification_id: string
+          p_endpoint_hash: string
+          p_outcome: string
+          p_response_status?: number | null
+        }
+        Returns: undefined
+      }
+      push_worker_finish_job: {
+        Args: { p_notification_id: string; p_outcome: string; p_failure_code?: string | null }
+        Returns: undefined
+      }
+      push_worker_retry_job: {
+        Args: { p_notification_id: string; p_failure_code: string; p_delay_seconds?: number }
+        Returns: undefined
+      }
       complete_lesson: {
         Args: { p_lesson_id: string; p_request_id: string }
         Returns: Json

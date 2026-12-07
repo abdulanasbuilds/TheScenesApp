@@ -124,9 +124,39 @@ rows with which to exercise those flows. Docker/local DB verification remains de
 
 ## Hosted state
 
-The hosted project records exactly migrations 0001–0019. Both notification tables are empty, have RLS
-enabled and expose no anonymous grants. Application deployment and real-user verification remain
-separate actions.
+The hosted project records 29 migrations (0001–0029). Both notification tables are empty, have RLS
+enabled and expose no anonymous grants. The P4-S6 push tables are private, RLS-enabled and expose no
+grants to `anon`, `authenticated` or `service_role`; access is only through the reviewed RPCs.
+Application deployment and real-user verification remain separate actions.
+
+## Web Push (P4-S6 / ADR-050, ADR-051)
+
+The optional Web Push path is implemented for code/local review. It uses a separate scheduled Worker,
+consented browser subscriptions, category preferences and a generic payload that points to
+`/notifications`. Subscription endpoint and key material is encrypted before storage in the private
+schema. The app stores only an endpoint hash for ownership/deduplication and never returns the saved
+subscription to the browser.
+
+Provider acceptance and a notification click are recorded separately from the existing `read_at` field;
+a push click does not mark the in-app notification read. Delivery processing is bounded and retries are
+limited. 404/410 provider responses revoke stale endpoints. If push is unavailable, the persistent
+in-app notification remains intact.
+
+Migration: `supabase/migrations/20261207170000_phase4_0029_web_push.sql`. On the founder's explicit
+instruction, it is applied to THE SCENES (`okdzuqgzgnmmbtjxdaci`); the hosted migration history records
+version `20261207174552` (ADR-051). The dispatcher configuration in `wrangler.push-dispatcher.jsonc` is
+disabled by default and its HTTP route returns 404. No real VAPID/encryption keys, dispatcher secrets,
+real subscriptions, provider calls or deployment were created. Live activation requires separate
+approval for keys, isolated worker configuration and deployment. See
+[ADR-050](DECISIONS.md#adr-050--implement-consented-web-push-behind-a-separate-dispatcher) and
+[ADR-051](DECISIONS.md#adr-051--p4-s6-web-push-schema-applied-to-the-scenes-delivery-remains-disabled),
+`docs/CLOUDFLARE-DEPLOYMENT.md`, and redacted evidence at
+`docs/evidence/phase-4/2026-12-07-p4-s6-workerd/summary.md` and
+`docs/evidence/phase-4/2026-12-07-p4-s6-hosted/summary.md`.
+
+Local coverage: `tests/unit/p4-s6-web-push.test.ts` exercises subscription validation/encryption,
+fail-closed configuration, provider payload/delivery outcomes, retry/expiration behavior, and migration
+security contracts.
 
 ## Rollback
 

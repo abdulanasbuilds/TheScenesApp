@@ -2,8 +2,10 @@
 
 **Last updated:** 7 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
-founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 remains
-limited to the approved slices; P4-S6 (web push) and P4-S7 (R2) remain not approved.
+founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 P4-S6
+Web Push is implemented code/local (ADR-050) and its additive schema is applied to the hosted project
+(ADR-051); runtime delivery, keys and deployment remain separately gated. P4-S7 (R2) remains not
+approved.
 **Production status:** live against THE SCENES Supabase project `okdzuqgzgnmmbtjxdaci`; the catalogue is
 real and starts empty of fictional users, communities and courses.
 
@@ -32,6 +34,32 @@ tables carry multiple permissive SELECT policies. None is a migration failure or
 `bun run build`, `bun run verify:client-boundary` and ESLint over every changed file pass. The public
 landing, Explore and Search pages were loaded in a browser with no console errors; the brand mark,
 favicon and connected empty states render as intended.
+
+## P4-S6 Web Push schema applied — 7 December 2026
+
+**The hosted schema now includes the optional push layer.** On the founder's explicit instruction, the
+additive `phase4_0029_web_push` migration was applied to THE SCENES (`okdzuqgzgnmmbtjxdaci`). The hosted
+migration history records version `20261207174552`.
+
+- `private.push_subscriptions`, `private.push_delivery_jobs` and `private.push_delivery_attempts`
+  exist with RLS enabled and no grants for `anon`, `authenticated` or `service_role`;
+- the four caller-bound RPCs are executable by `authenticated`; the five `push_worker_*` RPCs are
+  executable by `service_role` only;
+- the `notifications_enqueue_push` trigger is enabled on `public.notifications`;
+- a rolled-back transaction with `push_learning = true` created exactly one queued job and left no
+  notification, preference, job or subscription row behind;
+- the hosted project now records **29** migration-history entries (0001–0029), **31** public base tables
+  all with RLS enabled, and **4** private base tables.
+
+**Delivery is still off.** No VAPID or encryption key, Cloudflare secret, Worker deployment, real push
+subscription, provider request or push message was created. `PUSH_DELIVERY_ENABLED` remains `false` in
+`wrangler.push-dispatcher.jsonc`. Live activation still needs separately approved keys, isolated
+dispatcher secrets, a real browser subscription, deployment and founder verification.
+
+**Verification after the schema change.** `bun install --frozen-lockfile` (no changes), `bun run
+typecheck`, `bun run test:unit` (**404 passed, 0 failed** across 33 files), `bun run build`, `bun run
+verify:client-boundary` and ESLint over every changed or untracked source file pass. See
+`docs/evidence/phase-4/2026-12-07-p4-s6-hosted/summary.md`.
 
 ## Rich post composing and real leaderboard windows - 7 December 2026
 
@@ -675,7 +703,9 @@ These are milestone estimates, not percentages generated from lines of code:
   fails closed with a variable-name-only notice. P4-S2 distributed rate limiting, P4-S3 connected
   in-app notifications, P4-S4 GitHub Issues/memory feedback provider and P4-S5 PWA/installability are
   implemented with tests. Settings â†’ Account shows a read-only integration health report (names and
-  states only). P4-S6 web push, P4-S7 R2 and application (Resend) email are reported `disabled`.
+  states only). P4-S6 Web Push is implemented code/local (ADR-050) with its additive schema applied
+  (ADR-051); fixture mode reports it `disabled` and live delivery remains gated on separately approved
+  runtime configuration. P4-S7 R2 and application (Resend) email remain `disabled`.
 
 ## What is not complete
 
@@ -703,21 +733,23 @@ process together inside WSL resolved it without weakening expiry or claim verifi
 The founder designated **THE SCENES** (`okdzuqgzgnmmbtjxdaci`) as the application's final long-term
 Supabase project. It is intentionally treated as **PRE-PRODUCTION** until the release gate passes; no
 separate staging project will be created. Email confirmation is enabled and must remain enabled. The
-remote project now has exactly 19 accepted migration-history entries, 17 expected public tables and the
-private audit table. Every expected table has RLS enabled. The founder-authorized deterministic
+remote project now has 29 accepted migration-history entries (0001–0029), 31 public base tables and 4
+private base tables. Every expected table has RLS enabled. The founder-authorized deterministic
 fictional catalogue is loaded; it contains no seeded learner, customer, payment, membership, enrolment,
 or completion. No production deployment is claimed.
 
 Phase 4 code/local gaps that remain explicit:
 
-- the P4-S3 notifications migration (`20261111120000_phase4_0019_notifications.sql`) is written and
-  unit-tested but **not applied** to `okdzuqgzgnmmbtjxdaci`; applying it needs a separate approval and a
-  reviewed remote migration history;
+- the P4-S3 notifications migration (`20261111120000_phase4_0019_notifications.sql`) is applied to
+  `okdzuqgzgnmmbtjxdaci`; its connected tables remain empty and owner-scoped;
 - the P4-S4 GitHub feedback repository, the P4-S2 Upstash database and the P4-S1 Resend domain/key are **not
   created**; the code is configuration-ready and fails safe without them;
 - P4-S5 is code/local only; no deployment has been made and the service worker is registered only in a
   production build;
-- P4-S6 (web push) and P4-S7 (R2 objects) are **not approved and not implemented**.
+- P4-S6 Web Push is implemented code/local (ADR-050) and its additive schema is applied to the hosted
+  project (ADR-051). No real VAPID/encryption keys, real subscription or deployed dispatcher exist, so
+  live delivery remains separately gated. P4-S7 (R2 objects) remains **not approved and not
+  implemented**.
 
 See `docs/CLOUDFLARE-DEPLOYMENT.md` for the variables and verification steps an approved deployment uses.
 

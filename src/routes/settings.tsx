@@ -57,6 +57,12 @@ import {
   type NotificationPreferences,
 } from "@/features/notifications/contracts";
 import {
+  getBrowserPushStatus,
+  registerBrowserPushSubscription,
+  revokeBrowserPushSubscription,
+} from "@/features/notifications/push.functions";
+import type { BrowserPushStatus } from "@/features/notifications/push-contracts";
+import {
   getNotificationPreferences as readNotificationPreferences,
   updateNotificationPreferences as saveNotificationPreferences,
 } from "@/features/notifications/notifications.functions";
@@ -985,18 +991,19 @@ function ConnectedNotificationPreferences() {
           />
           <ChannelPreferencesGroup
             title="Email"
-            description="Email delivery is not active yet. Your choice is saved for launch."
+            description="Routine activity stays in-app. Email is reserved for essential account operations."
             channel="email"
             preferences={preferences}
             onChange={setField}
           />
           <ChannelPreferencesGroup
             title="Push"
-            description="Browser push is not active yet. Your choice is saved for launch."
+            description="Choose which activity may appear as an optional browser alert. In-app notifications remain on."
             channel="push"
             preferences={preferences}
             onChange={setField}
           />
+          <BrowserPushSubscriptionControl />
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
             <p className="text-xs text-slate-500">
@@ -1009,6 +1016,222 @@ function ConnectedNotificationPreferences() {
         </>
       )}
     </Card>
+  );
+}
+
+type BrowserPermission = NotificationPermission | "unsupported";
+
+function decodeVapidPublicKey(value: string): ArrayBuffer {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4));
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return buffer;
+}
+
+function BrowserPushSubscriptionControl() {
+  const { toast } = useToast();
+  const [permission, setPermission] = useState<BrowserPermission>("default");
+  const [status, setStatus] = useState<BrowserPushStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
+
+  const readStatus = useCallback(async () => {
+    setLoadError("");
+    const supported =
+      typeof window !== "undefined" &&
+      window.isSecureContext &&
+      "serviceWorker" in navigator &&
+      "PushManager" in window &&
+      "Notification" in window;
+    if (!supported) setPermission("unsupported");
+    else setPermission(Notification.permission);
+
+    let subscription: PushSubscription | null = null;
+    if (supported) {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        subscription = (await registration?.pushManager.getSubscription()) ?? null;
+      } catch {
+        // The in-app notification centre remains available if this browser cannot inspect its worker.
+      }
+    }
+
+    const result = await getBrowserPushStatus({
+      data: { endpoint: subscription?.endpoint ?? null },
+    });
+    if (!result.ok) {
+      setLoadError(result.error.message);
+      return;
+    }
+    setStatus(result.data);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void readStatus();
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [readStatus]);
+
+  const enable = async () => {
+    if (busy || !status?.enabled || permission === "unsupported") return;
+    setBusy(true);
+    try {
+      // This API is called directly from the button gesture; the page never prompts on load.
+      const granted = await Notification.requestPermission();
+      setPermission(granted);
+      if (granted !== "granted") {
+        if (granted === "denied") {
+          toast(
+            "Browser alerts are blocked",
+            "Change notification permission in this browser’s site settings.",
+          );
+        }
+        return;
+      }
+
+      const publicKey = status.publicKey;
+      if (!publicKey) throw new Error("Browser alerts are not configured yet.");
+      let ready = await navigator.serviceWorker.getRegistration();
+      if (!ready) {
+        if (!import.meta.env.PROD)
+          throw new Error("The app service worker is unavailable in this preview.");
+        ready = await navigator.serviceWorker.ready;
+      }
+      let subscription = await ready.pushManager.getSubscription();
+      let createdHere = false;
+      if (!subscription) {
+        subscription = await ready.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeVapidPublicKey(publicKey),
+        });
+        createdHere = true;
+      }
+      const json = subscription.toJSON();
+      if (!json.keys?.p256dh || !json.keys.auth) {
+        if (createdHere) await subscription.unsubscribe();
+        throw new Error("This browser returned an incomplete push subscription.");
+      }
+      const saved = await registerBrowserPushSubscription({
+        data: {
+          endpoint: subscription.endpoint,
+          expirationTime: subscription.expirationTime,
+          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+        },
+      });
+      if (!saved.ok) {
+        if (createdHere) await subscription.unsubscribe();
+        toast("Could not enable browser alerts", saved.error.message);
+        return;
+      }
+      setStatus(saved.data);
+      toast(
+        "Browser alerts enabled",
+        "Your in-app notification centre remains saved for when you return online.",
+      );
+    } catch {
+      toast(
+        "Could not enable browser alerts",
+        "Please try again. Your in-app notifications are unaffected.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disable = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = (await registration?.pushManager.getSubscription()) ?? null;
+      if (!subscription) {
+        await readStatus();
+        return;
+      }
+      const revoked = await revokeBrowserPushSubscription({
+        data: { endpoint: subscription.endpoint },
+      });
+      if (!revoked.ok) {
+        toast("Could not turn off browser alerts", revoked.error.message);
+        return;
+      }
+      await subscription.unsubscribe().catch(() => false);
+      setStatus(revoked.data);
+      toast(
+        "Browser alerts turned off",
+        "Delivery is stopped for this account on this browser. Your in-app notification centre is unchanged.",
+      );
+    } catch {
+      toast(
+        "Could not turn off browser alerts",
+        "Please try again. Your in-app notifications are unaffected.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stateLabel =
+    !status && !loadError
+      ? "Checking browser support…"
+      : permission === "unsupported"
+        ? "Unavailable in this browser"
+        : permission === "denied"
+          ? "Permission blocked in browser settings"
+          : status?.activeForThisBrowser
+            ? "Enabled for this browser"
+            : status?.activeCount
+              ? `Enabled on ${status.activeCount} other device${status.activeCount === 1 ? "" : "s"}`
+              : "Off";
+
+  return (
+    <section
+      className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4"
+      aria-busy={!status && !loadError}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-xl">
+          <h3 className="text-sm font-semibold text-slate-900">Browser alerts</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            Optional alerts can appear when The Scenes is closed. We ask for browser permission only
+            when you choose Enable. Push delivery never replaces the saved in-app notification
+            centre.
+          </p>
+          <p className="mt-2 text-xs font-medium text-slate-700" role="status">
+            Status: {stateLabel}
+          </p>
+          {status && !status.enabled ? (
+            <p className="mt-1 text-xs text-slate-500">
+              Browser delivery is not configured here. Your in-app notifications continue to work.
+            </p>
+          ) : null}
+          {loadError ? <p className="mt-1 text-xs text-rose-700">{loadError}</p> : null}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          {status?.activeForThisBrowser ? (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void disable()}>
+              {busy ? "Updating…" : "Turn off on this browser"}
+            </Button>
+          ) : (permission === "default" || permission === "granted") && status?.enabled ? (
+            <Button size="sm" disabled={busy} onClick={() => void enable()}>
+              {busy ? "Enabling…" : "Enable browser alerts"}
+            </Button>
+          ) : null}
+          {loadError ? (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void readStatus()}>
+              Try again
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }
 

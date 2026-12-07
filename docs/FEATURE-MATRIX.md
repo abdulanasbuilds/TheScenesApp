@@ -154,7 +154,7 @@ Cross-reference: All requirement IDs are defined in `docs/PRODUCT-REQUIREMENTS.m
 | 1 — Design exploration           | **DESIGNED**                  | Reference-informed direction implemented in code    |
 | 2 — Frontend with fixtures       | **BUILT — ACCEPTED**          | 30 primary pages, responsive shells and local flows |
 | 3A — Backend learning slice      | **WAVES 1–4 ACCEPTED; WAVE 5 DEFERRED (ADR-041)** | Learning journey, Auth/RLS gates, hosted pre-production slice |
-| 4 — Email/files/notifications    | **P4-S1 ... P4-S5 IMPLEMENTED (CODE/LOCAL, ADR-044)** | Account email, rate limiting, notifications, feedback, PWA; P4-S6/S7 unapproved |
+| 4 — Email/files/notifications    | **P4-S1 ... P4-S6 IMPLEMENTED; P4-S6 SCHEMA APPLIED (ADR-042 ... ADR-051)** | Account email, rate limiting, notifications, feedback, PWA, consented Web Push (delivery disabled); P4-S7 deferred |
 | 5 — Creator operations           | NOT STARTED                   | Teacher flows, referrals, messaging, moderation     |
 | 6 — Live/media/storage providers | DEFERRED (ADR-029)            | Conditional adapters; new decision required         |
 | 7 — Payments                     | NOT STARTED                   | Checkout, subscriptions, webhooks                   |

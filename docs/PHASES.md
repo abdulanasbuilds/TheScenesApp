@@ -23,7 +23,8 @@ formally deferred the Wave 5 capacity/recovery rehearsal under **ADR-041**. Phas
 staging load test, public launch, or scale claim. **Phase 4 revision 2 is approved for P4-S1
 account email and password recovery as code/local work** under ADR-042 (11 November 2026), and for
 **hosted account-email configuration on THE SCENES only** under ADR-043 (11 November 2026); every
-other Phase 4 slice remains planned, conditional or deferred. Deployment, real customer data and any
+P4-S2 through P4-S6 are implemented or approved as code/local only (ADR-044 and ADR-050); P4-S7
+remains conditional/deferred. Deployment, real customer data and any
 other provider/project remain unauthorized. See `docs/PROJECT-STATUS.md`.
 
 ## Mandatory planning gate — every phase
@@ -161,7 +162,7 @@ Introduce:
 **Status:** Approved for P4-S1 as code/local (ADR-042, 11 November 2026) and for hosted account-email configuration on THE SCENES (ADR-043, 11 November 2026). Specification:
 `docs/PHASE-4-PLAN.md`; review: `docs/PHASE-4-PLAN-REVIEW.md`. P4-S1 keeps Supabase Auth as the
 recovery token authority; Auth URL configuration and Resend custom SMTP are approved on
-`okdzuqgzgnmmbtjxdaci` only, with the Resend account/domain/key and one inbox test still pending. P4-S2 through P4-S5 are approved as code/local, one at a time (ADR-044); P4-S2 rate limiting, P4-S3 connected in-app notifications, P4-S4 feedback channel and P4-S5 PWA are implemented code/local. Runtime configuration is deployment-driven and fails closed (ADR-045). P4-S6 and P4-S7 remain deferred.
+`okdzuqgzgnmmbtjxdaci` only, with the Resend account/domain/key and one inbox test still pending. P4-S2 through P4-S5 are approved as code/local, one at a time (ADR-044); P4-S2 rate limiting, P4-S3 connected in-app notifications, P4-S4 feedback channel and P4-S5 PWA are implemented code/local. P4-S6 is implemented code/local (ADR-050) and its additive hosted migration is applied (ADR-051); keys, real subscription, runtime delivery and deployment remain separate actions. Runtime configuration is deployment-driven and fails closed (ADR-045). P4-S7 remains deferred.
 
 Introduce:
 
