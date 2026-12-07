@@ -1,4 +1,4 @@
--- MVP 0027 — Skool-parity community surface.
+-- MVP 0027 â€” Skool-parity community surface.
 --
 -- The connected product could carry community posts, events, gamification and a classroom, but
 -- several behaviours the reference platform treats as core were absent: a community could not own
@@ -9,7 +9,7 @@
 -- This migration adds those capabilities following the accepted Phase 3A / MVP 0023 conventions:
 --   * auth.uid() is derived inside every function; no actor id is accepted.
 --   * A caller may read a community's content when they manage it, belong to it, or the community
---     is published, listed and public — mirroring the existing community read policies.
+--     is published, listed and public â€” mirroring the existing community read policies.
 --   * No client insert/update/delete grant exists on the new tables; writes go through functions.
 --   * Timestamps are database-set, results are bounded, and a null request_id is rejected.
 --
@@ -1490,7 +1490,4 @@ grant execute on function public.creator_set_community_level_reward(uuid, intege
 grant execute on function public.creator_delete_community_level_reward(uuid, integer, uuid) to authenticated;
 grant execute on function public.creator_update_course_branding(uuid, text, integer, uuid) to authenticated;
 grant execute on function public.creator_set_lesson_release(uuid, integer, uuid) to authenticated;
-
-__WINDOW_FN_PLACEHOLDER__
-
 
