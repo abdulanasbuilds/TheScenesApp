@@ -1,4 +1,4 @@
-# The Scenes â€” Current Project Status
+# The Scenes — Current Project Status
 
 **Last updated:** 7 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
@@ -9,6 +9,24 @@ real and starts empty of fictional users, communities and courses.
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
+
+## Hosted migrations applied — 7 December 2026
+
+**The hosted schema matches the release.** `mvp_0027_community_parity` and
+`mvp_0028_leaderboard_window` were applied to THE SCENES Supabase project `okdzuqgzgnmmbtjxdaci`.
+Each file first ran without error inside a transaction that was rolled back, and migration `0027` had
+a corrupt trailing line removed before it was applied. After application:
+
+- the seven new community tables exist with RLS enabled and SELECT-only grants for `anon` and
+  `authenticated`;
+- the new and changed functions are executable by `authenticated`, not `anon`;
+- `community_leaderboard_window(p_community_id, p_window)` exists and is callable, closing the gap
+  that would otherwise have broken the week/month leaderboard at runtime;
+- existing communities, courses, posts, profiles and categories were not modified.
+
+Supabase advisors still report the pre-existing warnings: `community_public_events` is callable by
+`anon` by design, leaked-password protection stays off until the founder enables it in Auth, and four
+tables carry multiple permissive SELECT policies. None is a migration failure or a new blocker.
 
 ## Rich post composing and real leaderboard windows - 7 December 2026
 

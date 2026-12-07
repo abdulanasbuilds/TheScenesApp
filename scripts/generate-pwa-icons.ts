@@ -206,7 +206,10 @@ function drawIcon(
   return rgba;
 }
 
-const markSource = readFileSync(join(process.cwd(), "public", "brand", "the-scenes-mark.svg"), "utf8");
+const markSource = readFileSync(
+  join(process.cwd(), "public", "brand", "the-scenes-mark.svg"),
+  "utf8",
+);
 const pathData = markSource.match(/\sd="([^"]+)"/)?.[1];
 if (!pathData) {
   throw new Error("public/brand/the-scenes-mark.svg has no path data");

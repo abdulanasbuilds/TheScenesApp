@@ -27,7 +27,10 @@ describe("leaderboard windows", () => {
   });
 
   test("rejects a non-uuid community id", () => {
-    const parsed = leaderboardQuerySchema.safeParse({ communityId: "ai-automation", window: "all" });
+    const parsed = leaderboardQuerySchema.safeParse({
+      communityId: "ai-automation",
+      window: "all",
+    });
     expect(parsed.success).toBe(false);
   });
 });

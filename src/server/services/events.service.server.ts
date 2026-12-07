@@ -30,7 +30,10 @@ function mapFailure(code: string | undefined, message = "Event"): PublicAppError
     case "not_authenticated":
       return new PublicAppError("UNAUTHENTICATED", "Sign in to continue.");
     case "forbidden":
-      return new PublicAppError("FORBIDDEN", `You do not have access to this ${message.toLowerCase()}.`);
+      return new PublicAppError(
+        "FORBIDDEN",
+        `You do not have access to this ${message.toLowerCase()}.`,
+      );
     case "not_found":
       return new PublicAppError("NOT_FOUND", `That ${message.toLowerCase()} no longer exists.`);
     case "invalid":

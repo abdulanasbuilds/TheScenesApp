@@ -4,6 +4,7 @@ import { ArrowRight, Grid2X2, List, Search, SlidersHorizontal, X } from "lucide-
 import { CommunityCard, CommunityRow } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button, Card, Chip, EmptyState, Select } from "@/components/ui";
+import { TrendingNow } from "@/features/discovery/trending";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app-store";
 
@@ -146,6 +147,8 @@ function ExplorePage() {
           ) : null}
         </div>
       </section>
+
+      <TrendingNow />
 
       <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">

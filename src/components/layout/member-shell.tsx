@@ -11,9 +11,9 @@ import {
   Users,
 } from "lucide-react";
 import { Avatar, Badge } from "@/components/ui";
+import { CommandPalette, openCommandPalette } from "@/components/command-palette";
 import { Brand } from "./public-shell";
 import { cn, initials } from "@/lib/utils";
-import { useGlobalSearchShortcut } from "@/lib/use-global-search-shortcut";
 import { useApp } from "@/store/app-store";
 
 type MemberSection = "home" | "explore" | "learning" | "notifications" | "marketplace" | "settings";
@@ -28,23 +28,24 @@ const nav = [
 
 export function MemberShell({ active, children }: { active: MemberSection; children: ReactNode }) {
   const { currentMember, unreadCount, state, dataMode } = useApp();
-  useGlobalSearchShortcut();
   return (
     <div className="min-h-screen bg-slate-50">
+      <CommandPalette />
       <header className="sticky top-0 z-50 h-16 border-b border-slate-200 bg-white">
         <div className="flex h-full items-center gap-4 px-4 sm:px-5">
           <div className="lg:w-[220px]">
             <Brand href="/home" />
           </div>
-          <a
-            href="/search"
+          <button
+            type="button"
+            onClick={openCommandPalette}
             className="hidden h-9 max-w-lg flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 hover:border-slate-300 md:flex"
           >
             <Search className="h-4 w-4" /> Search communities, courses and creators{" "}
             <kbd aria-hidden="true" className="ml-auto text-[10px] font-bold text-slate-600">
               Ctrl K
             </kbd>
-          </a>
+          </button>
           <div className="ml-auto flex items-center gap-2">
             <a
               href="/dashboard/creator"

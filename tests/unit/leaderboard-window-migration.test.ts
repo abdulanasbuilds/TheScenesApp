@@ -23,7 +23,9 @@ describe("community_leaderboard_window migration contract", () => {
   const source = migrationSource();
 
   test("is defined exactly once so a later migration cannot silently shadow it", () => {
-    const definitions = source.match(/create or replace function public\.community_leaderboard_window/g);
+    const definitions = source.match(
+      /create or replace function public\.community_leaderboard_window/g,
+    );
     expect(definitions?.length).toBe(1);
   });
 

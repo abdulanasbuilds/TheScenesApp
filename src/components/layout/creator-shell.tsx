@@ -15,6 +15,7 @@ import {
   Send,
   Settings,
   Store,
+  Search,
   Users,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import {
   DropdownTrigger,
   buttonClass,
 } from "@/components/ui";
+import { CommandPalette, openCommandPalette } from "@/components/command-palette";
 import { Brand } from "./public-shell";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app-store";
@@ -71,6 +73,7 @@ export function CreatorShell({
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <CommandPalette />
       <header className="sticky top-0 z-50 h-16 border-b border-slate-200 bg-white">
         <div className="flex h-full items-center gap-3 px-4 sm:px-5">
           <button
@@ -89,6 +92,16 @@ export function CreatorShell({
             <span className="font-semibold text-slate-700">Creator workspace</span>
             {dataMode === "fixtures" ? <Badge tone="clay">Preview</Badge> : null}
           </div>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="hidden h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 hover:border-slate-300 md:flex"
+          >
+            <Search className="h-4 w-4" /> Search{" "}
+            <kbd aria-hidden="true" className="ml-3 text-[10px] font-bold text-slate-600">
+              Ctrl K
+            </kbd>
+          </button>
           <div className="ml-auto flex items-center gap-2">
             <a href="/marketplace" className={buttonClass("ghost", "sm", "hidden sm:inline-flex")}>
               <Store className="h-4 w-4" /> View marketplace

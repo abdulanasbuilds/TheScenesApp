@@ -108,12 +108,21 @@ test("onboarding hands a new learner to the home surface", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "What brings you here?" })).toBeVisible();
   await page.getByRole("radio", { name: /I want to learn/ }).click();
-  await page.getByRole("button", { name: "AI", exact: true }).click();
+
+  // Choosing a goal advances to the interests step; pick one focus area.
+  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
+  await page.getByRole("button", { name: "AI & Automation" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "How should we introduce you?" })).toBeVisible();
   await page.getByLabel("Display name").fill("Ama Boateng");
   await page.getByRole("button", { name: "Continue" }).click();
+
+  // Optional "where you create or work" step; a learner skips it.
+  await expect(
+    page.getByRole("heading", { name: "Where do you create or work today?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Skip for now" }).click();
 
   await expect(page.getByRole("heading", { name: "Start with one useful lesson." })).toBeVisible();
   // No catalogue is invented, so no first lesson is forced; the handoff stays honest.

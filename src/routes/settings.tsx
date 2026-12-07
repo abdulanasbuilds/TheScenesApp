@@ -14,6 +14,7 @@ import {
   Save,
   ShieldCheck,
   TriangleAlert,
+  Trophy,
   UserRound,
 } from "lucide-react";
 import { MemberShell } from "@/components/layout/member-shell";
@@ -86,6 +87,14 @@ function SettingsPage() {
   const { currentMember, user, signOut, dataMode } = useApp();
   const { toast } = useToast();
   const [tab, setTab] = useState("profile");
+
+  // Participation is only surfaced when the member genuinely has non-default progress. A fresh
+  // account starts at Level 1 with 0 points (see `currentMember` in src/store/app-store.tsx), which
+  // is not earned participation, so the card stays hidden rather than showing a fabricated 0/0.
+  const participationPoints = currentMember?.points ?? 0;
+  const participationLevel = currentMember?.level ?? 1;
+  const showParticipation =
+    Boolean(currentMember) && (participationPoints > 0 || participationLevel > 1);
 
   const [profile, setProfile] = useState({
     name: currentMember?.name ?? "",
@@ -774,6 +783,27 @@ function SettingsPage() {
                 </div>
               </dl>
             </Card>
+
+            {showParticipation ? (
+              <Card className="p-4">
+                <div className="flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-indigo-700" />
+                  <h2 className="text-sm font-bold text-slate-900">Your participation</h2>
+                </div>
+                <dl className="mt-3 space-y-2.5 text-xs">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Level</dt>
+                    <dd className="font-semibold text-slate-900">Level {participationLevel}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Points</dt>
+                    <dd className="font-semibold tabular-nums text-slate-900">
+                      {participationPoints.toLocaleString()}
+                    </dd>
+                  </div>
+                </dl>
+              </Card>
+            ) : null}
 
             <Card className="p-4">
               <h2 className="text-sm font-bold text-slate-900">Need help?</h2>

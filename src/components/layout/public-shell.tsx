@@ -19,7 +19,7 @@ export function Brand({
   return (
     <a href={href} className="inline-flex items-center gap-2.5">
       <BrandMark
-        className={cn("h-[30px]", inverted ? "text-white" : "text-indigo-700")}
+        className={cn("h-8", inverted ? "text-white" : "text-indigo-700")}
         title={compact ? "The Scenes" : undefined}
       />
       {!compact ? (
@@ -75,9 +75,6 @@ export function PublicHeader({ active }: { active?: string }) {
             >
               <Search className="h-4 w-4" />
               <span>Search…</span>
-              <kbd aria-hidden="true" className="ml-auto text-[10px] font-semibold text-slate-600">
-                Ctrl K
-              </kbd>
             </a>
             {user ? (
               <>

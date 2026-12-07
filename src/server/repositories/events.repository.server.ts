@@ -192,7 +192,10 @@ export class EventsRepository {
     const status = envelope.rsvp?.status;
     return {
       status:
-        status === "going" || status === "interested" || status === "waitlist" || status === "cancelled"
+        status === "going" ||
+        status === "interested" ||
+        status === "waitlist" ||
+        status === "cancelled"
           ? status
           : "cancelled",
       changed: envelope.changed === true,
