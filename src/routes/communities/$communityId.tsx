@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, Check, Globe2, Lock, Star, Users } from "lucide-react";
 import { CourseCard, EventCard } from "@/components/domain/cards";
@@ -21,6 +21,14 @@ import { events, getCreator, members, posts } from "@/data/seed";
 import type { EventItem } from "@/data/types";
 import { toEventItems } from "@/features/events/event-adapter";
 import { getPublicCommunityEvents } from "@/features/events/events.functions";
+import {
+  getCommunityBranding,
+  getCommunityJoinQuestions,
+  getCommunityLinks,
+  joinCommunityWithAnswers,
+} from "@/features/community/community.functions";
+import type { CommunityLink, MembershipQuestion } from "@/features/community/community-wire";
+import type { PublicBranding } from "@/features/community/community-wire";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 
@@ -34,11 +42,22 @@ export const Route = createFileRoute("/communities/$communityId")({
     if (!community) throw notFound();
     const mode = await resolveRuntimeDataMode();
     let publicEvents: EventItem[] = [];
+    let branding: PublicBranding | null = null;
+    let links: CommunityLink[] = [];
+    let questions: MembershipQuestion[] = [];
     if (mode !== "fixtures") {
       const result = await getPublicCommunityEvents({ data: { communityId: community.id } });
       publicEvents = result.ok ? toEventItems(result.data.events, community.slug) : [];
+      const [brandingResult, linksResult, questionsResult] = await Promise.all([
+        getCommunityBranding({ data: { communityId: community.id } }),
+        getCommunityLinks({ data: { communityId: community.id } }),
+        getCommunityJoinQuestions({ data: { communityId: community.id } }),
+      ]);
+      branding = brandingResult.ok ? brandingResult.data : null;
+      links = linksResult.ok ? linksResult.data : [];
+      questions = questionsResult.ok ? questionsResult.data : [];
     }
-    return { community, courses: catalog.courses, publicEvents };
+    return { community, courses: catalog.courses, publicEvents, branding, links, questions };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.community.name ?? "Community"} — The Scenes` }],
@@ -47,8 +66,9 @@ export const Route = createFileRoute("/communities/$communityId")({
 });
 
 function PublicCommunityPage() {
-  const { community, courses, publicEvents } = Route.useLoaderData();
-  const { state, joinCommunity, leaveCommunity, dataMode } = useApp();
+  const { community, courses, publicEvents, branding, links, questions } = Route.useLoaderData();
+  const { state, currentMember, joinCommunity, leaveCommunity, dataMode } = useApp();
+  const router = useRouter();
   const connected = dataMode !== "fixtures";
   const creator = connected ? undefined : getCreator(community.creatorHandle);
   const communityCourses = courses.filter((course) => course.communitySlug === community.slug);
@@ -63,7 +83,19 @@ function PublicCommunityPage() {
   const [tab, setTab] = useState("about");
   const [membershipPending, setMembershipPending] = useState(false);
   const joined = state.joined.includes(community.slug);
-  const screeningQuestions = connected ? [] : (community.screeningQuestions ?? []);
+  const screeningQuestions = connected
+    ? questions.map((question) => ({
+        id: question.id,
+        prompt: question.prompt,
+        kind: question.kind,
+        options: question.options,
+      }))
+    : (community.screeningQuestions ?? []).map((prompt) => ({
+        id: prompt,
+        prompt,
+        kind: "text" as const,
+        options: [] as string[],
+      }));
   const [showScreening, setShowScreening] = useState(false);
   const [screeningAnswers, setScreeningAnswers] = useState<string[]>(() =>
     screeningQuestions.map(() => ""),
@@ -79,6 +111,24 @@ function PublicCommunityPage() {
       if (joined) {
         await leaveCommunity(community.slug);
         toast("Community left", `${community.name} was removed from your home.`);
+      } else if (connected) {
+        const answers: Record<string, string> = {};
+        for (const question of screeningQuestions) {
+          answers[question.id] = screeningAnswers[screeningQuestions.indexOf(question)] ?? "";
+        }
+        const result = await joinCommunityWithAnswers({
+          data: { communityId: community.id, answers },
+        });
+        if (!result.ok) throw new Error(result.error.message);
+        setShowScreening(false);
+        setScreeningAnswers([]);
+        toast(
+          "Welcome to the scene",
+          result.data.active === false
+            ? "Your request was sent. You will get access once a moderator approves it."
+            : "You are a member. Your answers were sent to the moderators.",
+        );
+        await router.invalidate();
       } else {
         await joinCommunity(community.slug);
         toast("Welcome to the scene", "Membership is saved to your account.");
@@ -96,6 +146,11 @@ function PublicCommunityPage() {
   const requestMembership = () => {
     if (joined) {
       void toggleJoin();
+      return;
+    }
+    if (connected && !currentMember) {
+      toast("Sign in to join", "Create an account or sign in, then join from here.");
+      window.location.href = "/login";
       return;
     }
     if (screeningQuestions.length && !showScreening) {
@@ -188,26 +243,51 @@ function PublicCommunityPage() {
                 <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
                   <p className="text-xs font-bold text-indigo-900">Membership questions</p>
                   <p className="mt-1 text-[11px] leading-4 text-indigo-800">
-                    Answer all {screeningQuestions.length} questions to join. Answers stay local to
-                    this preview and are not sent to a server.
+                    Answer all {screeningQuestions.length} questions to join.{" "}
+                    {connected
+                      ? "Your answers are sent to the moderators."
+                      : "Answers stay local to this preview and are not sent to a server."}
                   </p>
                   <div className="mt-3 space-y-2.5">
                     {screeningQuestions.map((question, index) => (
                       <label
-                        key={question}
+                        key={question.id}
                         className="block text-[11px] font-semibold text-slate-700"
                       >
-                        {question}
-                        <textarea
-                          value={screeningAnswers[index]}
-                          onChange={(event) =>
-                            setScreeningAnswers((current) =>
-                              current.map((value, i) => (i === index ? event.target.value : value)),
-                            )
-                          }
-                          rows={2}
-                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-800 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
-                        />
+                        {question.prompt}
+                        {question.kind === "multiple_choice" && question.options.length ? (
+                          <select
+                            value={screeningAnswers[index] ?? ""}
+                            onChange={(event) =>
+                              setScreeningAnswers((current) =>
+                                current.map((value, i) =>
+                                  i === index ? event.target.value : value,
+                                ),
+                              )
+                            }
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-800"
+                          >
+                            <option value="">Choose one</option>
+                            {question.options.map((option) => (
+                              <option key={option} value={option}>
+                                {option}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <textarea
+                            value={screeningAnswers[index]}
+                            onChange={(event) =>
+                              setScreeningAnswers((current) =>
+                                current.map((value, i) =>
+                                  i === index ? event.target.value : value,
+                                ),
+                              )
+                            }
+                            rows={2}
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-800 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+                          />
+                        )}
                       </label>
                     ))}
                   </div>
@@ -267,9 +347,57 @@ function PublicCommunityPage() {
                       </div>
                     ))}
                   </div>
+                  {branding?.aboutBody ? (
+                    <div className="mt-8">
+                      <h3 className="text-sm font-bold text-slate-900">About this community</h3>
+                      <div className="mt-2 space-y-3 text-[15px] leading-7 text-slate-700">
+                        {branding.aboutBody
+                          .split(/\n{2,}/)
+                          .map((paragraph) => paragraph.trim())
+                          .filter(Boolean)
+                          .map((paragraph) => (
+                            <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+                          ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  {links.length ? (
+                    <div className="mt-8">
+                      <h3 className="text-sm font-bold text-slate-900">Links</h3>
+                      <ul className="mt-2 space-y-1.5">
+                        {links.map((link) => (
+                          <li key={link.id}>
+                            <a
+                              href={link.url}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline"
+                            >
+                              {link.label}
+                              {link.visibility === "members" ? (
+                                <Badge tone="slate">Members</Badge>
+                              ) : null}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {branding?.keywords.length ? (
+                    <div className="mt-8">
+                      <h3 className="text-sm font-bold text-slate-900">Topics</h3>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {branding.keywords.map((keyword) => (
+                          <Badge key={keyword} tone="slate">
+                            {keyword}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                   {connected ? (
                     <p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-                      Community conversations and member directories are not available yet.
+                      Open the community to read the latest conversations in the feed.
                     </p>
                   ) : (
                     <>

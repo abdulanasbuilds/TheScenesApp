@@ -52,13 +52,19 @@ export type Database = {
       }
       communities: {
         Row: {
+          about_body: string
           accent_hue: number
+          cover_url: string | null
           created_at: string
           description: string
           discoverability: string
+          group_color: string
+          icon_url: string | null
           id: string
           join_policy: string
+          keywords: string[]
           languages: string[]
+          logo_url: string | null
           name: string
           privacy: string
           published_at: string | null
@@ -66,16 +72,24 @@ export type Database = {
           status: string
           tagline: string
           updated_at: string
+          welcome_enabled: boolean
+          welcome_message: string
           workspace_id: string
         }
         Insert: {
+          about_body?: string
           accent_hue: number
+          cover_url?: string | null
           created_at?: string
           description: string
           discoverability?: string
+          group_color?: string
+          icon_url?: string | null
           id?: string
           join_policy: string
+          keywords?: string[]
           languages: string[]
+          logo_url?: string | null
           name: string
           privacy: string
           published_at?: string | null
@@ -83,16 +97,24 @@ export type Database = {
           status: string
           tagline: string
           updated_at?: string
+          welcome_enabled?: boolean
+          welcome_message?: string
           workspace_id: string
         }
         Update: {
+          about_body?: string
           accent_hue?: number
+          cover_url?: string | null
           created_at?: string
           description?: string
           discoverability?: string
+          group_color?: string
+          icon_url?: string | null
           id?: string
           join_policy?: string
+          keywords?: string[]
           languages?: string[]
+          logo_url?: string | null
           name?: string
           privacy?: string
           published_at?: string | null
@@ -100,6 +122,8 @@ export type Database = {
           status?: string
           tagline?: string
           updated_at?: string
+          welcome_enabled?: boolean
+          welcome_message?: string
           workspace_id?: string
         }
         Relationships: [
@@ -275,32 +299,44 @@ export type Database = {
       }
       community_posts: {
         Row: {
+          action_prompt: string | null
           author_id: string
           body: string
+          category_id: string | null
           community_id: string
           created_at: string
           id: string
           image_url: string | null
+          is_action: boolean
+          is_pinned: boolean
           title: string | null
           updated_at: string
         }
         Insert: {
+          action_prompt?: string | null
           author_id: string
           body: string
+          category_id?: string | null
           community_id: string
           created_at?: string
           id?: string
           image_url?: string | null
+          is_action?: boolean
+          is_pinned?: boolean
           title?: string | null
           updated_at?: string
         }
         Update: {
+          action_prompt?: string | null
           author_id?: string
           body?: string
+          category_id?: string | null
           community_id?: string
           created_at?: string
           id?: string
           image_url?: string | null
+          is_action?: boolean
+          is_pinned?: boolean
           title?: string | null
           updated_at?: string
         }
@@ -317,6 +353,292 @@ export type Database = {
             columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_posts_category_fk"
+            columns: ["community_id", "category_id"]
+            isOneToOne: false
+            referencedRelation: "community_post_categories"
+            referencedColumns: ["community_id", "id"]
+          },
+        ]
+      }
+      community_post_categories: {
+        Row: {
+          community_id: string
+          created_at: string
+          emoji: string
+          id: string
+          name: string
+          position: number
+          posting_permission: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          name: string
+          position?: number
+          posting_permission?: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          name?: string
+          position?: number
+          posting_permission?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_post_categories_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_post_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_post_reactions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_post_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_post_action_completions: {
+        Row: {
+          completed_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_post_action_completions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_post_action_completions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_membership_questions: {
+        Row: {
+          community_id: string
+          created_at: string
+          id: string
+          kind: string
+          options: string[]
+          position: number
+          prompt: string
+          required: boolean
+          updated_at: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          id?: string
+          kind?: string
+          options?: string[]
+          position?: number
+          prompt: string
+          required?: boolean
+          updated_at?: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          options?: string[]
+          position?: number
+          prompt?: string
+          required?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_membership_questions_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_membership_answers: {
+        Row: {
+          answer: string
+          community_id: string
+          created_at: string
+          question_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          answer: string
+          community_id: string
+          created_at?: string
+          question_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answer?: string
+          community_id?: string
+          created_at?: string
+          question_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_membership_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "community_membership_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_membership_answers_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_membership_answers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_links: {
+        Row: {
+          community_id: string
+          created_at: string
+          id: string
+          label: string
+          position: number
+          updated_at: string
+          url: string
+          visibility: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          id?: string
+          label: string
+          position?: number
+          updated_at?: string
+          url: string
+          visibility?: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          id?: string
+          label?: string
+          position?: number
+          updated_at?: string
+          url?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_links_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_level_rewards: {
+        Row: {
+          community_id: string
+          created_at: string
+          level: number
+          reward: string
+          updated_at: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          level: number
+          reward: string
+          updated_at?: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          level?: number
+          reward?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_level_rewards_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
             referencedColumns: ["id"]
           },
         ]
@@ -430,8 +752,10 @@ export type Database = {
       courses: {
         Row: {
           access: string
+          access_level: number
           category_id: string | null
           community_id: string
+          cover_url: string | null
           created_at: string
           description: string
           id: string
@@ -447,8 +771,10 @@ export type Database = {
         }
         Insert: {
           access: string
+          access_level?: number
           category_id?: string | null
           community_id: string
+          cover_url?: string | null
           created_at?: string
           description: string
           id?: string
@@ -464,8 +790,10 @@ export type Database = {
         }
         Update: {
           access?: string
+          access_level?: number
           category_id?: string | null
           community_id?: string
+          cover_url?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -771,6 +1099,7 @@ export type Database = {
           slug: string
           summary: string
           title: string
+          unlock_after_days: number
           updated_at: string
         }
         Insert: {
@@ -785,6 +1114,7 @@ export type Database = {
           slug: string
           summary: string
           title: string
+          unlock_after_days?: number
           updated_at?: string
         }
         Update: {
@@ -799,6 +1129,7 @@ export type Database = {
           slug?: string
           summary?: string
           title?: string
+          unlock_after_days?: number
           updated_at?: string
         }
         Relationships: [
@@ -1347,6 +1678,165 @@ export type Database = {
       }
       community_public_events: {
         Args: { p_community_id: string; p_limit?: number }
+        Returns: Json
+      }
+      creator_update_community_profile: {
+        Args: {
+          p_community_id: string
+          p_cover_url: string | null
+          p_icon_url: string | null
+          p_logo_url: string | null
+          p_about_body: string
+          p_group_color: string
+          p_keywords: string[]
+          p_welcome_message: string
+          p_welcome_enabled: boolean
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_create_post_category: {
+        Args: {
+          p_community_id: string
+          p_name: string
+          p_emoji: string
+          p_posting_permission: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_update_post_category: {
+        Args: {
+          p_category_id: string
+          p_name: string
+          p_emoji: string
+          p_posting_permission: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_delete_post_category: {
+        Args: { p_category_id: string; p_request_id: string }
+        Returns: Json
+      }
+      publish_community_post: {
+        Args: {
+          p_community_id: string
+          p_title: string | null
+          p_body: string
+          p_category_id: string | null
+          p_is_action: boolean
+          p_action_prompt: string | null
+          p_is_pinned: boolean
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      update_community_post_details: {
+        Args: {
+          p_post_id: string
+          p_title: string | null
+          p_body: string
+          p_category_id: string | null
+          p_action_prompt: string | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      set_community_post_pinned: {
+        Args: { p_post_id: string; p_pinned: boolean; p_request_id: string }
+        Returns: Json
+      }
+      toggle_community_post_reaction: {
+        Args: { p_post_id: string; p_emoji: string; p_request_id: string }
+        Returns: Json
+      }
+      set_community_post_action_completion: {
+        Args: { p_post_id: string; p_completed: boolean; p_request_id: string }
+        Returns: Json
+      }
+      creator_add_membership_question: {
+        Args: {
+          p_community_id: string
+          p_prompt: string
+          p_kind: string
+          p_options: string[]
+          p_required: boolean
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      is_community_manager: {
+        Args: { p_community_id: string };
+        Returns: boolean;
+      };
+      creator_update_membership_question: {
+        Args: {
+          p_question_id: string;
+          p_prompt: string;
+          p_kind: string;
+          p_options: string[];
+          p_required: boolean;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
+      creator_delete_membership_question: {
+        Args: { p_question_id: string; p_request_id: string }
+        Returns: Json
+      }
+      join_community_with_answers: {
+        Args: {
+          p_community_id: string
+          p_answers: Json
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_upsert_community_link: {
+        Args: {
+          p_community_id: string
+          p_link_id: string | null
+          p_label: string
+          p_url: string
+          p_visibility: string
+          p_position: number | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_delete_community_link: {
+        Args: { p_link_id: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_set_community_level_reward: {
+        Args: {
+          p_community_id: string
+          p_level: number
+          p_reward: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_delete_community_level_reward: {
+        Args: { p_community_id: string; p_level: number; p_request_id: string }
+        Returns: Json
+      }
+      creator_update_course_branding: {
+        Args: {
+          p_course_id: string
+          p_cover_url: string | null
+          p_access_level: number
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_set_lesson_release: {
+        Args: {
+          p_lesson_id: string
+          p_unlock_after_days: number
+          p_request_id: string
+        }
         Returns: Json
       }
     }

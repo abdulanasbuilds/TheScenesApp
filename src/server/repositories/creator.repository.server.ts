@@ -512,14 +512,16 @@ export class CreatorRepository {
       this.client
         .from("communities")
         .select(
-          "id, slug, name, tagline, description, privacy, join_policy, status, accent_hue, languages",
+          "id, slug, name, tagline, description, privacy, join_policy, status, accent_hue, languages, cover_url, icon_url, logo_url, about_body, group_color, keywords, welcome_message, welcome_enabled",
         )
         .eq("workspace_id", workspaceRow.id)
         .order("created_at")
         .limit(1),
       this.client
         .from("courses")
-        .select("id, slug, community_id, title, subtitle, description, level, status")
+        .select(
+          "id, slug, community_id, title, subtitle, description, level, status, cover_url, access_level",
+        )
         .eq("workspace_id", workspaceRow.id)
         .order("created_at"),
     ]);
@@ -548,6 +550,14 @@ export class CreatorRepository {
         accentHue: communityRow.accent_hue,
         languages: communityRow.languages,
         categoryId: (links ?? [])[0]?.category_id ?? null,
+        coverUrl: communityRow.cover_url,
+        iconUrl: communityRow.icon_url,
+        logoUrl: communityRow.logo_url,
+        aboutBody: communityRow.about_body ?? "",
+        groupColor: communityRow.group_color ?? "#4338ca",
+        keywords: communityRow.keywords ?? [],
+        welcomeMessage: communityRow.welcome_message ?? "",
+        welcomeEnabled: communityRow.welcome_enabled ?? false,
       };
     }
 
@@ -570,6 +580,7 @@ export class CreatorRepository {
       duration_minutes: number;
       is_preview: boolean;
       position: number;
+      unlock_after_days: number;
     }> = [];
     let contents: Array<{ lesson_id: string; body: Json }> = [];
     let resources: Array<{
@@ -591,7 +602,7 @@ export class CreatorRepository {
         this.client
           .from("lessons")
           .select(
-            "id, course_id, module_id, title, summary, kind, duration_minutes, is_preview, position",
+            "id, course_id, module_id, title, summary, kind, duration_minutes, is_preview, position, unlock_after_days",
           )
           .in("course_id", courseIds)
           .order("position"),
@@ -649,6 +660,7 @@ export class CreatorRepository {
           position: lesson.position,
           body: bodyByLesson.get(lesson.id) ?? [],
           resources: resourcesByLesson.get(lesson.id) ?? [],
+          unlockAfterDays: lesson.unlock_after_days,
         },
       ]);
     }
@@ -684,6 +696,8 @@ export class CreatorRepository {
       status: row.status as CreatorCourse["status"],
       outcomes: outcomesByCourse.get(row.id) ?? [],
       modules: modulesByCourse.get(row.id) ?? [],
+      coverUrl: row.cover_url,
+      accessLevel: row.access_level,
     }));
 
     return {

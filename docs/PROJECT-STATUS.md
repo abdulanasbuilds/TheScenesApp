@@ -1,6 +1,6 @@
-﻿# The Scenes â€” Current Project Status
+# The Scenes â€” Current Project Status
 
-**Last updated:** 5 December 2026
+**Last updated:** 7 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
 founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 remains
 limited to the approved slices; P4-S6 (web push) and P4-S7 (R2) remain not approved.
@@ -9,6 +9,35 @@ real and starts empty of fictional users, communities and courses.
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
+
+## Community parity: categories, screening, links and course release - 7 December 2026
+
+On the founder's instruction to reach Skool feature parity for community management, a single additive
+migration `mvp_0027_community_parity` was written for the live project. **It has not been applied**: it
+needs the founder's approval before any hosted change.
+
+**What the migration adds (code and schema, ready to apply).** Communities gain cover, icon and logo
+images, an About page body, a group colour, discovery keywords, and an optional welcome message with an
+on/off switch. New tables store post categories with their own posting permission, post reactions,
+actionable-post completion per member, membership screening questions and answers, community links
+(public or members-only) and level rewards. Courses gain a cover image and a minimum member level;
+lessons gain a drip-release day count. Nineteen new command functions cover every write, each
+SECURITY DEFINER with `auth.uid()` derived internally and a required request id; `can_post_in_community`
+and `private.can_moderate_community_content` decide who may write.
+
+**What a member now sees.** The connected feed has category chips, search, a composer, reactions, one
+click completion on onboarding posts, pinned posts, and a real post thread with replies and moderator
+tools. The public community page renders the About copy, links, keywords and the membership questions
+before joining, and joining with answers sends them to the moderators. The creator workspace gained
+branding and About, post categories, membership questions, links, level rewards, course cover and
+access level, and per-lesson drip release.
+
+**Verification on this tree.** `bun run typecheck`, `bun run verify:client-boundary` and `bun run build`
+pass; `eslint` is clean on every changed file; the unit suite is **279 passed, 0 failed**, including a
+new `tests/unit/community-parity-schemas.test.ts` covering all sixteen new input contracts. Local
+development runs in fixtures mode with an empty, honestly empty catalogue, so the new connected
+surfaces cannot be exercised in a browser here; that check belongs to the founder after the migration is
+applied to the deployed app.
 
 ## Real events, real participation and an app lock - 5 December 2026
 

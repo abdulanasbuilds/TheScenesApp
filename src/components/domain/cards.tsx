@@ -94,11 +94,7 @@ export function CommunityCard({
           </div>
           {!compact ? (
             <div className="mt-4 flex items-center gap-2">
-              <Avatar
-                name={creator?.name ?? "Creator"}
-                src={creator?.avatarUrl ?? undefined}
-                size={26}
-              />
+              <Avatar name={creator?.name ?? "Creator"} size={26} />
               <span className="min-w-0 truncate text-xs font-medium text-slate-600">
                 By {creator?.name ?? `@${community.creatorHandle}`}
               </span>
@@ -178,11 +174,7 @@ export function CommunityRow({ community }: { community: Community }) {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <Avatar
-          name={creator?.name ?? community.creatorHandle}
-          src={creator?.avatarUrl ?? undefined}
-          size={24}
-        />
+        <Avatar name={creator?.name ?? community.creatorHandle} size={24} />
         <span className="truncate text-xs font-medium text-slate-700">
           {creator?.name ?? `@${community.creatorHandle}`}
         </span>
@@ -215,11 +207,7 @@ export function CourseCard({ course, progress }: { course: Course; progress?: nu
             {course.subtitle}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-            <Avatar
-              name={course.instructorName ?? instructor?.name ?? "Instructor"}
-              src={instructor?.avatarUrl ?? course.instructorAvatarUrl ?? undefined}
-              size={25}
-            />
+            <Avatar name={course.instructorName ?? instructor?.name ?? "Instructor"} size={25} />
             <span>
               {course.instructorName ?? instructor?.name ?? `@${course.instructorHandle}`}
             </span>
@@ -244,6 +232,12 @@ export function CourseCard({ course, progress }: { course: Course; progress?: nu
   );
 }
 
+export type EventRsvpControl = Readonly<{
+  status: "going" | "interested" | "cancelled" | "waitlist" | null;
+  pending?: boolean;
+  onSelect: (status: "going" | "interested" | "cancelled") => void;
+}>;
+
 export function EventCard({
   event,
   compact = false,
@@ -251,20 +245,14 @@ export function EventCard({
 }: {
   event: EventItem;
   compact?: boolean;
-  /**
-   * Connected, server-backed RSVP. When provided the card reflects and writes the caller's real RSVP;
-   * when omitted it falls back to the local preview store used by the fixture experience.
-   */
-  rsvp?: {
-    status: "going" | "interested" | "waitlist" | "cancelled" | null;
-    pending?: boolean;
-    onSelect: (status: "going" | "interested" | "cancelled") => void;
-  };
+  rsvp?: EventRsvpControl;
 }) {
   const host = getCreator(event.hostHandle);
   const { state, toggleRsvp } = useApp();
   const { toast } = useToast();
-  const going = rsvp ? rsvp.status === "going" : state.rsvps.includes(event.id);
+  const fixtureGoing = state.rsvps.includes(event.id);
+  const going = rsvp ? rsvp.status === "going" : fixtureGoing;
+  const interested = rsvp ? rsvp.status === "interested" : false;
   return (
     <Card className={cn("p-4", compact && "p-3.5")}>
       <div className="flex gap-3">
@@ -284,38 +272,61 @@ export function EventCard({
             {event.title}
           </a>
           <p className="mt-1 text-xs text-slate-500">
-            {formatTime(event.start)} · {event.timezone}
-            {host?.name ? ` · ${host.name}` : ""}
+            {formatTime(event.start)} · {event.timezone} · {host?.name}
           </p>
         </div>
       </div>
       {!compact ? (
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           <span className="text-xs text-slate-500">{event.attendees} going</span>
-          <Button
-            variant={going ? "secondary" : "soft"}
-            size="sm"
-            disabled={rsvp?.pending}
-            onClick={() => {
-              if (rsvp) {
-                rsvp.onSelect(going ? "cancelled" : "going");
-                return;
-              }
-              toggleRsvp(event.id);
-              toast(
-                going ? "RSVP removed" : "You’re on the list",
-                going ? undefined : "Your RSVP is kept in this browser until events are connected.",
-              );
-            }}
-          >
-            {going ? (
-              <span className="inline-flex items-center gap-1">
-                <Check className="h-3.5 w-3.5" aria-hidden="true" /> Going
-              </span>
-            ) : (
-              "RSVP"
-            )}
-          </Button>
+          {rsvp ? (
+            <span className="flex items-center gap-1.5">
+              <Button
+                variant={going ? "secondary" : "soft"}
+                size="sm"
+                disabled={rsvp.pending ?? false}
+                aria-pressed={going}
+                onClick={() => rsvp.onSelect(going ? "cancelled" : "going")}
+              >
+                {going ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> Going
+                  </span>
+                ) : (
+                  "Going"
+                )}
+              </Button>
+              <Button
+                variant={interested ? "secondary" : "ghost"}
+                size="sm"
+                disabled={rsvp.pending ?? false}
+                aria-pressed={interested}
+                onClick={() => rsvp.onSelect(interested ? "cancelled" : "interested")}
+              >
+                Interested
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant={going ? "secondary" : "soft"}
+              size="sm"
+              onClick={() => {
+                toggleRsvp(event.id);
+                toast(
+                  going ? "RSVP removed" : "You’re on the list",
+                  going ? undefined : "Your RSVP is kept in this browser until events are connected.",
+                );
+              }}
+            >
+              {going ? (
+                <span className="inline-flex items-center gap-1">
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" /> Going
+                </span>
+              ) : (
+                "RSVP"
+              )}
+            </Button>
+          )}
         </div>
       ) : null}
     </Card>
@@ -357,11 +368,7 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-600">{product.blurb}</p>
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           <div className="flex items-center gap-2">
-            <Avatar
-              name={creator?.name ?? "Creator"}
-              src={creator?.avatarUrl ?? undefined}
-              size={24}
-            />
+            <Avatar name={creator?.name ?? "Creator"} size={24} />
             <span className="text-xs font-medium text-slate-600">{creator?.name}</span>
           </div>
         </div>
@@ -402,7 +409,6 @@ export function PostCard({ post, detailHref }: { post: Post; detailHref?: string
           <a href={`/c/${post.communitySlug}/members/${post.authorId}`}>
             <Avatar
               name={author?.name ?? "Member"}
-              src={author?.avatarUrl ?? undefined}
               size={40}
               online={
                 "online" in (author ?? {})
@@ -568,7 +574,9 @@ export function MiniLearningCard({
       className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300"
     >
       <div className="flex items-start gap-3">
-        <Play className="mt-0.5 h-4 w-4 shrink-0 fill-indigo-700 text-indigo-700" />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+          <Play className="h-4 w-4 fill-indigo-700" />
+        </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-slate-900">{title}</p>
           <p className="mt-0.5 text-xs text-slate-500">{community}</p>

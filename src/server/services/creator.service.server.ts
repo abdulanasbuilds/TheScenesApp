@@ -11,6 +11,7 @@ import { isOwnMediaUrl } from "../storage/r2.server";
 import { assertUploadRateLimit, uploadImage } from "./media.service.server";
 import type {
   AddResourceInput,
+  UploadCommunityBrandingInput,
   CreateCommunityInput,
   CreateCourseInput,
   CreateModuleInput,
@@ -181,6 +182,31 @@ export async function updateCommunity(
 ): Promise<CreatorWorkspaceSnapshot> {
   const { repo } = await requireCreator("Sign in to update your community.");
   mutationGuard(repo, await repo.updateCommunity(input, requestId));
+  return snapshotAfter(repo);
+}
+
+/**
+ * Save the community identity (tagline, description, privacy, join policy, accent, languages and the
+ * primary category). Name and slug are intentionally not editable here.
+ */
+export async function updateCommunityIdentity(
+  input: {
+    communityId: string;
+    tagline: string;
+    description: string;
+    privacy: "public" | "private";
+    joinPolicy: "open" | "invite";
+    accentHue: number;
+    languages: string[];
+    categoryId: string | null;
+  },
+  requestId: string,
+): Promise<CreatorWorkspaceSnapshot> {
+  const { repo } = await requireCreator("Sign in to update your community.");
+  mutationGuard(
+    repo,
+    await repo.updateCommunity({ ...input } as UpdateCommunityInput, requestId),
+  );
   return snapshotAfter(repo);
 }
 
@@ -368,6 +394,34 @@ export async function deletePostComment(
  * community (checked by the database), and uploads are rate-limited per account. The composer then
  * submits the returned URL with the create/update command.
  */
+export async function uploadCommunityBrandingImage(
+  input: UploadCommunityBrandingInput,
+): Promise<Readonly<{ url: string }>> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to upload an image.");
+  await assertUploadRateLimit(principal.userId);
+
+  // Community branding is a workspace-managed asset, so the caller must manage the community that
+  // will render it, not merely be a member of it.
+  const client = createRequestSupabaseClient();
+  const { data: managed, error } = await client.rpc("is_community_manager", {
+    p_community_id: input.communityId,
+  });
+  if (error) throw error;
+  if (managed !== true) {
+    throw new PublicAppError("FORBIDDEN", "You cannot change this community's images.");
+  }
+
+  const uploaded = await uploadImage({
+    userId: principal.userId,
+    kind: "post",
+    contentType: input.contentType,
+    dataBase64: input.dataBase64,
+  });
+  return { url: uploaded.url };
+}
+
 export async function uploadCommunityPostImage(
   input: UploadPostImageInput,
 ): Promise<Readonly<{ url: string }>> {

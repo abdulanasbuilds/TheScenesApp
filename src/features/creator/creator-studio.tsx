@@ -10,7 +10,9 @@ import {
   Eye,
   FileText,
   Heading,
+  ImagePlus,
   Italic,
+  Loader2,
   Layers,
   Lightbulb,
   Link2,
@@ -31,6 +33,10 @@ import {
 } from "lucide-react";
 import { CreatorShell } from "@/components/layout/creator-shell";
 import { CommunityPostsPanel } from "./community-posts";
+import { CommunityBrandingPanel, MembershipQuestionsPanel } from "./community-branding";
+import { PostCategoriesPanel } from "./community-categories";
+import { CommunityLinksPanel, LevelRewardsPanel } from "./community-extras";
+import { useCommunityStudioData } from "./community-studio-data";
 import {
   Badge,
   Button,
@@ -49,6 +55,13 @@ import {
 } from "@/components/ui";
 import type { SafeError, SafeResult } from "@/features/shared/contracts";
 import { useToast } from "@/store/app-store";
+import { updateCourseBranding, setLessonRelease } from "@/features/community/community.functions";
+import { uploadCommunityBrandingImage } from "./creator.functions";
+import {
+  ACCEPTED_IMAGE_ACCEPT,
+  readImageFile,
+  validateImageFile,
+} from "@/features/shared/image-upload";
 import { cn, formatDate } from "@/lib/utils";
 import { blocksToMarkdown, markdownToBlocks } from "@/lib/rich-text";
 import { RichContent } from "@/components/domain/rich-content";
@@ -870,15 +883,82 @@ function CommunityPanel({
       />
       <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         {community ? (
-          <>
-            <CommunityEditor snapshot={snapshot} community={community} busy={busy} run={run} />
-            <CommunityPostsPanel communityId={community.id} />
-          </>
+          <ConnectedCommunitySettings
+            snapshot={snapshot}
+            community={community}
+            busy={busy}
+            run={run}
+          />
         ) : (
           <CommunityCreator snapshot={snapshot} busy={busy} run={run} />
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * The full connected community settings surface: identity, branding and About copy, membership
+ * questions, links, level rewards and the studio's own post composer. Everything here reads and
+ * writes the real community record through RLS-scoped server functions.
+ */
+function ConnectedCommunitySettings({
+  snapshot,
+  community,
+  busy,
+  run,
+}: {
+  snapshot: CreatorWorkspaceSnapshot;
+  community: CreatorCommunity;
+  busy: boolean;
+  run: RunMutation;
+}) {
+  const { data, status, error, reload } = useCommunityStudioData(community.id);
+
+  return (
+    <div className="space-y-5">
+      <CommunityEditor snapshot={snapshot} community={community} busy={busy} run={run} />
+      <CommunityBrandingPanel key={community.id} community={community} />
+      {status === "error" ? (
+        <Card className="p-5">
+          <p className="text-sm font-semibold text-rose-700">
+            Some community settings could not be loaded. {error}
+          </p>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => void reload()}>
+            Try again
+          </Button>
+        </Card>
+      ) : status === "loading" ? (
+        <Card className="p-5">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="mt-3 h-16 w-full" />
+        </Card>
+      ) : (
+        <>
+          <PostCategoriesPanel
+            communityId={community.id}
+            categories={data.categories}
+            onChanged={() => void reload()}
+          />
+          <MembershipQuestionsPanel
+            communityId={community.id}
+            questions={data.questions}
+            onChanged={() => void reload()}
+          />
+          <CommunityLinksPanel
+            communityId={community.id}
+            links={data.links}
+            onChanged={() => void reload()}
+          />
+          <LevelRewardsPanel
+            communityId={community.id}
+            rewards={data.rewards}
+            onChanged={() => void reload()}
+          />
+        </>
+      )}
+      <CommunityPostsPanel communityId={community.id} />
+    </div>
   );
 }
 
@@ -1433,6 +1513,135 @@ function CreateCourseDialog({
   );
 }
 
+/**
+ * Course access and release controls: a cover image, the minimum member level allowed to open the
+ * course, and the numbered days after which each lesson unlocks. These are stored on the course and
+ * lesson records and enforced when a learner opens the classroom.
+ */
+function CourseReleaseControls({ course }: { course: CreatorCourse }) {
+  const { toast } = useToast();
+  const [coverUrl, setCoverUrl] = useState(course.coverUrl ?? "");
+  const [accessLevel, setAccessLevel] = useState(String(course.accessLevel ?? 0));
+  const [busy, setBusy] = useState<"cover" | "save" | null>(null);
+  const [error, setError] = useState("");
+
+  const uploadCover = async (file: File) => {
+    const problem = validateImageFile(file);
+    if (problem) {
+      toast("Choose a different image", problem);
+      return;
+    }
+    setBusy("cover");
+    try {
+      const payload = await readImageFile(file);
+      const result = await uploadCommunityBrandingImage({
+        data: { communityId: course.communityId, ...payload },
+      });
+      if (!result.ok) {
+        toast("Upload failed", result.error.message);
+        return;
+      }
+      setCoverUrl(result.data.url);
+      toast("Cover uploaded", "Save to apply it to the course.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveAccess = async () => {
+    const parsed = Number(accessLevel);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100) {
+      setError("Use a level between 0 and 100. Zero means every member.");
+      return;
+    }
+    setError("");
+    setBusy("save");
+    const result = await updateCourseBranding({
+      data: { courseId: course.id, coverUrl: coverUrl || null, accessLevel: parsed },
+    });
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.error.message);
+      return;
+    }
+    toast("Course access saved", undefined);
+  };
+
+  return (
+    <div className="border-t border-slate-200 px-5 py-4">
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="flex items-center gap-3">
+          <div className="h-16 w-24 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+            {coverUrl ? (
+              <img src={coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              <div className="flex h-full items-center justify-center text-slate-400">
+                <ImagePlus className="h-5 w-5" aria-hidden="true" />
+              </div>
+            )}
+          </div>
+          <div>
+            <label
+              htmlFor={`course-cover-${course.id}`}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {busy === "cover" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {busy === "cover" ? "Uploading" : coverUrl ? "Replace cover" : "Upload cover"}
+            </label>
+            <input
+              id={`course-cover-${course.id}`}
+              type="file"
+              accept={ACCEPTED_IMAGE_ACCEPT}
+              className="sr-only"
+              disabled={busy === "cover"}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void uploadCover(file);
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex items-end gap-2">
+          <label className="text-xs font-semibold text-slate-700" htmlFor={`access-${course.id}`}>
+            Minimum level
+            <input
+              id={`access-${course.id}`}
+              type="number"
+              min={0}
+              max={100}
+              value={accessLevel}
+              onChange={(event) => setAccessLevel(event.target.value)}
+              className="ml-2 h-8 w-16 rounded-md border border-slate-300 bg-white px-2 text-xs"
+            />
+          </label>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => void saveAccess()}
+            disabled={busy !== null}
+          >
+            Save access
+          </Button>
+        </div>
+      </div>
+      <p className="mt-2 text-[11px] leading-4 text-slate-500">
+        Level 0 means every member can open this course. A higher level only lets members at that
+        level or above open it.
+      </p>
+      {error ? (
+        <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function CourseCard({
   course,
   busy,
@@ -1525,6 +1734,8 @@ function CourseCard({
           )}
         </div>
       </div>
+
+      <CourseReleaseControls key={course.id + String(course.accessLevel ?? 0)} course={course} />
 
       <button
         type="button"
@@ -1675,9 +1886,13 @@ function LessonRow({
           {lesson.body.length === 0 ? <Badge tone="clay">No content</Badge> : null}
         </span>
         <span className="mt-0.5 block text-xs text-slate-500">
-          {lesson.durationMinutes} min · {lesson.resources.length} resources
+          {lesson.durationMinutes} min · {lesson.resources.length} resources ·{" "}
+          {lesson.unlockAfterDays
+            ? `unlocks after ${lesson.unlockAfterDays} ${lesson.unlockAfterDays === 1 ? "day" : "days"}`
+            : "available immediately"}
         </span>
       </span>
+      <LessonReleaseControl lesson={lesson} />
       <Button variant="secondary" size="sm" onClick={() => setEditing(true)} disabled={busy}>
         <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
       </Button>
@@ -1703,6 +1918,56 @@ function LessonRow({
         run={run}
       />
     </div>
+  );
+}
+
+/**
+ * Drip release for one lesson. A value of 0 opens the lesson as soon as the learner starts; a larger
+ * value keeps it locked for that many days. The classroom enforces the stored value.
+ */
+function LessonReleaseControl({ lesson }: { lesson: CreatorLesson }) {
+  const { toast } = useToast();
+  const [days, setDays] = useState(String(lesson.unlockAfterDays ?? 0));
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const parsed = Number(days);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 365) {
+      toast("Use whole days", "Enter a number of days between 0 and 365.");
+      return;
+    }
+    setBusy(true);
+    const result = await setLessonRelease({
+      data: { lessonId: lesson.id, unlockAfterDays: parsed },
+    });
+    setBusy(false);
+    if (!result.ok) {
+      toast("Release was not saved", result.error.message);
+      return;
+    }
+    toast("Release saved", parsed ? `Unlocks after ${parsed} days.` : "Unlocks immediately.");
+  };
+
+  return (
+    <span className="flex items-center gap-1">
+      <label className="sr-only" htmlFor={`unlock-${lesson.id}`}>
+        Days before {lesson.title} unlocks
+      </label>
+      <input
+        id={`unlock-${lesson.id}`}
+        type="number"
+        min={0}
+        max={365}
+        value={days}
+        onChange={(event) => setDays(event.target.value)}
+        className="h-8 w-14 rounded-md border border-slate-300 bg-white px-1.5 text-xs"
+      />
+      <span className="text-[11px] text-slate-500">days</span>
+      <Button variant="ghost" size="sm" onClick={() => void save()} disabled={busy}>
+        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="sr-only">Save release for {lesson.title}</span>
+      </Button>
+    </span>
   );
 }
 

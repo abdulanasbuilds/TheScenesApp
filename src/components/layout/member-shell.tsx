@@ -73,12 +73,7 @@ export function MemberShell({ active, children }: { active: MemberSection; child
               href="/settings"
               aria-label={`${initials(currentMember?.name ?? "Member")} — open your profile`}
             >
-              <Avatar
-                name={currentMember?.name ?? "Member"}
-                src={currentMember?.avatarUrl ?? undefined}
-                size={34}
-                online
-              />
+              <Avatar name={currentMember?.name ?? "Member"} size={34} online />
             </a>
           </div>
         </div>

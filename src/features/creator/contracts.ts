@@ -159,6 +159,8 @@ export type CreatorLesson = Readonly<{
   position: number;
   body: z.infer<typeof connectedLessonBlockSchema>[];
   resources: ReadonlyArray<{ id: string; label: string; kind: string; url: string }>;
+  /** Days after a learner starts that this lesson unlocks; 0 means immediately. */
+  unlockAfterDays?: number;
 }>;
 
 export type CreatorModule = Readonly<{
@@ -179,6 +181,9 @@ export type CreatorCourse = Readonly<{
   status: "draft" | "published" | "archived";
   outcomes: string[];
   modules: CreatorModule[];
+  coverUrl?: string | null;
+  /** Minimum member level allowed to open the course; 0 means every member. */
+  accessLevel?: number;
 }>;
 
 export type CreatorCommunity = Readonly<{
@@ -193,6 +198,16 @@ export type CreatorCommunity = Readonly<{
   accentHue: number;
   languages: string[];
   categoryId: string | null;
+  /** Branding assets stored on this deployment's media origin, or null when the default is used. */
+  coverUrl?: string | null;
+  iconUrl?: string | null;
+  logoUrl?: string | null;
+  /** Long-form About page body for the public community page. */
+  aboutBody?: string;
+  groupColor?: string;
+  keywords?: string[];
+  welcomeMessage?: string;
+  welcomeEnabled?: boolean;
 }>;
 
 export type CreatorWorkspaceSnapshot = {
@@ -256,6 +271,17 @@ export const uploadPostImageSchema = z
   })
   .strict();
 
+/** Branding image upload for a community (cover, icon or logo). */
+export const uploadCommunityBrandingSchema = z
+  .object({
+    communityId: z.string().uuid(),
+    contentType: z.enum(["image/png", "image/jpeg", "image/webp"], {
+      message: "Use a PNG, JPEG or WebP image.",
+    }),
+    dataBase64: z.string().min(1, "Choose an image.").max(8_000_000, "Keep images under 5 MB."),
+  })
+  .strict();
+
 export const deletePostSchema = z.object({
   communityId: z.string().uuid(),
   postId: z.string().uuid(),
@@ -285,6 +311,7 @@ export type CreatePostCommentInput = z.infer<typeof createPostCommentSchema>;
 export type UpdatePostCommentInput = z.infer<typeof updatePostCommentSchema>;
 export type DeletePostCommentInput = z.infer<typeof deletePostCommentSchema>;
 export type UploadPostImageInput = z.infer<typeof uploadPostImageSchema>;
+export type UploadCommunityBrandingInput = z.infer<typeof uploadCommunityBrandingSchema>;
 
 export type CreatorPostComment = Readonly<{
   id: string;

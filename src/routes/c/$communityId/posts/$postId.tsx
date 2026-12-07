@@ -1,4 +1,3 @@
-import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import {
@@ -25,29 +24,51 @@ import {
   DropdownTrigger,
   Textarea,
 } from "@/components/ui";
+import { ConnectedPostThreadPage } from "@/features/community/connected-post-thread";
+import { getCommunityPostThread } from "@/features/community/community.functions";
+import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { creators, currentUserId, getCommunity, getMember, posts as seedPosts } from "@/data/seed";
-import type { PostComment } from "@/data/types";
+import type { Community, PostComment } from "@/data/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { useApp, usePosts, useToast } from "@/store/app-store";
 
 export const Route = createFileRoute("/c/$communityId/posts/$postId")({
-  beforeLoad: async ({ params }) => {
-    await redirectConnectedMemberRoute(params.communityId);
-  },
-  loader: ({ params }) => {
-    const community = getCommunity(params.communityId);
+  loader: async ({ params }) => {
+    if ((await resolveRuntimeDataMode()) === "fixtures") {
+      const community = getCommunity(params.communityId);
+      if (!community) throw notFound();
+      return { connected: false as const, community, postId: params.postId, thread: null };
+    }
+    const catalog = await loadCatalogForRoute();
+    const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
-    return { community, postId: params.postId };
+    const result = await getCommunityPostThread({ data: { postId: params.postId } });
+    return {
+      connected: true as const,
+      community,
+      postId: params.postId,
+      thread: result.ok ? result.data : null,
+    };
   },
   head: ({ loaderData }) => {
-    const post = loaderData ? seedPosts.find((item) => item.id === loaderData.postId) : undefined;
-    return { meta: [{ title: `${post?.title ?? "Discussion"} — The Scenes` }] };
+    const title = loaderData?.connected
+      ? (loaderData.thread?.post.title ?? "Discussion")
+      : (seedPosts.find((item) => item.id === loaderData?.postId)?.title ?? "Discussion");
+    return { meta: [{ title: `${title} — The Scenes` }] };
   },
   component: PostDetailPage,
 });
 
 function PostDetailPage() {
-  const { community, postId } = Route.useLoaderData();
+  const data = Route.useLoaderData();
+  if (data.connected) {
+    return <ConnectedPostThreadPage community={data.community} thread={data.thread} />;
+  }
+  return <FixturePostDetailPage community={data.community} postId={data.postId} />;
+}
+
+function FixturePostDetailPage({ community, postId }: { community: Community; postId: string }) {
   const router = useRouter();
   const post = usePosts().find((item) => item.id === postId);
   const { state, toggleLike, addComment, currentMember } = useApp();
@@ -132,7 +153,6 @@ function PostDetailPage() {
               <div className="flex items-start gap-3">
                 <Avatar
                   name={author?.name ?? "Member"}
-                  src={author?.avatarUrl ?? undefined}
                   size={46}
                   online={Boolean(
                     "online" in (author ?? {}) && (author as { online?: boolean }).online,
@@ -258,12 +278,7 @@ function PostDetailPage() {
           <Card className="p-4 sm:p-5">
             <form onSubmit={submitComment} noValidate>
               <div className="flex gap-3">
-                <Avatar
-                  name={currentMember?.name ?? "You"}
-                  src={currentMember?.avatarUrl ?? undefined}
-                  size={38}
-                  online
-                />
+                <Avatar name={currentMember?.name ?? "You"} size={38} online />
                 <div className="min-w-0 flex-1">
                   <label htmlFor="new-comment" className="sr-only">
                     Add a comment
@@ -368,7 +383,6 @@ function Comment({
         <a href={`/c/${communitySlug}/members/${comment.authorId}`}>
           <Avatar
             name={author?.name ?? "Member"}
-            src={author?.avatarUrl ?? undefined}
             size={nested ? 30 : 36}
             online={Boolean("online" in (author ?? {}) && (author as { online?: boolean }).online)}
           />

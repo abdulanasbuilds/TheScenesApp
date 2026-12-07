@@ -11,7 +11,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { RichContent } from "@/components/domain/rich-content";
 import {
   Avatar,
   Button,
@@ -36,40 +35,13 @@ import {
 } from "./creator.functions";
 import {
   ACCEPTED_IMAGE_ACCEPT,
-  prepareImageForUpload,
+  readImageFile,
   validateImageFile,
 } from "@/features/shared/image-upload";
 import { relativeTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
 
 type LoadStatus = "loading" | "ready" | "error";
-
-/** Compact, read-only markdown preview shown under a post body field while typing. */
-function MarkdownPreview({ source }: { source: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3">
-      {source.trim() ? (
-        <RichContent source={source} className="space-y-3 text-sm leading-6" />
-      ) : (
-        <p className="text-xs text-slate-500">Nothing to preview yet.</p>
-      )}
-    </div>
-  );
-}
-
-/** Small text toggle that reveals the markdown preview for a post body field. */
-function PreviewToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={shown}
-      className="text-xs font-semibold text-indigo-700 hover:text-indigo-800"
-    >
-      {shown ? "Hide preview" : "Preview"}
-    </button>
-  );
-}
 
 function useCommunityPosts(communityId: string) {
   const [posts, setPosts] = useState<CreatorPost[]>([]);
@@ -129,7 +101,6 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
   const [editingPost, setEditingPost] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editBody, setEditBody] = useState("");
-  const [showPreview, setShowPreview] = useState(false);
 
   const attachImage = async (file: File) => {
     const problem = validateImageFile(file);
@@ -139,7 +110,7 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
     }
     setImageBusy(true);
     try {
-      const payload = await prepareImageForUpload(file);
+      const payload = await readImageFile(file);
       const result = await uploadCommunityPostImage({ data: { communityId, ...payload } });
       if (!result.ok) {
         toast("Upload failed", result.error.message);
@@ -219,7 +190,7 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
               placeholder="A short headline"
             />
           </Field>
-          <Field label="Post" htmlFor="post-body" required hint="Markdown supported">
+          <Field label="Post" htmlFor="post-body" required>
             <Textarea
               id="post-body"
               value={body}
@@ -229,7 +200,6 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
               className="min-h-24"
             />
           </Field>
-          {showPreview ? <MarkdownPreview source={body} /> : null}
           <div className="flex flex-wrap items-center gap-2">
             <label
               className={buttonClass("secondary", "sm", imageBusy ? "opacity-60" : "")}
@@ -267,13 +237,7 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
             />
           ) : null}
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-slate-500">{body.trim().length}/8000</span>
-              <PreviewToggle
-                shown={showPreview}
-                onToggle={() => setShowPreview((value) => !value)}
-              />
-            </div>
+            <span className="text-xs text-slate-500">{body.trim().length}/8000</span>
             <Button type="submit" disabled={busy || !body.trim()}>
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -371,7 +335,6 @@ function PostCard({
   ) => Promise<boolean>;
 }) {
   const [comment, setComment] = useState("");
-  const [showEditPreview, setShowEditPreview] = useState(false);
 
   const submitComment = async (event: FormEvent) => {
     event.preventDefault();
@@ -458,7 +421,7 @@ function PostCard({
               onChange={(event) => onEditTitle(event.target.value)}
             />
           </Field>
-          <Field label="Post" htmlFor={`edit-body-${post.id}`} required hint="Markdown supported">
+          <Field label="Post" htmlFor={`edit-body-${post.id}`} required>
             <Textarea
               id={`edit-body-${post.id}`}
               value={editBody}
@@ -467,20 +430,13 @@ function PostCard({
               className="min-h-24"
             />
           </Field>
-          {showEditPreview ? <MarkdownPreview source={editBody} /> : null}
-          <div className="flex items-center justify-between gap-3">
-            <PreviewToggle
-              shown={showEditPreview}
-              onToggle={() => setShowEditPreview((value) => !value)}
-            />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" size="sm" onClick={onCancelEdit}>
-                <X className="h-3.5 w-3.5" aria-hidden="true" /> Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={busy || !editBody.trim()}>
-                Save
-              </Button>
-            </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={onCancelEdit}>
+              <X className="h-3.5 w-3.5" aria-hidden="true" /> Cancel
+            </Button>
+            <Button type="submit" size="sm" disabled={busy || !editBody.trim()}>
+              Save
+            </Button>
           </div>
         </form>
       ) : (
@@ -488,7 +444,7 @@ function PostCard({
           {post.title ? (
             <h3 className="font-display text-base font-extrabold text-slate-900">{post.title}</h3>
           ) : null}
-          <RichContent source={post.body} className="space-y-3 text-sm leading-6" />
+          <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{post.body}</p>
           {post.imageUrl ? (
             <img
               src={post.imageUrl}

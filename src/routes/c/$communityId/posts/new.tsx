@@ -1,10 +1,10 @@
-import { redirectConnectedMemberRoute } from "@/features/community/member-route-guard";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Bold, ImagePlus, Italic, Link2, List, Paperclip, Save, Send, X } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Badge, Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
 import { currentUserId, getCommunity } from "@/data/seed";
+import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { createLocalId } from "@/lib/utils";
 import { useApp, usePosts, useToast } from "@/store/app-store";
 
@@ -12,7 +12,11 @@ type PostEditorSearch = { edit?: string };
 
 export const Route = createFileRoute("/c/$communityId/posts/new")({
   beforeLoad: async ({ params }) => {
-    await redirectConnectedMemberRoute(params.communityId);
+    // The fixture editor writes to local preview state only. Connected communities publish through
+    // the real composer on the feed, so this route must never render fixture content there.
+    if ((await resolveRuntimeDataMode()) !== "fixtures") {
+      throw redirect({ href: `/c/${encodeURIComponent(params.communityId)}` });
+    }
   },
   validateSearch: (search: Record<string, unknown>): PostEditorSearch => ({
     edit: typeof search.edit === "string" ? search.edit : undefined,

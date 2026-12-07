@@ -100,12 +100,7 @@ export function PublicHeader({ active }: { active?: string }) {
                   className="rounded-full"
                   aria-label={`${initials(currentMember?.name ?? user.name)} — open your home`}
                 >
-                  <Avatar
-                    name={currentMember?.name ?? user.name}
-                    src={currentMember?.avatarUrl ?? user.avatarUrl ?? undefined}
-                    size={34}
-                    online
-                  />
+                  <Avatar name={currentMember?.name ?? user.name} size={34} online />
                 </a>
               </>
             ) : (

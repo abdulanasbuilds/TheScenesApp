@@ -110,12 +110,7 @@ export function CreatorShell({
                   className="flex items-center gap-1 rounded-full p-0.5 pr-1 hover:bg-slate-100"
                   aria-label={`${currentMember?.name ?? "Creator"} creator account menu`}
                 >
-                  <Avatar
-                    name={currentMember?.name ?? "Creator"}
-                    src={currentMember?.avatarUrl ?? undefined}
-                    size={34}
-                    online
-                  />
+                  <Avatar name={currentMember?.name ?? "Creator"} size={34} online />
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </button>
               </DropdownTrigger>

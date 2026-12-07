@@ -1,13 +1,16 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, FilePlus2, Search, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, FilePlus2, RefreshCw, Search, X } from "lucide-react";
 import { EventCard, PostCard } from "@/components/domain/cards";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
+import type { Community } from "@/data/types";
 import { events, getCreator } from "@/data/seed";
-import type { EventItem } from "@/data/types";
-import { toEventItem } from "@/features/events/event-adapter";
-import { getCommunityEvents, getPublicCommunityEvents } from "@/features/events/events.functions";
+import {
+  ConnectedCommunityFeed,
+  ConnectedFeedEmpty,
+} from "@/features/community/connected-feed";
+import { getCommunityFeed } from "@/features/community/community.functions";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { formatCompact } from "@/lib/utils";
@@ -18,26 +21,15 @@ export const Route = createFileRoute("/c/$communityId/")({
     const catalog = await loadCatalogForRoute();
     const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
-    const mode = await resolveRuntimeDataMode();
-    let nextEvent: EventItem | null = null;
-    if (mode !== "fixtures") {
-      // A member reads the full schedule; anyone else falls back to the public projection.
-      const memberResult = await getCommunityEvents({ data: { communityId: community.id } });
-      const result = memberResult.ok
-        ? memberResult
-        : await getPublicCommunityEvents({ data: { communityId: community.id } });
-      const upcoming = result.ok
-        ? result.data.events
-            .filter(
-              (event) =>
-                event.status === "scheduled" &&
-                new Date(event.endAt ?? event.startAt).getTime() >= Date.now(),
-            )
-            .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
-        : [];
-      nextEvent = upcoming[0] ? toEventItem(upcoming[0], community.slug) : null;
+    if ((await resolveRuntimeDataMode()) === "fixtures") {
+      return { community, connected: false as const, feed: null };
     }
-    return { community, nextEvent };
+    const result = await getCommunityFeed({ data: { communityId: community.id } });
+    return {
+      community,
+      connected: true as const,
+      feed: result.ok ? result.data : null,
+    };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -50,7 +42,43 @@ export const Route = createFileRoute("/c/$communityId/")({
 });
 
 function CommunityFeedPage() {
-  const { community, nextEvent } = Route.useLoaderData();
+  const data = Route.useLoaderData();
+  if (data.connected) {
+    return (
+      <CommunityShell community={data.community} active="feed">
+        {data.feed ? (
+          <ConnectedCommunityFeed community={data.community} feed={data.feed} />
+        ) : (
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+            <ConnectedFeedUnavailable community={data.community} />
+          </div>
+        )}
+      </CommunityShell>
+    );
+  }
+  return <FixtureCommunityFeed community={data.community} />;
+}
+
+function ConnectedFeedUnavailable({ community }: { community: Community }) {
+  return (
+    <Card className="p-8 text-center">
+      <ConnectedFeedEmpty />
+      <p className="mt-3 text-sm text-slate-500">
+        This feed could not be loaded for {community.name}. Check your connection and try again.
+      </p>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="mt-3"
+        onClick={() => window.location.reload()}
+      >
+        <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Reload
+      </Button>
+    </Card>
+  );
+}
+
+function FixtureCommunityFeed({ community }: { community: Community }) {
   const { dataMode, currentMember } = useApp();
   const allPosts = usePosts();
   const posts = (dataMode === "fixtures" ? allPosts : []).filter(
@@ -59,10 +87,7 @@ function CommunityFeedPage() {
   const communityEvents =
     dataMode === "fixtures"
       ? events.filter((event) => event.communitySlug === community.slug && !event.replay)
-      : nextEvent
-        ? [nextEvent]
-        : [];
-  const featuredEvent = communityEvents[0];
+      : [];
   const creator = getCreator(community.creatorHandle);
   const categories = useMemo(
     () => ["All", ...new Set(posts.map((post) => post.category))],
@@ -143,12 +168,7 @@ function CommunityFeedPage() {
             {dataMode === "fixtures" ? (
               <>
                 <div className="flex gap-3">
-                  <Avatar
-                    name={currentMember?.name ?? "Member"}
-                    src={currentMember?.avatarUrl ?? undefined}
-                    size={40}
-                    online
-                  />
+                  <Avatar name={currentMember?.name ?? "Member"} size={40} online />
                   <a
                     href={`/c/${community.slug}/posts/new`}
                     className="flex h-10 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 px-4 text-sm text-slate-500 hover:border-slate-400 hover:bg-white"
@@ -215,12 +235,7 @@ function CommunityFeedPage() {
         >
           <Card className="p-4">
             <div className="flex items-center gap-3">
-              <Avatar
-                name={creator?.name ?? "Creator"}
-                src={creator?.avatarUrl ?? undefined}
-                size={42}
-                online
-              />
+              <Avatar name={creator?.name ?? "Creator"} size={42} online />
               <div>
                 <p className="text-sm font-bold text-slate-900">{creator?.name}</p>
                 <p className="text-xs text-slate-500">Community host</p>
@@ -235,7 +250,7 @@ function CommunityFeedPage() {
             </a>
           </Card>
 
-          {featuredEvent ? (
+          {communityEvents[0] ? (
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">
@@ -248,19 +263,7 @@ function CommunityFeedPage() {
                   View calendar
                 </a>
               </div>
-              <EventCard
-                event={featuredEvent}
-                rsvp={
-                  dataMode === "fixtures"
-                    ? undefined
-                    : {
-                        status: null,
-                        onSelect: () => {
-                          window.location.href = `/c/${community.slug}/events/${featuredEvent.id}`;
-                        },
-                      }
-                }
-              />
+              <EventCard event={communityEvents[0]} />
             </div>
           ) : null}
 

@@ -22,6 +22,7 @@ import {
   updateModuleSchema,
   updatePostCommentSchema,
   updatePostSchema,
+  uploadCommunityBrandingSchema,
   uploadPostImageSchema,
 } from "./contracts";
 
@@ -219,6 +220,17 @@ export const uploadCommunityPostImage = createServerFn({ method: "POST" })
   .handler(
     withSafeHandler(uploadPostImageSchema, async ({ data }) => {
       const { uploadCommunityPostImage: upload } =
+        await import("../../server/services/creator.service.server");
+      return upload(data);
+    }),
+  );
+
+/** Store one community branding image and return its public URL. */
+export const uploadCommunityBrandingImage = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(uploadCommunityBrandingSchema, async ({ data }) => {
+      const { uploadCommunityBrandingImage: upload } =
         await import("../../server/services/creator.service.server");
       return upload(data);
     }),

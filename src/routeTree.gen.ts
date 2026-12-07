@@ -43,6 +43,7 @@ import { Route as VariantsIndexRouteImport } from './routes/variants/index'
 import { Route as VariantsCallSheetRouteImport } from './routes/variants/call-sheet'
 import { Route as VariantsCatalogueRouteImport } from './routes/variants/catalogue'
 import { Route as VariantsNightStudioRouteImport } from './routes/variants/night-studio'
+import { Route as VariantsScreenOneRouteImport } from './routes/variants/screen-one'
 import { Route as CCommunityIdIndexRouteImport } from './routes/c/$communityId/index'
 import { Route as CCommunityIdCalendarRouteImport } from './routes/c/$communityId/calendar'
 import { Route as CCommunityIdClassroomRouteImport } from './routes/c/$communityId/classroom'
@@ -225,6 +226,11 @@ const VariantsNightStudioRoute = VariantsNightStudioRouteImport.update({
   path: '/variants/night-studio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VariantsScreenOneRoute = VariantsScreenOneRouteImport.update({
+  id: '/variants/screen-one',
+  path: '/variants/screen-one',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CCommunityIdIndexRoute = CCommunityIdIndexRouteImport.update({
   id: '/c/$communityId/',
   path: '/c/$communityId/',
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
+  '/variants/screen-one': typeof VariantsScreenOneRoute
   '/variants/': typeof VariantsIndexRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
+  '/variants/screen-one': typeof VariantsScreenOneRoute
   '/variants': typeof VariantsIndexRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
@@ -414,6 +422,7 @@ export interface FileRoutesById {
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
+  '/variants/screen-one': typeof VariantsScreenOneRoute
   '/variants/': typeof VariantsIndexRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
@@ -463,6 +472,7 @@ export interface FileRouteTypes {
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
+    | '/variants/screen-one'
     | '/variants/'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
@@ -510,6 +520,7 @@ export interface FileRouteTypes {
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
+    | '/variants/screen-one'
     | '/variants'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
@@ -557,6 +568,7 @@ export interface FileRouteTypes {
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
+    | '/variants/screen-one'
     | '/variants/'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
@@ -604,6 +616,7 @@ export interface RootRouteChildren {
   VariantsCallSheetRoute: typeof VariantsCallSheetRoute
   VariantsCatalogueRoute: typeof VariantsCatalogueRoute
   VariantsNightStudioRoute: typeof VariantsNightStudioRoute
+  VariantsScreenOneRoute: typeof VariantsScreenOneRoute
   VariantsIndexRoute: typeof VariantsIndexRoute
   CCommunityIdCalendarRoute: typeof CCommunityIdCalendarRoute
   CCommunityIdClassroomRoute: typeof CCommunityIdClassroomRouteWithChildren
@@ -855,6 +868,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VariantsNightStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/variants/screen-one': {
+      id: '/variants/screen-one'
+      path: '/variants/screen-one'
+      fullPath: '/variants/screen-one'
+      preLoaderRoute: typeof VariantsScreenOneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/c/$communityId/': {
       id: '/c/$communityId/'
       path: '/c/$communityId'
@@ -1020,6 +1040,7 @@ const rootRouteChildren: RootRouteChildren = {
   VariantsCallSheetRoute: VariantsCallSheetRoute,
   VariantsCatalogueRoute: VariantsCatalogueRoute,
   VariantsNightStudioRoute: VariantsNightStudioRoute,
+  VariantsScreenOneRoute: VariantsScreenOneRoute,
   VariantsIndexRoute: VariantsIndexRoute,
   CCommunityIdCalendarRoute: CCommunityIdCalendarRoute,
   CCommunityIdClassroomRoute: CCommunityIdClassroomRouteWithChildren,
