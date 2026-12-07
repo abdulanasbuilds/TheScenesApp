@@ -55,19 +55,13 @@ async function requirePrincipal(): Promise<{ userId: string }> {
 
 async function withWriteLimit(subjectNote: string) {
   const principal = await requirePrincipal();
-  assertRateLimit(
-    await consumeRateLimit("account-write", principal.userId),
-    subjectNote,
-  );
+  assertRateLimit(await consumeRateLimit("account-write", principal.userId), subjectNote);
   return principal;
 }
 
 async function withCreatorLimit(subjectNote: string) {
   const principal = await requirePrincipal();
-  assertRateLimit(
-    await consumeRateLimit("creator-write", principal.userId),
-    subjectNote,
-  );
+  assertRateLimit(await consumeRateLimit("creator-write", principal.userId), subjectNote);
   return principal;
 }
 
@@ -78,18 +72,14 @@ export async function getCommunityFeed(communityId: string, limit = 30): Promise
   return new CommunityContentRepository(client).findFeed(communityId, principal.userId, limit);
 }
 
-export async function getCommunityPostThread(
-  postId: string,
-): Promise<CommunityPostThread | null> {
+export async function getCommunityPostThread(postId: string): Promise<CommunityPostThread | null> {
   applyPrivateNoStoreResponse();
   const principal = await requirePrincipal();
   const client = createRequestSupabaseClient();
   return new CommunityContentRepository(client).findPostThread(postId, principal.userId);
 }
 
-export async function getCommunityBranding(
-  communityId: string,
-): Promise<CommunityBranding | null> {
+export async function getCommunityBranding(communityId: string): Promise<CommunityBranding | null> {
   applyPrivateNoStoreResponse();
   const client = createRequestSupabaseClient();
   return new CommunityContentRepository(client).findBranding(communityId);
@@ -242,7 +232,11 @@ export async function addCommunityComment(
   applyPrivateNoStoreResponse();
   await withWriteLimit("Please wait before replying again.");
   const client = createRequestSupabaseClient();
-  const result = await new CommunityCommandRepository(client).createComment(postId, body, requestId);
+  const result = await new CommunityCommandRepository(client).createComment(
+    postId,
+    body,
+    requestId,
+  );
   if (!result.ok) mapFailure(result, "Could not post the reply. Please try again.");
   return success(result);
 }
@@ -305,7 +299,10 @@ export async function updateCommunityProfile(
   applyPrivateNoStoreResponse();
   await withCreatorLimit("Please wait before saving branding changes.");
   const client = createRequestSupabaseClient();
-  const result = await new CommunityCommandRepository(client).updateProfile({ ...input, requestId });
+  const result = await new CommunityCommandRepository(client).updateProfile({
+    ...input,
+    requestId,
+  });
   if (!result.ok) mapFailure(result, "Could not save the community profile. Please try again.");
   return success(result);
 }
@@ -322,7 +319,10 @@ export async function createPostCategory(
   applyPrivateNoStoreResponse();
   await withCreatorLimit("Please wait before adding another category.");
   const client = createRequestSupabaseClient();
-  const result = await new CommunityCommandRepository(client).createCategory({ ...input, requestId });
+  const result = await new CommunityCommandRepository(client).createCategory({
+    ...input,
+    requestId,
+  });
   if (!result.ok) mapFailure(result, "Could not add the category. Please try again.");
   return success(result);
 }
@@ -339,7 +339,10 @@ export async function updatePostCategory(
   applyPrivateNoStoreResponse();
   await withCreatorLimit("Please wait before saving category changes.");
   const client = createRequestSupabaseClient();
-  const result = await new CommunityCommandRepository(client).updateCategory({ ...input, requestId });
+  const result = await new CommunityCommandRepository(client).updateCategory({
+    ...input,
+    requestId,
+  });
   if (!result.ok) mapFailure(result, "Could not save the category. Please try again.");
   return success(result);
 }
@@ -387,7 +390,10 @@ export async function updateMembershipQuestion(
   applyPrivateNoStoreResponse();
   await withCreatorLimit("Please wait before editing another question.");
   const client = createRequestSupabaseClient();
-  const result = await new CommunityCommandRepository(client).updateQuestion({ ...input, requestId });
+  const result = await new CommunityCommandRepository(client).updateQuestion({
+    ...input,
+    requestId,
+  });
   if (!result.ok) mapFailure(result, "Could not update the question. Please try again.");
   return success(result);
 }

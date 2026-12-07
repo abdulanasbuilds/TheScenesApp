@@ -387,7 +387,8 @@ function Home() {
                 Turn what you know into a place people return to.
               </h2>
               <p className="mt-4 max-w-xl text-base leading-7 text-slate-300">
-                Bring your audience together, organise what you teach and give every learner a clear next step, all in one welcoming space.
+                Bring your audience together, organise what you teach and give every learner a clear
+                next step, all in one welcoming space.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="/register?role=creator" className={buttonClass("clay", "lg")}>

@@ -203,10 +203,7 @@ export async function updateCommunityIdentity(
   requestId: string,
 ): Promise<CreatorWorkspaceSnapshot> {
   const { repo } = await requireCreator("Sign in to update your community.");
-  mutationGuard(
-    repo,
-    await repo.updateCommunity({ ...input } as UpdateCommunityInput, requestId),
-  );
+  mutationGuard(repo, await repo.updateCommunity({ ...input } as UpdateCommunityInput, requestId));
   return snapshotAfter(repo);
 }
 
