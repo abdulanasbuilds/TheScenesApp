@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, MessageCircle, Pin, PinOff, Trash2 } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Button, Card } from "@/components/ui";
+import { RichContent } from "@/components/domain/rich-content";
 import type { Community } from "@/data/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
@@ -189,9 +190,7 @@ export function ConnectedPostThreadPage({
                 {post.title}
               </h1>
             ) : null}
-            <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-slate-700">
-              {post.body}
-            </p>
+            <RichContent source={post.body} className="mt-3 text-[15px] leading-7" />
             {post.imageUrl ? (
               <img
                 src={post.imageUrl}

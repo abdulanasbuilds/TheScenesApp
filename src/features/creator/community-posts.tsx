@@ -22,6 +22,8 @@ import {
   Skeleton,
   Textarea,
 } from "@/components/ui";
+import { RichContent } from "@/components/domain/rich-content";
+import { RichTextEditor } from "@/components/domain/rich-text-editor";
 import type { CreatorPost, CreatorPostComment, CreatorPosts } from "./contracts";
 import {
   createCreatorCommunityPost,
@@ -190,16 +192,43 @@ export function CommunityPostsPanel({ communityId }: { communityId: string }) {
               placeholder="A short headline"
             />
           </Field>
-          <Field label="Post" htmlFor="post-body" required>
-            <Textarea
-              id="post-body"
-              value={body}
-              maxLength={8_000}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder="What do you want to share?"
-              className="min-h-24"
-            />
-          </Field>
+          <RichTextEditor
+            id="post-body"
+            label="Post"
+            value={body}
+            onChange={setBody}
+            placeholder="What do you want to share? Select text, then use a toolbar button to format it."
+            maxLength={8_000}
+            required
+            rows={8}
+            onUploadImage={async (file) => {
+              const problem = validateImageFile(file);
+              if (problem) {
+                toast("Choose a different image", problem);
+                return null;
+              }
+              setImageBusy(true);
+              try {
+                const payload = await readImageFile(file);
+                const result = await uploadCommunityPostImage({
+                  data: { communityId, ...payload },
+                });
+                if (!result.ok) {
+                  toast("Upload failed", result.error.message);
+                  return null;
+                }
+                return result.data.url;
+              } catch (uploadError) {
+                toast(
+                  "Upload failed",
+                  uploadError instanceof Error ? uploadError.message : "Please try again.",
+                );
+                return null;
+              } finally {
+                setImageBusy(false);
+              }
+            }}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <label
               className={buttonClass("secondary", "sm", imageBusy ? "opacity-60" : "")}
@@ -444,7 +473,7 @@ function PostCard({
           {post.title ? (
             <h3 className="font-display text-base font-extrabold text-slate-900">{post.title}</h3>
           ) : null}
-          <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{post.body}</p>
+          <RichContent source={post.body} className="text-sm leading-6" />
           {post.imageUrl ? (
             <img
               src={post.imageUrl}

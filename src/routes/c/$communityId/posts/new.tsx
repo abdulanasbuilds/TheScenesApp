@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Bold, ImagePlus, Italic, Link2, List, Paperclip, Save, Send, X } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Badge, Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
+import { RichTextEditor } from "@/components/domain/rich-text-editor";
 import { currentUserId, getCommunity } from "@/data/seed";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { createLocalId } from "@/lib/utils";
@@ -209,65 +210,19 @@ function NewPostPage() {
                   placeholder="A clear title helps people decide whether to open the post"
                 />
               </Field>
-              <div>
-                <label htmlFor="post-body" className="text-[13px] font-semibold text-slate-800">
-                  Post body
-                  <span className="text-clay-600" aria-hidden="true">
-                    {" "}
-                    *
-                  </span>
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1 rounded-t-lg border border-b-0 border-slate-300 bg-slate-50 p-2">
-                  {[
-                    [Bold, "**bold**"],
-                    [Italic, "_emphasis_"],
-                    [List, "\n- item"],
-                    [Link2, "[link](https://)"],
-                    [ImagePlus, "[image]"],
-                    [Paperclip, "[attachment]"],
-                  ].map(([Icon, token], index) => {
-                    const ToolIcon = Icon as typeof Bold;
-                    return (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() =>
-                          index < 4
-                            ? insert(String(token))
-                            : toast("Attachment unavailable", "File storage is coming soon.")
-                        }
-                        className="flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-white hover:text-slate-900"
-                        aria-label={`Insert ${String(token)}`}
-                      >
-                        <ToolIcon className="h-4 w-4" />
-                      </button>
-                    );
-                  })}
-                  <Badge tone="outline" className="ml-auto">
-                    Markdown preview
-                  </Badge>
-                </div>
-                <Textarea
-                  id="post-body"
-                  value={body}
-                  onChange={(event) => {
-                    setBody(event.target.value);
-                    if (errors.body) setErrors({ ...errors, body: "" });
-                  }}
-                  invalid={Boolean(errors.body)}
-                  className="min-h-64 rounded-t-none"
-                  placeholder="Share the constraint, what you tried and the question you want answered…"
-                />
-                {errors.body ? (
-                  <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
-                    {errors.body}
-                  </p>
-                ) : (
-                  <p className="mt-1.5 text-xs text-slate-500">
-                    {body.length} characters · be specific and give enough context
-                  </p>
-                )}
-              </div>
+              <RichTextEditor
+                id="post-body"
+                label="Post body"
+                value={body}
+                onChange={(next) => {
+                  setBody(next);
+                  if (errors.body) setErrors({ ...errors, body: "" });
+                }}
+                required
+                error={errors.body}
+                rows={12}
+                placeholder="Share the constraint, what you tried and the question you want answered…"
+              />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4">
               <Button type="button" variant="secondary" onClick={saveDraft}>

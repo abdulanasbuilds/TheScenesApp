@@ -1620,6 +1620,10 @@ export type Database = {
         Args: { p_community_id: string }
         Returns: Json
       }
+      community_leaderboard_window: {
+        Args: { p_community_id: string; p_window: string }
+        Returns: Json
+      }
       create_event: {
         Args: {
           p_community_id: string

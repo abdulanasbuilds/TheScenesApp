@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { CheckCircle2, EyeOff, MessageCircle, Pin, PinOff, Plus, Send, Trash2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
+import { RichContent } from "@/components/domain/rich-content";
 import type { Community } from "@/data/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
@@ -439,9 +440,7 @@ function ConnectedPostCard({
                 {post.title}
               </a>
             ) : null}
-            <p className="mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-700">
-              {post.body}
-            </p>
+            <RichContent source={post.body} className="mt-1.5 text-sm leading-6" />
             {post.imageUrl ? (
               <img
                 src={post.imageUrl}

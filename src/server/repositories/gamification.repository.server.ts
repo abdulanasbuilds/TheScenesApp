@@ -6,6 +6,7 @@ import {
   communityRosterSchema,
   type CommunityLeaderboard,
   type CommunityRoster,
+  type LeaderboardWindow,
 } from "../../features/gamification/contracts";
 
 type RosterResult = Readonly<{ ok: boolean; code?: string; members: CommunityRoster["members"] }>;
@@ -38,9 +39,14 @@ export class GamificationRepository {
     };
   }
 
-  async communityLeaderboard(communityId: string): Promise<LeaderboardResult> {
-    const { data, error } = await this.client.rpc("community_leaderboard", {
+  /** Standings for a real date window ("week" | "month" | "all"), not a client-side relabel. */
+  async communityLeaderboardWindow(
+    communityId: string,
+    window: LeaderboardWindow,
+  ): Promise<LeaderboardResult> {
+    const { data, error } = await this.client.rpc("community_leaderboard_window", {
       p_community_id: communityId,
+      p_window: window,
     });
     if (error) throw error;
     const parsed = communityLeaderboardSchema.safeParse((data ?? null) as Json);

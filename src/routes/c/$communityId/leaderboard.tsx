@@ -1,9 +1,14 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Award, EyeOff, Gift, Info, Trophy } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Card, Chip } from "@/components/ui";
-import type { LeaderboardEntry, LeaderboardMe } from "@/features/gamification/contracts";
+import {
+  LEADERBOARD_WINDOWS,
+  type LeaderboardEntry,
+  type LeaderboardMe,
+  type LeaderboardWindow,
+} from "@/features/gamification/contracts";
 import { getCommunityLeaderboard } from "@/features/gamification/gamification.functions";
 import { getCommunityLevelRewards } from "@/features/community/community.functions";
 import type { LevelReward } from "@/features/community/community-wire";
@@ -12,7 +17,15 @@ import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { cn, formatCompact } from "@/lib/utils";
 
 export const Route = createFileRoute("/c/$communityId/leaderboard")({
-  loader: async ({ params }) => {
+  validateSearch: (search: Record<string, unknown>) => ({
+    window:
+      typeof search.window === "string" &&
+      (LEADERBOARD_WINDOWS as readonly string[]).includes(search.window)
+        ? (search.window as LeaderboardWindow)
+        : ("all" as LeaderboardWindow),
+  }),
+  loaderDeps: ({ search }) => ({ window: search.window }),
+  loader: async ({ params, deps }) => {
     const catalog = await loadCatalogForRoute();
     const community = catalog.communities.find((item) => item.slug === params.communityId);
     if (!community) throw notFound();
@@ -24,10 +37,11 @@ export const Route = createFileRoute("/c/$communityId/leaderboard")({
         entries: [] as LeaderboardEntry[],
         me: null as LeaderboardMe | null,
         rewards: [] as LevelReward[],
+        window: deps.window,
       };
     }
     const [result, rewardsResult] = await Promise.all([
-      getCommunityLeaderboard({ data: { communityId: community.id } }),
+      getCommunityLeaderboard({ data: { communityId: community.id, window: deps.window } }),
       getCommunityLevelRewards({ data: { communityId: community.id } }),
     ]);
     const data = result.ok ? result.data : { entries: [], me: null };
@@ -38,6 +52,7 @@ export const Route = createFileRoute("/c/$communityId/leaderboard")({
       me: data.me,
       // Rewards the creator actually configured; empty means none are promised yet.
       rewards: rewardsResult.ok ? [...rewardsResult.data] : [],
+      window: deps.window,
     };
   },
   head: ({ loaderData }) => ({
@@ -45,6 +60,12 @@ export const Route = createFileRoute("/c/$communityId/leaderboard")({
   }),
   component: LeaderboardPage,
 });
+
+const WINDOW_LABELS: Record<LeaderboardWindow, string> = {
+  week: "This week",
+  month: "This month",
+  all: "All time",
+};
 
 // The default level ladder: names and thresholds only. Rewards belong to the creator and are read
 // from their configuration, so nothing here promises a perk that was never set up.
@@ -75,7 +96,25 @@ type Row = {
 };
 
 function LeaderboardPage() {
-  const { community, connected, entries, me, rewards } = Route.useLoaderData();
+  const { community, connected, entries, me, rewards, window } = Route.useLoaderData();
+  const router = useRouter();
+  const [windowBusy, setWindowBusy] = useState(false);
+
+  // Each window is a real server read: the loader re-runs and the database re-ranks the ledger.
+  const changeWindow = async (next: LeaderboardWindow) => {
+    if (next === window || windowBusy) return;
+    setWindowBusy(true);
+    try {
+      await router.navigate({
+        to: "/c/$communityId/leaderboard",
+        params: { communityId: community.slug },
+        search: { window: next },
+        replace: true,
+      });
+    } finally {
+      setWindowBusy(false);
+    }
+  };
   const [privateMode, setPrivateMode] = useState(false);
 
   const rows = useMemo<Row[]>(() => {
@@ -141,11 +180,26 @@ function LeaderboardPage() {
               </p>
             </div>
             {connected ? (
-              <Badge tone="outline">All time</Badge>
+              <div className="flex gap-2">
+                {LEADERBOARD_WINDOWS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => void changeWindow(value)}
+                    disabled={windowBusy}
+                    aria-pressed={window === value}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60",
+                      window === value
+                        ? "border-indigo-700 bg-indigo-700 text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                    )}
+                  >
+                    {WINDOW_LABELS[value]}
+                  </button>
+                ))}
+              </div>
             ) : (
-              // The leaderboard totals are all-time, so a week/month filter would be a control that
-              // changes nothing. All-time is shown as a fixed label until the server can group
-              // points by window.
               <Chip active>All time</Chip>
             )}
           </div>

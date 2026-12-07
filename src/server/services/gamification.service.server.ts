@@ -7,6 +7,7 @@ import { PublicAppError } from "../../features/shared/safe-handler";
 import type {
   CommunityLeaderboard,
   CommunityRoster,
+  LeaderboardWindow,
 } from "../../features/gamification/contracts";
 
 function mapFailure(code: string | undefined): PublicAppError {
@@ -36,12 +37,13 @@ export async function getCommunityRoster(communityId: string): Promise<Community
 /** The top members by points plus the caller's own standing. */
 export async function getCommunityLeaderboard(
   communityId: string,
+  window: LeaderboardWindow,
 ): Promise<CommunityLeaderboard> {
   applyPrivateNoStoreResponse();
   const principal = await getVerifiedPrincipal();
   if (!principal) throw new PublicAppError("UNAUTHENTICATED", "Sign in to view the leaderboard.");
   const repo = new GamificationRepository(createRequestSupabaseClient());
-  const result = await repo.communityLeaderboard(communityId);
+  const result = await repo.communityLeaderboardWindow(communityId, window);
   if (!result.ok) throw mapFailure(result.code);
   return { entries: result.entries, me: result.me };
 }

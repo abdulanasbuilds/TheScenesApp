@@ -10,6 +10,15 @@ import { z } from "zod";
 
 export const communityIdQuerySchema = z.object({ communityId: z.string().uuid() });
 
+/** The date windows the leaderboard can rank. The database filters the points ledger by created_at. */
+export const LEADERBOARD_WINDOWS = ["week", "month", "all"] as const;
+export type LeaderboardWindow = (typeof LEADERBOARD_WINDOWS)[number];
+
+export const leaderboardQuerySchema = z.object({
+  communityId: z.string().uuid(),
+  window: z.enum(LEADERBOARD_WINDOWS),
+});
+
 export const gamificationMemberSchema = z.object({
   id: z.string().uuid(),
   displayName: z.string(),
