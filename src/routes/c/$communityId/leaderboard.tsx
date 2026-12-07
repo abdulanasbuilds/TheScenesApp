@@ -3,9 +3,10 @@ import { useMemo, useState } from "react";
 import { Award, EyeOff, Gift, Info, Trophy } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Card, Chip } from "@/components/ui";
-import { currentUserId, members as fixtureMembers } from "@/data/seed";
 import type { LeaderboardEntry, LeaderboardMe } from "@/features/gamification/contracts";
 import { getCommunityLeaderboard } from "@/features/gamification/gamification.functions";
+import { getCommunityLevelRewards } from "@/features/community/community.functions";
+import type { LevelReward } from "@/features/community/community-wire";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { cn, formatCompact } from "@/lib/utils";
@@ -22,11 +23,22 @@ export const Route = createFileRoute("/c/$communityId/leaderboard")({
         connected: false,
         entries: [] as LeaderboardEntry[],
         me: null as LeaderboardMe | null,
+        rewards: [] as LevelReward[],
       };
     }
-    const result = await getCommunityLeaderboard({ data: { communityId: community.id } });
+    const [result, rewardsResult] = await Promise.all([
+      getCommunityLeaderboard({ data: { communityId: community.id } }),
+      getCommunityLevelRewards({ data: { communityId: community.id } }),
+    ]);
     const data = result.ok ? result.data : { entries: [], me: null };
-    return { community, connected: true, entries: [...data.entries], me: data.me };
+    return {
+      community,
+      connected: true,
+      entries: [...data.entries],
+      me: data.me,
+      // Rewards the creator actually configured; empty means none are promised yet.
+      rewards: rewardsResult.ok ? [...rewardsResult.data] : [],
+    };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `Leaderboard · ${loaderData?.community.name ?? "The Scenes"}` }],
@@ -34,19 +46,20 @@ export const Route = createFileRoute("/c/$communityId/leaderboard")({
   component: LeaderboardPage,
 });
 
+// The default level ladder: names and thresholds only. Rewards belong to the creator and are read
+// from their configuration, so nothing here promises a perk that was never set up.
 const levels = [
-  { level: 1, name: "Starter", points: 0, reward: "Post and comment access" },
-  { level: 2, name: "Contributor", points: 50, reward: "Weekly digest" },
-  { level: 3, name: "Builder", points: 150, reward: "Build-log channel" },
-  { level: 4, name: "Reviewer", points: 300, reward: "Request a teardown" },
-  { level: 5, name: "Practitioner", points: 600, reward: "Office-hours priority" },
-  { level: 6, name: "Specialist", points: 1000, reward: "Unlock an advanced module" },
-  { level: 7, name: "Mentor", points: 1600, reward: "Host a member session" },
-  { level: 8, name: "Lead", points: 2400, reward: "Private feedback thread" },
-  { level: 9, name: "Principal", points: 3600, reward: "Early course access" },
-  { level: 10, name: "Guild elder", points: 5000, reward: "Shape the roadmap" },
+  { level: 1, name: "Starter", points: 0 },
+  { level: 2, name: "Contributor", points: 50 },
+  { level: 3, name: "Builder", points: 150 },
+  { level: 4, name: "Reviewer", points: 300 },
+  { level: 5, name: "Practitioner", points: 600 },
+  { level: 6, name: "Specialist", points: 1000 },
+  { level: 7, name: "Mentor", points: 1600 },
+  { level: 8, name: "Lead", points: 2400 },
+  { level: 9, name: "Principal", points: 3600 },
+  { level: 10, name: "Guild elder", points: 5000 },
 ];
-
 type Row = {
   id: string;
   name: string;
@@ -62,8 +75,7 @@ type Row = {
 };
 
 function LeaderboardPage() {
-  const { community, connected, entries, me } = Route.useLoaderData();
-  const [period, setPeriod] = useState<"week" | "month" | "all">("week");
+  const { community, connected, entries, me, rewards } = Route.useLoaderData();
   const [privateMode, setPrivateMode] = useState(false);
 
   const rows = useMemo<Row[]>(() => {
@@ -81,34 +93,18 @@ function LeaderboardPage() {
         isYou: me?.userId === entry.userId,
       }));
     }
-    return [...fixtureMembers]
-      .map((member, index) => ({
-        id: member.id,
-        name: member.name,
-        handle: member.handle,
-        headline: member.headline,
-        level: member.level,
-        levelName: `Level ${member.level}`,
-        points: member.points,
-        score:
-          period === "week"
-            ? Math.round(member.points * 0.08 + (index % 5) * 23)
-            : period === "month"
-              ? Math.round(member.points * 0.31 + (index % 4) * 51)
-              : member.points,
-        ...(member.avatarUrl ? { avatarUrl: member.avatarUrl } : {}),
-        online: member.online,
-        isYou: member.id === currentUserId,
-      }))
-      .sort((a, b) => b.score - a.score);
-  }, [connected, entries, me, period]);
+    // No rankings are invented when there is no connected catalogue. A leaderboard built from
+    // multiplied sample points would look like real standings and would be a lie.
+    return [] as Row[];
+  }, [connected, entries, me]);
 
-  const currentRank = connected
-    ? (me?.rank ?? 0)
-    : rows.findIndex((row) => row.isYou) + 1;
-  const currentLevel = connected
-    ? (me?.level ?? 1)
-    : (fixtureMembers.find((member) => member.id === currentUserId)?.level ?? 1);
+  const currentRank = connected ? (me?.rank ?? 0) : rows.findIndex((row) => row.isYou) + 1;
+  const currentLevel = me?.level ?? 1;
+
+  const rewardByLevel = useMemo(
+    () => new Map(rewards.map((reward) => [reward.level, reward.reward])),
+    [rewards],
+  );
 
   const connectedLevels = useMemo(() => {
     const seen = new Map<number, string>();
@@ -147,19 +143,10 @@ function LeaderboardPage() {
             {connected ? (
               <Badge tone="outline">All time</Badge>
             ) : (
-              <div className="flex gap-2">
-                {(
-                  [
-                    ["week", "This week"],
-                    ["month", "This month"],
-                    ["all", "All time"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <Chip key={value} active={period === value} onClick={() => setPeriod(value)}>
-                    {label}
-                  </Chip>
-                ))}
-              </div>
+              // The leaderboard totals are all-time, so a week/month filter would be a control that
+              // changes nothing. All-time is shown as a fixed label until the server can group
+              // points by window.
+              <Chip active>All time</Chip>
             )}
           </div>
         </div>
@@ -185,8 +172,9 @@ function LeaderboardPage() {
           <Card className="mb-5 flex flex-wrap items-center gap-3 border-amber-200 bg-amber-50 p-4">
             <Info className="h-5 w-5 shrink-0 text-amber-700" />
             <p className="min-w-0 flex-1 text-xs leading-5 text-amber-950">
-              Leaderboards are marked <strong>NEEDS DECISION</strong> in product requirements because
-              public rank can harm privacy and motivation. This UI is a reversible fixture only.
+              Leaderboards are marked <strong>NEEDS DECISION</strong> in product requirements
+              because public rank can harm privacy and motivation. This UI is a reversible fixture
+              only.
             </p>
             <button
               type="button"
@@ -204,7 +192,10 @@ function LeaderboardPage() {
               {rows.slice(0, 3).map((row, index) => (
                 <Card
                   key={row.id}
-                  className={cn("p-5 text-center", index === 0 && "border-amber-300 bg-amber-50/50")}
+                  className={cn(
+                    "p-5 text-center",
+                    index === 0 && "border-amber-300 bg-amber-50/50",
+                  )}
                 >
                   <span
                     className={cn(
@@ -288,6 +279,9 @@ function LeaderboardPage() {
                   <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                     {levels.map((item) => {
                       const unlocked = item.level <= currentLevel;
+                      // The creator's configured reward wins; the ladder is only the level name and
+                      // threshold. No promise is printed for a level the creator has not attached.
+                      const reward = rewardByLevel.get(item.level);
                       return (
                         <li
                           key={item.level}
@@ -308,7 +302,7 @@ function LeaderboardPage() {
                           </div>
                           <p className="mt-1 text-sm font-bold text-slate-900">{item.name}</p>
                           <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                            {item.reward}
+                            {reward ?? "Reward not set yet"}
                           </p>
                           {unlocked ? (
                             <p className="mt-1 text-[10px] font-bold tracking-wide text-emerald-700 uppercase">
