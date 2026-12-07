@@ -10,6 +10,31 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Rich post composing and real leaderboard windows - 7 December 2026
+
+**Posts are composed, not typed.** `src/components/domain/rich-text-editor.tsx` is a real editor: it
+formats the current text selection (bold, italic, heading, both list styles, quote, inline code, link,
+divider), uploads images through the existing post-image function and embeds YouTube/Vimeo/Loom/Wistia
+links, with a live preview rendered by the same block renderer the feed uses. Bodies keep storing as
+markdown in the existing `community_posts.body` text column, so no migration was needed, and the feed,
+post page and creator workspace now render them as blocks instead of raw text. Every toolbar button
+acts on the selection; the video button only appears once a supported link is selected.
+
+**Leaderboards have real windows.** `community_leaderboard_window(p_community_id, p_window)` ranks
+points whose ledger rows fall inside the last 7 or 30 days, so "this week" and "this month" reflect
+stored awards instead of relabelling an all-time total. An unknown window returns
+`invalid_window` rather than silently ranking everything. Level reward names and thresholds are read
+from the creator's configuration; the ladder no longer promises perks nobody configured.
+
+**Honesty fixes.** The member leaderboard no longer derives rankings from multiplied sample points,
+and no fixture data is rendered in place of a connected read.
+
+**Verification.** `tests/unit`: **285 passed, 0 failed** (6 new tests cover the window contract and the
+markdown round-trip). `bun run typecheck`, `bun run build`, `bun run verify:client-boundary` and
+`eslint` on every changed file pass. The editor was exercised in a real browser: typing, selecting and
+applying bold, adding a divider, and switching to preview all behaved. `tests/integration` still needs a
+live database and fails identically on a clean tree; that gap is unchanged.
+
 ## Creator storefronts and a branding gate before publishing - 7 December 2026
 
 A creator's community is now their own front door, not a generic platform page.
