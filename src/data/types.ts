@@ -50,7 +50,11 @@ export type Community = {
   tagline: string;
   description: string;
   categorySlug: string;
-  creatorHandle: string;
+  creatorHandle?: string;
+  creatorName?: string;
+  creatorHeadline?: string | null;
+  creatorLocation?: string | null;
+  creatorAvatarUrl?: string | null;
   members: number;
   online: number;
   postsPerWeek: number;

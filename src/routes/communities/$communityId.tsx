@@ -1,25 +1,13 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Check,
-  Globe2,
-  Lock,
-  MessagesSquare,
-  Star,
-  Users,
-} from "lucide-react";
-import { CourseCard, EventCard } from "@/components/domain/cards";
+import { ArrowRight, CalendarDays, Check, Globe2, Lock, MessagesSquare, Users } from "lucide-react";
+import { EventCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import {
   Avatar,
-  AvatarStack,
   Badge,
   Button,
   Card,
-  CoverArt,
   Tabs,
   TabsContent,
   TabsList,
@@ -27,7 +15,7 @@ import {
   buttonClass,
 } from "@/components/ui";
 import { MediaCover } from "@/components/domain/media-upload";
-import { events, getCreator, members, posts } from "@/data/seed";
+import { events, getCreator, posts } from "@/data/seed";
 import type { EventItem } from "@/data/types";
 import { toEventItems } from "@/features/events/event-adapter";
 import { getPublicCommunityEvents } from "@/features/events/events.functions";
@@ -67,7 +55,7 @@ export const Route = createFileRoute("/communities/$communityId")({
       links = linksResult.ok ? linksResult.data : [];
       questions = questionsResult.ok ? questionsResult.data : [];
     }
-    return { community, courses: catalog.courses, publicEvents, branding, links, questions };
+    return { community, publicEvents, branding, links, questions };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.community.name ?? "Community"} — The Scenes` }],
@@ -76,13 +64,16 @@ export const Route = createFileRoute("/communities/$communityId")({
 });
 
 function PublicCommunityPage() {
-  const { community, courses, publicEvents, branding, links, questions } = Route.useLoaderData();
+  const { community, publicEvents, branding, links, questions } = Route.useLoaderData();
   const { state, currentMember, joinCommunity, leaveCommunity, dataMode } = useApp();
   const router = useRouter();
   const connected = dataMode !== "fixtures";
-  const creator = connected ? undefined : getCreator(community.creatorHandle);
-  const communityCourses = courses.filter((course) => course.communitySlug === community.slug);
-  const connectedHost = communityCourses[0];
+  const creator = getCreator(community.creatorHandle ?? "");
+  const creatorName = community.creatorName ?? creator?.name;
+  const creatorHandle = community.creatorHandle ?? creator?.handle;
+  const creatorAvatarUrl = community.creatorAvatarUrl ?? creator?.avatarUrl;
+  const creatorHeadline = community.creatorHeadline ?? creator?.headline;
+  const creatorLocation = community.creatorLocation ?? creator?.location;
   const communityEvents = connected
     ? publicEvents
     : events.filter((event) => event.communitySlug === community.slug && !event.replay);
@@ -172,7 +163,7 @@ function PublicCommunityPage() {
   };
 
   // The storefront reads the creator's own copy first: their About opening paragraph, then the
-  // short description. Their chosen group colour tints the band, so the page feels like theirs.
+  // short description. Their chosen community colour tints the band, so the page feels like theirs.
   const aboutLead = (branding?.aboutBody ?? "")
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.trim())
@@ -257,12 +248,6 @@ function PublicCommunityPage() {
                   <Users className="h-4 w-4 text-slate-400" />
                   {memberCountLabel}
                 </span>
-                {communityCourses.length ? (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-                    <BookOpen className="h-4 w-4 text-slate-400" />
-                    {communityCourses.length} {communityCourses.length === 1 ? "course" : "courses"}
-                  </span>
-                ) : null}
                 {communityEvents.length ? (
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                     <CalendarDays className="h-4 w-4 text-slate-400" />
@@ -287,8 +272,8 @@ function PublicCommunityPage() {
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 {joined
-                  ? "Open the feed, the classroom and the calendar from your home."
-                  : "Free to join. Meet people with shared interests, follow the learning path and take part."}
+                  ? "Open this community’s feed and calendar from your home."
+                  : "Join the community, meet people with shared interests, and take part in conversations and events."}
               </p>
               <Button
                 className="mt-4 w-full"
@@ -386,9 +371,7 @@ function PublicCommunityPage() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
-            <TabsTrigger value="classroom">Classroom · {communityCourses.length}</TabsTrigger>
             <TabsTrigger value="events">Events · {communityEvents.length}</TabsTrigger>
-            <TabsTrigger value="members">Members</TabsTrigger>
           </TabsList>
           <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
@@ -419,29 +402,22 @@ function PublicCommunityPage() {
                       </div>
                       <p className="mt-1 text-xs leading-5 text-slate-600">
                         {community.privacy === "private"
-                          ? "This is a private scene. The feed, classroom and calendar open to members only."
-                          : "The feed, classroom and calendar open to members. Join free to read and take part."}
+                          ? "This is a private community. Its conversations and member events are for members only."
+                          : "Join this community to read conversations and take part in its events."}
                       </p>
-                      <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                         {[
                           {
                             icon: MessagesSquare,
                             label: "Feed",
-                            detail: "Conversations, wins and questions from members",
-                          },
-                          {
-                            icon: BookOpen,
-                            label: "Classroom",
-                            detail: communityCourses.length
-                              ? `${communityCourses.length} course${communityCourses.length === 1 ? "" : "s"} with lessons and progress`
-                              : "Courses published by the creator",
+                            detail: "Conversations, questions and updates from the community",
                           },
                           {
                             icon: CalendarDays,
                             label: "Calendar",
                             detail: communityEvents.length
                               ? `${communityEvents.length} session${communityEvents.length === 1 ? "" : "s"} coming up`
-                              : "Live sessions and events",
+                              : "Public live sessions and events",
                           },
                         ].map((item) => (
                           <div
@@ -531,26 +507,6 @@ function PublicCommunityPage() {
                   )}
                 </Card>
               </TabsContent>
-              <TabsContent value="classroom">
-                {communityCourses.length ? (
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    {communityCourses.map((course) => (
-                      <CourseCard key={course.id} course={course} />
-                    ))}
-                  </div>
-                ) : (
-                  <Card className="p-8 text-center">
-                    <Badge tone="slate">Classroom</Badge>
-                    <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
-                      No courses published yet
-                    </h2>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">
-                      This community has not published a course to discovery yet. Follow it to be
-                      ready when the first lesson opens.
-                    </p>
-                  </Card>
-                )}
-              </TabsContent>
               <TabsContent value="events">
                 {communityEvents.length ? (
                   <div className="space-y-3">
@@ -578,90 +534,46 @@ function PublicCommunityPage() {
                       No upcoming events yet
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                      This community has not scheduled a public session yet. Follow it to be ready
-                      when the first one opens.
+                      This community has not scheduled a public session yet. Join to hear when one
+                      is announced.
                     </p>
                   </Card>
                 )}
               </TabsContent>
-              <TabsContent value="members">
-                <Card className="p-6">
-                  {connected ? (
-                    <>
-                      <Badge tone="slate">Not available yet</Badge>
-                      <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
-                        The member directory is not available yet.
-                      </h2>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        Member discovery and profile visibility will open when privacy and
-                        membership controls are ready.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <h2 className="font-display text-xl font-extrabold text-slate-900">
-                        A room full of practitioners
-                      </h2>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        Here are some example members from this local catalogue.
-                      </p>
-                      <div className="mt-5 flex flex-wrap gap-3">
-                        {members.slice(0, 10).map((member) => (
-                          <div
-                            key={member.id}
-                            className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pr-3 pl-1.5"
-                          >
-                            <Avatar
-                              name={member.name}
-                              src={member.avatarUrl ?? undefined}
-                              size={28}
-                              online={member.online}
-                            />
-                            <span className="text-xs font-semibold text-slate-700">
-                              {member.name}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </Card>
-              </TabsContent>
             </div>
             <aside className="space-y-4">
-              <Card className="p-4">
-                <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
-                  Hosted by
-                </p>
-                <div className="mt-3 flex items-center gap-3">
-                  <Avatar
-                    name={connectedHost?.instructorName ?? creator?.name ?? "Creator"}
-                    src={connectedHost?.instructorAvatarUrl ?? creator?.avatarUrl ?? undefined}
-                    size={44}
-                    online={dataMode === "fixtures"}
-                  />
-                  <div>
-                    {connected ? (
-                      <span className="text-sm font-bold text-slate-900">
-                        {connectedHost?.instructorName ?? "Community creator"}
-                      </span>
-                    ) : (
-                      <a
-                        href={`/creators/${creator?.handle ?? community.creatorHandle}`}
-                        className="text-sm font-bold text-slate-900 hover:text-indigo-700"
-                      >
-                        {creator?.name ?? community.creatorHandle}
-                      </a>
-                    )}
-                    <p className="text-xs text-slate-500">
-                      {connectedHost?.instructorLocation ?? creator?.location}
-                    </p>
+              {creatorName || creatorHandle ? (
+                <Card className="p-4">
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
+                    Community creator
+                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <Avatar
+                      name={creatorName ?? creatorHandle ?? "Creator"}
+                      src={creatorAvatarUrl ?? undefined}
+                      size={44}
+                    />
+                    <div>
+                      {creatorHandle ? (
+                        <a
+                          href={`/creators/${creatorHandle}`}
+                          className="text-sm font-bold text-slate-900 hover:text-indigo-700"
+                        >
+                          {creatorName ?? `@${creatorHandle}`}
+                        </a>
+                      ) : (
+                        <span className="text-sm font-bold text-slate-900">{creatorName}</span>
+                      )}
+                      {creatorLocation ? (
+                        <p className="text-xs text-slate-500">{creatorLocation}</p>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-600">
-                  {connectedHost?.instructorHeadline ?? creator?.headline}
-                </p>
-              </Card>
+                  {creatorHeadline ? (
+                    <p className="mt-3 text-xs leading-5 text-slate-600">{creatorHeadline}</p>
+                  ) : null}
+                </Card>
+              ) : null}
               <Card className="p-4">
                 <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
                   Community snapshot
@@ -673,24 +585,7 @@ function PublicCommunityPage() {
                       {community.languages.join(", ")}
                     </dd>
                   </div>
-                  {dataMode === "fixtures" ? (
-                    <div className="flex justify-between">
-                      <dt className="text-slate-500">Active now</dt>
-                      <dd className="font-semibold text-emerald-700">
-                        <span
-                          className="mr-1 inline-block h-2 w-2 rounded-full bg-current align-middle"
-                          aria-hidden="true"
-                        />
-                        {community.online}
-                      </dd>
-                    </div>
-                  ) : null}
                 </dl>
-                {dataMode === "fixtures" ? (
-                  <div className="mt-4">
-                    <AvatarStack names={members.slice(0, 7).map((member) => member.name)} max={5} />
-                  </div>
-                ) : null}
               </Card>
             </aside>
           </div>

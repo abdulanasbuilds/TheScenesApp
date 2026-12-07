@@ -44,7 +44,8 @@ function ExplorePage() {
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     const result = communities.filter((community) => {
-      const creatorText = community.creatorHandle.replaceAll("-", " ");
+      const creatorText =
+        `${community.creatorName ?? ""} ${community.creatorHandle ?? ""}`.replaceAll("-", " ");
       const matchesQuery =
         !normalized ||
         `${community.name} ${community.tagline} ${community.description} ${creatorText}`

@@ -113,6 +113,16 @@ export const connectedCommunitySchema = z.object({
   aboutBody: z.string().optional(),
   keywords: z.array(z.string()).optional(),
   memberCount: z.number().int().optional(),
+  creator: z
+    .object({
+      handle: z.string(),
+      displayName: z.string(),
+      headline: z.string().nullable(),
+      location: z.string().nullable(),
+      avatarUrl: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const connectedCatalogSchema = z.object({

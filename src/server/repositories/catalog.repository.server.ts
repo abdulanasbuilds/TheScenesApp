@@ -78,6 +78,16 @@ export class CatalogRepository {
     ].find((result) => result.error)?.error;
     if (firstError) throw firstError;
 
+    const communityRows = communitiesResult.data ?? [];
+    const creatorResult = communityRows.length
+      ? await this.client.rpc("get_public_community_creators", {
+          p_community_ids: communityRows.map((community) => community.id),
+        })
+      : { data: [], error: null };
+    // A rolling deploy may run the app before the additive SQL migration is applied. In that case
+    // keep the community catalogue available and omit the creator byline until the function exists.
+    if (creatorResult.error && creatorResult.error.code !== "PGRST202") throw creatorResult.error;
+
     const categories = (categoriesResult.data ?? []).map((row) => ({
       id: row.id,
       name: row.name,
@@ -90,6 +100,12 @@ export class CatalogRepository {
       (communityCategoriesResult.data ?? [])
         .filter((row) => row.is_primary)
         .map((row) => [row.community_id, categorySlugById.get(row.category_id) ?? "other"]),
+    );
+    const creatorByCommunityId = new Map(
+      (creatorResult.error ? [] : (creatorResult.data ?? [])).map((creator) => [
+        creator.community_id,
+        creator,
+      ]),
     );
 
     // Real active membership per community, so discovery and the public landing page show an honest
@@ -107,25 +123,37 @@ export class CatalogRepository {
       );
     }
 
-    const communities = (communitiesResult.data ?? []).map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      tagline: row.tagline,
-      description: row.description,
-      categorySlug: primaryCategoryByCommunity.get(row.id) ?? "other",
-      privacy: row.privacy,
-      joinPolicy: row.join_policy,
-      accentHue: row.accent_hue,
-      languages: row.languages,
-      publishedAt: row.published_at,
-      coverUrl: row.cover_url,
-      iconUrl: row.icon_url,
-      logoUrl: row.logo_url,
-      aboutBody: row.about_body,
-      keywords: row.keywords ?? [],
-      memberCount: memberCountByCommunity.get(row.id) ?? 0,
-    }));
+    const communities = communityRows.map((row) => {
+      const creator = creatorByCommunityId.get(row.id);
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        tagline: row.tagline,
+        description: row.description,
+        categorySlug: primaryCategoryByCommunity.get(row.id) ?? "other",
+        privacy: row.privacy,
+        joinPolicy: row.join_policy,
+        accentHue: row.accent_hue,
+        languages: row.languages,
+        publishedAt: row.published_at,
+        coverUrl: row.cover_url,
+        iconUrl: row.icon_url,
+        logoUrl: row.logo_url,
+        aboutBody: row.about_body,
+        keywords: row.keywords ?? [],
+        memberCount: memberCountByCommunity.get(row.id) ?? 0,
+        creator: creator
+          ? {
+              handle: creator.handle,
+              displayName: creator.display_name,
+              headline: creator.headline,
+              location: creator.location,
+              avatarUrl: creator.avatar_url,
+            }
+          : null,
+      };
+    });
 
     const contentsByLesson = new Map(
       (contentsResult.data ?? []).map((row) => [row.lesson_id, parseBody(row.body)]),

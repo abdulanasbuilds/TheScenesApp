@@ -47,7 +47,10 @@ export function CommunityCard({
   community: Community;
   compact?: boolean;
 }) {
-  const creator = getCreator(community.creatorHandle);
+  const creator = getCreator(community.creatorHandle ?? "");
+  const creatorName = community.creatorName ?? creator?.name;
+  const creatorLabel =
+    creatorName ?? (community.creatorHandle ? `@${community.creatorHandle}` : null);
   const { state, joinCommunity, leaveCommunity, dataMode } = useApp();
   const { toast } = useToast();
   const joined = state.joined.includes(community.slug);
@@ -92,11 +95,15 @@ export function CommunityCard({
               />
             ) : null}
           </div>
-          {!compact ? (
+          {!compact && creatorLabel ? (
             <div className="mt-4 flex items-center gap-2">
-              <Avatar name={creator?.name ?? "Creator"} size={26} />
+              <Avatar
+                name={creatorName ?? creatorLabel}
+                src={community.creatorAvatarUrl ?? creator?.avatarUrl}
+                size={26}
+              />
               <span className="min-w-0 truncate text-xs font-medium text-slate-600">
-                By {creator?.name ?? `@${community.creatorHandle}`}
+                By {creatorLabel}
               </span>
             </div>
           ) : null}
@@ -151,11 +158,17 @@ export function CommunityCard({
 }
 
 export function CommunityRow({ community }: { community: Community }) {
-  const creator = getCreator(community.creatorHandle);
+  const creator = getCreator(community.creatorHandle ?? "");
+  const creatorName = community.creatorName ?? creator?.name;
+  const creatorLabel =
+    creatorName ?? (community.creatorHandle ? `@${community.creatorHandle}` : null);
   return (
     <a
       href={`/communities/${community.slug}`}
-      className="grid min-w-[560px] grid-cols-[2fr_1fr] items-center gap-4 border-b border-slate-100 px-4 py-3 text-sm transition-colors last:border-0 hover:bg-slate-50"
+      className={cn(
+        "grid min-w-[560px] items-center gap-4 border-b border-slate-100 px-4 py-3 text-sm transition-colors last:border-0 hover:bg-slate-50",
+        creatorLabel ? "grid-cols-[2fr_1fr]" : "grid-cols-1",
+      )}
     >
       <div className="flex min-w-0 items-center gap-3">
         <span
@@ -173,12 +186,16 @@ export function CommunityRow({ community }: { community: Community }) {
           <span className="block truncate text-xs text-slate-500">{community.tagline}</span>
         </span>
       </div>
-      <div className="flex items-center gap-2">
-        <Avatar name={creator?.name ?? community.creatorHandle} size={24} />
-        <span className="truncate text-xs font-medium text-slate-700">
-          {creator?.name ?? `@${community.creatorHandle}`}
-        </span>
-      </div>
+      {creatorLabel ? (
+        <div className="flex items-center gap-2">
+          <Avatar
+            name={creatorName ?? creatorLabel}
+            src={community.creatorAvatarUrl ?? creator?.avatarUrl}
+            size={24}
+          />
+          <span className="truncate text-xs font-medium text-slate-700">{creatorLabel}</span>
+        </div>
+      ) : null}
     </a>
   );
 }
@@ -314,7 +331,9 @@ export function EventCard({
                 toggleRsvp(event.id);
                 toast(
                   going ? "RSVP removed" : "You’re on the list",
-                  going ? undefined : "Your RSVP is kept in this browser until events are connected.",
+                  going
+                    ? undefined
+                    : "Your RSVP is kept in this browser until events are connected.",
                 );
               }}
             >

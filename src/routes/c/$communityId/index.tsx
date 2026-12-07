@@ -6,10 +6,7 @@ import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
 import type { Community } from "@/data/types";
 import { events, getCreator } from "@/data/seed";
-import {
-  ConnectedCommunityFeed,
-  ConnectedFeedEmpty,
-} from "@/features/community/connected-feed";
+import { ConnectedCommunityFeed, ConnectedFeedEmpty } from "@/features/community/connected-feed";
 import { getCommunityFeed } from "@/features/community/community.functions";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
@@ -88,7 +85,7 @@ function FixtureCommunityFeed({ community }: { community: Community }) {
     dataMode === "fixtures"
       ? events.filter((event) => event.communitySlug === community.slug && !event.replay)
       : [];
-  const creator = getCreator(community.creatorHandle);
+  const creator = getCreator(community.creatorHandle ?? "");
   const categories = useMemo(
     () => ["All", ...new Set(posts.map((post) => post.category))],
     [posts],
@@ -235,9 +232,16 @@ function FixtureCommunityFeed({ community }: { community: Community }) {
         >
           <Card className="p-4">
             <div className="flex items-center gap-3">
-              <Avatar name={creator?.name ?? "Creator"} size={42} online />
+              <Avatar
+                name={community.creatorName ?? creator?.name ?? "Creator"}
+                src={community.creatorAvatarUrl ?? creator?.avatarUrl}
+                size={42}
+                online
+              />
               <div>
-                <p className="text-sm font-bold text-slate-900">{creator?.name}</p>
+                <p className="text-sm font-bold text-slate-900">
+                  {community.creatorName ?? creator?.name ?? "Community creator"}
+                </p>
                 <p className="text-xs text-slate-500">Community host</p>
               </div>
             </div>

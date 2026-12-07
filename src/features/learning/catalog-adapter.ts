@@ -55,9 +55,11 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
     tagline: community.tagline,
     description: community.description,
     categorySlug: community.categorySlug,
-    creatorHandle:
-      catalog.courses.find((course) => course.communityId === community.id)?.instructor.handle ??
-      "the-scenes",
+    creatorHandle: community.creator?.handle,
+    creatorName: community.creator?.displayName,
+    creatorHeadline: community.creator?.headline,
+    creatorLocation: community.creator?.location,
+    creatorAvatarUrl: community.creator?.avatarUrl,
     members: community.memberCount ?? 0,
     online: 0,
     postsPerWeek: 0,

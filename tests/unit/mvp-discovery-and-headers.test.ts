@@ -93,6 +93,35 @@ describe("connected catalogue adaptation", () => {
     expect(course.students).toBe(0);
     expect(course.reviews).toBe(0);
   });
+
+  test("does not use a course instructor as the community creator", () => {
+    const adapted = adaptConnectedCatalog(catalog());
+    expect(adapted.communities[0]?.creatorHandle).toBeUndefined();
+    expect(adapted.communities[0]?.creatorName).toBeUndefined();
+  });
+
+  test("maps the community's own public creator profile", () => {
+    const source = catalog();
+    source.communities[0] = {
+      ...source.communities[0]!,
+      creator: {
+        handle: "scene-owner",
+        displayName: "Scene Owner",
+        headline: "Community host",
+        location: "Accra",
+        avatarUrl: "https://images.example.com/owner.webp",
+      },
+    };
+
+    const adapted = adaptConnectedCatalog(source);
+    expect(adapted.communities[0]).toMatchObject({
+      creatorHandle: "scene-owner",
+      creatorName: "Scene Owner",
+      creatorHeadline: "Community host",
+      creatorLocation: "Accra",
+      creatorAvatarUrl: "https://images.example.com/owner.webp",
+    });
+  });
 });
 
 describe("security response headers", () => {
