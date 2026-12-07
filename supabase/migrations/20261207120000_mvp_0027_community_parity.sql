@@ -391,6 +391,81 @@ grant select (unlock_after_days) on public.lessons to anon, authenticated;
 -- Community managers may attach branding images stored on this deployment's media origin. The
 -- upload service asks this question before it writes bytes, so the answer must be the workspace-level
 -- permission, not the ordinary member posting permission.
+-- A community may not go live as a blank shell. Publishing requires the branding a visitor will
+-- actually see: a cover image, an icon and a real About description. The studio disables the control
+-- and lists what is missing; this function is the authority, so a direct call cannot bypass it.
+create or replace function public.creator_set_community_status(
+  p_community_id uuid,
+  p_status text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_comm public.communities;
+  v_action text;
+  v_missing text[] := array[]::text[];
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if v_uid is null or not private.is_active_profile() then
+    return jsonb_build_object('ok', false, 'code', 'not_authenticated');
+  end if;
+  if p_status not in ('draft', 'published', 'archived') then
+    return jsonb_build_object('ok', false, 'code', 'invalid');
+  end if;
+  select * into v_comm from public.communities where id = p_community_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'not_found');
+  end if;
+  if not private.is_workspace_member(v_comm.workspace_id, array['owner', 'admin', 'editor']) then
+    return jsonb_build_object('ok', false, 'code', 'forbidden');
+  end if;
+
+  if p_status = 'published' then
+    if v_comm.cover_url is null or btrim(v_comm.cover_url) = '' then
+      v_missing := v_missing || 'cover_image'::text;
+    end if;
+    if v_comm.icon_url is null or btrim(v_comm.icon_url) = '' then
+      v_missing := v_missing || 'icon'::text;
+    end if;
+    if char_length(btrim(coalesce(v_comm.about_body, ''))) < 40 then
+      v_missing := v_missing || 'about'::text;
+    end if;
+    if char_length(btrim(coalesce(v_comm.tagline, ''))) < 4 then
+      v_missing := v_missing || 'tagline'::text;
+    end if;
+    if array_length(v_missing, 1) is not null then
+      return jsonb_build_object('ok', false, 'code', 'branding_required', 'missing', to_jsonb(v_missing));
+    end if;
+  end if;
+
+  update public.communities
+  set status = p_status,
+      published_at = case when p_status = 'published' then coalesce(published_at, now()) else null end
+  where id = p_community_id
+  returning * into v_comm;
+
+  v_action := case p_status
+    when 'published' then 'community.published'
+    when 'archived' then 'community.archived'
+    else 'community.unpublished'
+  end;
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (v_uid, v_action, 'community', p_community_id, p_request_id, jsonb_build_object());
+
+  return jsonb_build_object(
+    'ok', true, 'changed', true,
+    'community', jsonb_build_object('id', v_comm.id, 'slug', v_comm.slug, 'status', v_comm.status)
+  );
+end;
+$$;
+
 create or replace function public.is_community_manager(p_community_id uuid)
 returns boolean
 language sql

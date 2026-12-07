@@ -58,7 +58,7 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
     creatorHandle:
       catalog.courses.find((course) => course.communityId === community.id)?.instructor.handle ??
       "the-scenes",
-    members: 0,
+    members: community.memberCount ?? 0,
     online: 0,
     postsPerWeek: 0,
     rating: 0,
@@ -72,6 +72,12 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
     rules: [],
     highlights: [],
     accentHue: community.accentHue,
+    coverUrl: community.coverUrl ?? undefined,
+    iconUrl: community.iconUrl ?? undefined,
+    logoUrl: community.logoUrl ?? undefined,
+    aboutBody: community.aboutBody ?? undefined,
+    keywords: community.keywords ?? undefined,
+    memberCount: community.memberCount ?? undefined,
   }));
 
   const courses = catalog.courses.map<Course>((course) => {

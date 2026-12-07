@@ -1,6 +1,16 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, BookOpen, CalendarDays, Check, Globe2, Lock, Star, Users } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  Check,
+  Globe2,
+  Lock,
+  MessagesSquare,
+  Star,
+  Users,
+} from "lucide-react";
 import { CourseCard, EventCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import {
@@ -161,29 +171,40 @@ function PublicCommunityPage() {
     void toggleJoin();
   };
 
+  // The storefront reads the creator's own copy first: their About opening paragraph, then the
+  // short description. Their chosen group colour tints the band, so the page feels like theirs.
+  const aboutLead = (branding?.aboutBody ?? "")
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)[0];
+  const storefrontKeywords = branding?.keywords?.length
+    ? branding.keywords
+    : (community.keywords ?? []);
+  const memberTotal = community.members;
+  const memberCountLabel = memberTotal
+    ? `${formatCompact(memberTotal)} ${memberTotal === 1 ? "member" : "members"}`
+    : "Be the first to join";
+  const storefrontTint = community.brandColor
+    ? { backgroundImage: `linear-gradient(180deg, ${community.brandColor}12, transparent)` }
+    : {
+        backgroundImage: `linear-gradient(180deg, hsl(${community.accentHue} 70% 96%), transparent)`,
+      };
+
   return (
     <PublicShell>
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-          <MediaCover
-            src={community.coverUrl}
-            seed={community.slug}
-            hue={community.accentHue}
-            rounded="rounded-2xl"
-            className="h-48 sm:h-64"
-            label={community.name}
-          />
-          <div className="grid gap-6 py-7 lg:grid-cols-[1fr_310px] lg:items-start">
-            <div>
-              {community.logoUrl ? (
-                <img
-                  src={community.logoUrl}
-                  alt=""
-                  width={200}
-                  height={50}
-                  className="mb-4 h-10 w-auto max-w-[200px] rounded-lg"
-                />
-              ) : null}
+      {/* The creator's storefront: their cover, their mark and their words before any ask to join. */}
+      <section className="border-b border-slate-200" style={storefrontTint}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="relative mt-6 overflow-hidden rounded-2xl">
+            <MediaCover
+              src={community.coverUrl}
+              seed={community.slug}
+              hue={community.accentHue}
+              rounded="rounded-2xl"
+              className="h-56 sm:h-80"
+              label=""
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pt-16 pb-4 sm:px-7 sm:pb-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={community.privacy === "private" ? "slate" : "green"}>
                   {community.privacy === "private" ? (
@@ -191,37 +212,83 @@ function PublicCommunityPage() {
                   ) : (
                     <Globe2 className="h-3 w-3" />
                   )}
-                  {community.privacy}
+                  {community.privacy === "private" ? "Private scene" : "Public scene"}
                 </Badge>
                 <a href={`/categories/${community.categorySlug}`} className="inline-flex">
                   <Badge tone="outline">{community.categorySlug.replaceAll("-", " ")}</Badge>
                 </a>
               </div>
-              <div className="mt-3 flex items-center gap-3">
-                {community.iconUrl ? (
-                  <img
-                    src={community.iconUrl}
-                    alt=""
-                    width={44}
-                    height={44}
-                    className="h-11 w-11 rounded-xl border border-slate-200 bg-white object-cover"
-                  />
-                ) : null}
-                <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-                  {community.name}
-                </h1>
-              </div>
-              <p className="mt-2 max-w-3xl text-base leading-7 text-slate-600">
+              <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-4xl">
+                {community.name}
+              </h1>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-white/90 sm:text-base">
                 {community.tagline}
               </p>
             </div>
-            <Card className="p-4 lg:-mt-16 lg:relative lg:z-10 lg:shadow-lg">
+          </div>
+
+          <div className="grid gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                {community.iconUrl ? (
+                  <img
+                    src={community.iconUrl}
+                    alt={`${community.name} icon`}
+                    width={56}
+                    height={56}
+                    className="h-14 w-14 rounded-xl border border-slate-200 object-cover shadow-sm"
+                  />
+                ) : null}
+                {community.logoUrl ? (
+                  <img
+                    src={community.logoUrl}
+                    alt={`${community.name} logo`}
+                    width={200}
+                    height={50}
+                    className="h-9 w-auto max-w-[200px] rounded-lg"
+                  />
+                ) : null}
+              </div>
+              <p className="mt-4 max-w-3xl text-[15px] leading-7 text-slate-700">
+                {aboutLead || community.description}
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                  <Users className="h-4 w-4 text-slate-400" />
+                  {memberCountLabel}
+                </span>
+                {communityCourses.length ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                    <BookOpen className="h-4 w-4 text-slate-400" />
+                    {communityCourses.length} {communityCourses.length === 1 ? "course" : "courses"}
+                  </span>
+                ) : null}
+                {communityEvents.length ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                    <CalendarDays className="h-4 w-4 text-slate-400" />
+                    {communityEvents.length} upcoming
+                  </span>
+                ) : null}
+                {storefrontKeywords.length ? (
+                  <span className="inline-flex flex-wrap gap-1.5">
+                    {storefrontKeywords.slice(0, 4).map((keyword) => (
+                      <Badge key={keyword} tone="slate">
+                        {keyword}
+                      </Badge>
+                    ))}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <Card className="p-4 lg:relative lg:z-10 lg:shadow-lg">
               <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
-                Join this community
+                {joined ? "You are inside" : "Join this scene"}
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Meet people with shared interests, follow the learning path and take part as the
-                community grows.
+                {joined
+                  ? "Open the feed, the classroom and the calendar from your home."
+                  : "Free to join. Meet people with shared interests, follow the learning path and take part."}
               </p>
               <Button
                 className="mt-4 w-full"
@@ -239,11 +306,20 @@ function PublicCommunityPage() {
                       ? "Answer questions to join free"
                       : "Join community"}
               </Button>
+              {!joined && connected && !currentMember ? (
+                <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+                  Already a member?{" "}
+                  <a href="/login" className="font-semibold text-indigo-700 hover:underline">
+                    Sign in
+                  </a>
+                </p>
+              ) : null}
               {showScreening && !joined && screeningQuestions.length ? (
                 <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
                   <p className="text-xs font-bold text-indigo-900">Membership questions</p>
                   <p className="mt-1 text-[11px] leading-4 text-indigo-800">
-                    Answer all {screeningQuestions.length} questions to join.{" "}
+                    Answer all {screeningQuestions.length}{" "}
+                    {screeningQuestions.length === 1 ? "question" : "questions"} to join.{" "}
                     {connected
                       ? "Your answers are sent to the moderators."
                       : "Answers stay local to this preview and are not sent to a server."}
@@ -265,7 +341,7 @@ function PublicCommunityPage() {
                                 ),
                               )
                             }
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-800"
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
                           >
                             <option value="">Choose one</option>
                             {question.options.map((option) => (
@@ -276,7 +352,7 @@ function PublicCommunityPage() {
                           </select>
                         ) : (
                           <textarea
-                            value={screeningAnswers[index]}
+                            value={screeningAnswers[index] ?? ""}
                             onChange={(event) =>
                               setScreeningAnswers((current) =>
                                 current.map((value, i) =>
@@ -285,33 +361,21 @@ function PublicCommunityPage() {
                               )
                             }
                             rows={2}
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-800 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
                           />
                         )}
                       </label>
                     ))}
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      onClick={requestMembership}
-                      disabled={!screeningReady || membershipPending}
-                    >
-                      Submit and join
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setShowScreening(false)}>
-                      Cancel
-                    </Button>
-                  </div>
+                  <Button
+                    className="mt-3 w-full"
+                    size="sm"
+                    onClick={requestMembership}
+                    disabled={membershipPending || !screeningReady}
+                  >
+                    Submit and join
+                  </Button>
                 </div>
-              ) : null}
-              {joined ? (
-                <a
-                  href={`/c/${community.slug}`}
-                  className={buttonClass("dark", "md", "mt-2 w-full")}
-                >
-                  Open community <ArrowRight className="h-4 w-4" />
-                </a>
               ) : null}
             </Card>
           </div>
@@ -347,6 +411,53 @@ function PublicCommunityPage() {
                       </div>
                     ))}
                   </div>
+                  {!joined ? (
+                    <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="flex items-center gap-2">
+                        <Lock className="h-4 w-4 text-slate-400" />
+                        <h3 className="text-sm font-bold text-slate-900">What members see</h3>
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-slate-600">
+                        {community.privacy === "private"
+                          ? "This is a private scene. The feed, classroom and calendar open to members only."
+                          : "The feed, classroom and calendar open to members. Join free to read and take part."}
+                      </p>
+                      <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                        {[
+                          {
+                            icon: MessagesSquare,
+                            label: "Feed",
+                            detail: "Conversations, wins and questions from members",
+                          },
+                          {
+                            icon: BookOpen,
+                            label: "Classroom",
+                            detail: communityCourses.length
+                              ? `${communityCourses.length} course${communityCourses.length === 1 ? "" : "s"} with lessons and progress`
+                              : "Courses published by the creator",
+                          },
+                          {
+                            icon: CalendarDays,
+                            label: "Calendar",
+                            detail: communityEvents.length
+                              ? `${communityEvents.length} session${communityEvents.length === 1 ? "" : "s"} coming up`
+                              : "Live sessions and events",
+                          },
+                        ].map((item) => (
+                          <div
+                            key={item.label}
+                            className="rounded-lg border border-slate-200 bg-white p-3"
+                          >
+                            <item.icon className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                            <p className="mt-2 text-xs font-bold text-slate-900">{item.label}</p>
+                            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+                              {item.detail}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                   {branding?.aboutBody ? (
                     <div className="mt-8">
                       <h3 className="text-sm font-bold text-slate-900">About this community</h3>

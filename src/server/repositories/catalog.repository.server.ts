@@ -37,7 +37,7 @@ export class CatalogRepository {
       this.client
         .from("communities")
         .select(
-          "id, slug, name, tagline, description, privacy, join_policy, accent_hue, languages, published_at",
+          "id, slug, name, tagline, description, privacy, join_policy, accent_hue, languages, published_at, cover_url, icon_url, logo_url, about_body, keywords",
         )
         .order("published_at", { ascending: false }),
       this.client
@@ -92,6 +92,21 @@ export class CatalogRepository {
         .map((row) => [row.community_id, categorySlugById.get(row.category_id) ?? "other"]),
     );
 
+    // Real active membership per community, so discovery and the public landing page show an honest
+    // count instead of a placeholder. RLS already limits these rows to what the caller may read.
+    const membershipsResult = await this.client
+      .from("community_memberships")
+      .select("community_id, status");
+    if (membershipsResult.error) throw membershipsResult.error;
+    const memberCountByCommunity = new Map<string, number>();
+    for (const membership of membershipsResult.data ?? []) {
+      if (membership.status !== "active") continue;
+      memberCountByCommunity.set(
+        membership.community_id,
+        (memberCountByCommunity.get(membership.community_id) ?? 0) + 1,
+      );
+    }
+
     const communities = (communitiesResult.data ?? []).map((row) => ({
       id: row.id,
       slug: row.slug,
@@ -104,6 +119,12 @@ export class CatalogRepository {
       accentHue: row.accent_hue,
       languages: row.languages,
       publishedAt: row.published_at,
+      coverUrl: row.cover_url,
+      iconUrl: row.icon_url,
+      logoUrl: row.logo_url,
+      aboutBody: row.about_body,
+      keywords: row.keywords ?? [],
+      memberCount: memberCountByCommunity.get(row.id) ?? 0,
     }));
 
     const contentsByLesson = new Map(

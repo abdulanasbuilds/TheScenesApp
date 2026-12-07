@@ -72,6 +72,8 @@ export type Community = {
   minPostLevel?: number;
   spaces?: CommunitySpace[];
   externalLinks?: { label: string; url: string }[];
+  /** Long-form About copy written by the community owner, rendered on the public landing page. */
+  aboutBody?: string;
   accentHue: number;
   featured?: boolean;
   joined?: boolean;

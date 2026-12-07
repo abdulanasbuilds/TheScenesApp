@@ -10,6 +10,34 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Creator storefronts and a branding gate before publishing - 7 December 2026
+
+A creator's community is now their own front door, not a generic platform page.
+
+**Discovery carries the brand.** The connected catalogue now selects and returns each community's
+cover, icon, logo, About body, keywords and a real active-member count, so explore cards and the public
+page show the creator's actual artwork and numbers instead of a blank state.
+
+**The public page is a storefront.** The cover fills a wide band with the name, promise and privacy
+badge over it; the icon and logo sit below it with the creator's opening About paragraph, a live member
+count, course and upcoming-event counts, and their topic tags. A side card invites the join, and an
+existing member is offered sign-in instead. Before joining, a "What members see" panel states plainly
+what opens inside - the feed, the classroom and the calendar - with the real course and event counts.
+The membership questions render as a real inline form with validation, and the "answer questions to
+join free" button is disabled until every answer is filled.
+
+**Branding is required to publish.** `creator_set_community_status` now refuses to publish a community
+that has no cover image, no icon, an About body under 40 characters or a placeholder promise, and
+returns the missing field names as `branding_required`. The studio disables Publish before the click and
+lists exactly what is missing, so the rule is never a server-side surprise.
+
+**Verification.** `bun run typecheck`, `bun run verify:client-boundary`, `bun run build` and `eslint` on
+every changed file pass; the unit suite is **279 passed, 0 failed**. The storefront was rendered and
+inspected in a real browser at a mobile-width viewport with a temporary local preview record, which was
+removed before this commit (verified absent by search). The connected catalogue path and the publish
+gate cannot be exercised locally without the migration applied; that remains the founder's post-deploy
+check.
+
 ## Community parity: categories, screening, links and course release - 7 December 2026
 
 On the founder's instruction to reach Skool feature parity for community management, a single additive

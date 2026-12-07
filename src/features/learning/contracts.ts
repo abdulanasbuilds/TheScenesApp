@@ -90,6 +90,11 @@ export const connectedCourseSchema = z.object({
   modules: z.array(connectedModuleSchema),
 });
 
+/**
+ * What a visitor sees for a community in discovery and on its public landing page. The branding
+ * fields are optional so a catalogue built before they existed still parses; every surface renders
+ * an honest fallback in that case rather than inventing an image.
+ */
 export const connectedCommunitySchema = z.object({
   id: z.string().uuid(),
   slug: z.string(),
@@ -102,6 +107,12 @@ export const connectedCommunitySchema = z.object({
   accentHue: z.number().int(),
   languages: z.array(z.string()),
   publishedAt: z.string().nullable().optional(),
+  coverUrl: z.string().nullable().optional(),
+  iconUrl: z.string().nullable().optional(),
+  logoUrl: z.string().nullable().optional(),
+  aboutBody: z.string().optional(),
+  keywords: z.array(z.string()).optional(),
+  memberCount: z.number().int().optional(),
 });
 
 export const connectedCatalogSchema = z.object({

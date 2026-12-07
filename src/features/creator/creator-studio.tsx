@@ -1169,6 +1169,15 @@ function CommunityEditor({
     );
   };
 
+  // The same rule the database enforces, surfaced before the click so the creator is never bounced
+  // by the server with a mystery. Publishing a blank shell is what we are preventing.
+  const publishBlockers: string[] = [];
+  if (!community.coverUrl) publishBlockers.push("a cover image");
+  if (!community.iconUrl) publishBlockers.push("an icon or logo");
+  if ((community.aboutBody ?? "").trim().length < 40) publishBlockers.push("an About description");
+  if (community.tagline.trim().length < 4) publishBlockers.push("a one-line promise");
+  const canPublish = publishBlockers.length === 0;
+
   const setStatus = (status: "draft" | "published" | "archived") =>
     void run(() => setCreatorCommunityStatus({ data: { id: community.id, status } }), {
       title:
@@ -1214,7 +1223,11 @@ function CommunityEditor({
                 </Button>
               </>
             ) : (
-              <Button size="sm" disabled={busy} onClick={() => setStatus("published")}>
+              <Button
+                size="sm"
+                disabled={busy || !canPublish}
+                onClick={() => setStatus("published")}
+              >
                 <Rocket className="h-3.5 w-3.5" aria-hidden="true" /> Publish
               </Button>
             )}
@@ -1246,6 +1259,15 @@ function CommunityEditor({
               ? "Archived. It is hidden everywhere until you restore it to draft."
               : "Draft. Only you can see it until you publish."}
         </p>
+        {community.status !== "published" && !canPublish ? (
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-xs font-bold text-amber-900">Before you can publish</p>
+            <p className="mt-1 text-xs leading-5 text-amber-800">
+              A scene must look like yours before anyone lands on it. Add{" "}
+              {publishBlockers.join(", ")} in the Branding tab, then publish.
+            </p>
+          </div>
+        ) : null}
       </Card>
 
       <Card className="p-5 sm:p-6">
