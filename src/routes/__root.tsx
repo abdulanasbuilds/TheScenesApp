@@ -7,6 +7,7 @@ import {
   createRootRoute,
   redirect,
 } from "@tanstack/react-router";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { InternalNavigationBridge } from "@/components/internal-navigation-bridge";
 import { ConnectivityBanner, DegradedNotice } from "@/components/feedback/route-states";
 import { getCurrentViewer } from "@/features/auth/auth.functions";
@@ -90,6 +91,7 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: nativeShellCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", type: "image/svg+xml", href: "/icons/favicon.svg" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },
     ],
@@ -155,9 +157,7 @@ function ConfigurationNotice() {
       className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-16"
     >
       <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-700 font-display text-lg font-extrabold text-white">
-          S
-        </span>
+        <BrandMark className="mx-auto block h-12 text-indigo-700" title="The Scenes" />
         <p className="mt-6 text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
           The Scenes
         </p>

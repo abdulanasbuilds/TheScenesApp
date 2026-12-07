@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Bell, Menu, Search, X } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Avatar, buttonClass } from "@/components/ui";
 import { useApp } from "@/store/app-store";
 import { cn, initials } from "@/lib/utils";
@@ -17,23 +18,18 @@ export function Brand({
 }) {
   return (
     <a href={href} className="inline-flex items-center gap-2.5">
-      <span
-        className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-lg font-display text-sm font-extrabold",
-          inverted ? "bg-white text-indigo-800" : "bg-indigo-700 text-white",
-        )}
-        aria-hidden="true"
-      >
-        S
-      </span>
+      <BrandMark
+        className={cn("h-[30px]", inverted ? "text-white" : "text-indigo-700")}
+        title={compact ? "The Scenes" : undefined}
+      />
       {!compact ? (
         <span
           className={cn(
-            "font-display text-[15px] font-extrabold tracking-[0.08em]",
+            "font-display text-[15px] font-extrabold tracking-[-0.01em]",
             inverted ? "text-white" : "text-slate-950",
           )}
         >
-          THE SCENES
+          The Scenes
         </span>
       ) : null}
     </a>

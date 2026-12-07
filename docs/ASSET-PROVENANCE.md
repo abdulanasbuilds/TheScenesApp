@@ -1,7 +1,7 @@
 # Asset provenance — The Scenes
 
-**Last updated:** 16 November 2026
-**Scope:** the fixture frontend (`VITE_DATA_MODE=fixtures`) and the public marketing pages.
+**Last updated:** 7 December 2026
+**Scope:** the fixture frontend (`VITE_DATA_MODE=fixtures`), the public marketing pages and the installed-app icons.
 
 This file records where every non-generated image in `public/media/` came from, what licence applies,
 and how it was prepared. It exists so the founder, a reviewer or a future agent can audit the media
@@ -55,6 +55,24 @@ not reproduce a competitor logo or a licensed typeface outline.
 
 - `guild-logo.svg`, `design-logo.svg`, `data-logo.svg`
 - `guild-icon.svg`, `design-icon.svg`, `data-icon.svg`
+
+## Official brand mark
+
+The Scenes mark is the founder-supplied official artwork: a folded-ribbon "S" owned by The Scenes.
+It does not reproduce a competitor logo or a licensed typeface outline.
+
+| File | Purpose |
+| --- | --- |
+| `public/brand/the-scenes-mark.svg` | Source of truth: one closed path, transparent background, viewBox `0 0 912 1000` |
+| `public/brand/the-scenes-icon.svg` | Square application icon, mark centred in a `1000 1000` viewBox |
+| `public/icons/favicon.svg` | Browser favicon, derived from the application icon |
+| `src/components/brand/brand-mark.tsx` | The path as a React component drawn in `currentColor`; `BRAND_MARK_PATH` is generated from the source SVG and must not be hand-edited |
+
+The path was traced from the founder's brand sheet into a single closed outline. App icons are
+rebuildable, not hand-painted: `scripts/generate-pwa-icons.ts` reads the path from
+`the-scenes-mark.svg`, rasterises it with 4×4 supersampling and composes it over the brand indigo
+gradient at 192, 512, 512-maskable and 180 (Apple touch) sizes. After the mark changes, run
+`bun scripts/generate-pwa-icons.ts` so the PNGs and the SVG cannot drift apart.
 
 ## Review checklist
 

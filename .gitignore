@@ -33,6 +33,9 @@ dist-ssr
 # Local audit scratch artifacts (screenshots, raw reports)
 /.audit/
 
+# Scratch geometry/render output from brand work
+/.tmp-logo/
+
 # Phase 3 local proof raw artifacts (dumps, traces, headers, load/query output)
 /.phase3-artifacts/
 
