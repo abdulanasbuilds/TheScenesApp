@@ -28,6 +28,11 @@ Supabase advisors still report the pre-existing warnings: `community_public_even
 `anon` by design, leaked-password protection stays off until the founder enables it in Auth, and four
 tables carry multiple permissive SELECT policies. None is a migration failure or a new blocker.
 
+**Verification after the merge.** `bun run typecheck`, `bun run test:unit` (**393 passed, 0 failed**),
+`bun run build`, `bun run verify:client-boundary` and ESLint over every changed file pass. The public
+landing, Explore and Search pages were loaded in a browser with no console errors; the brand mark,
+favicon and connected empty states render as intended.
+
 ## Rich post composing and real leaderboard windows - 7 December 2026
 
 **Posts are composed, not typed.** `src/components/domain/rich-text-editor.tsx` is a real editor: it
