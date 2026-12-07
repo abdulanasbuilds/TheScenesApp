@@ -23,6 +23,9 @@ export default tseslint.config(
       ".hallmark",
       "src/variants",
       "src/routes/variants",
+      // Scratch workspace for one-off brand-mark exploration. It is gitignored and holds hundreds
+      // of generated SVG/PNG drafts, which made a full `eslint .` run crawl through non-source data.
+      ".tmp-logo",
     ],
   },
   {
