@@ -1490,5 +1490,7 @@ grant execute on function public.creator_set_community_level_reward(uuid, intege
 grant execute on function public.creator_delete_community_level_reward(uuid, integer, uuid) to authenticated;
 grant execute on function public.creator_update_course_branding(uuid, text, integer, uuid) to authenticated;
 grant execute on function public.creator_set_lesson_release(uuid, integer, uuid) to authenticated;
-[object Object]
+
+__WINDOW_FN_PLACEHOLDER__
+
 
