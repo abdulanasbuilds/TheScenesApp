@@ -32,9 +32,9 @@
     // Public origin for uploaded media. The `MEDIA` R2 binding below is served through this
     // bucket's custom domain; the app stores only absolute URLs under this origin.
     "R2_PUBLIC_BASE_URL": "https://media.thescenes.app",
-    // Feedback delivery stays disabled until the GitHub issue repository and its fine-grained
-    // token are provisioned as Worker secrets. `memory` reports "disabled" in production instead
-    // of advertising a misconfigured GitHub integration.
+    // Feedback delivery stays disabled until the Notion integration token and master database id
+    // are provisioned as Worker secrets/variables. `memory` reports "disabled" in production so the
+    // deployment never advertises a feedback channel that has no destination.
     "FEEDBACK_PROVIDER": "memory",
   },
   // Object storage binding used for member image uploads. The binding (not an S3 key pair) keeps

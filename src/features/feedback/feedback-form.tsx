@@ -17,17 +17,17 @@ import {
 import { getFeedbackProviderStatus, sendFeedback } from "./feedback.functions";
 
 /**
- * P4-S4 feedback form (ADR-049).
+ * P4-S4 feedback form (ADR-049, Notion under ADR-054).
  *
- * A single, simple form that captures a category, a short subject, an optional platform area and the
- * description. The server validates it, rate-limits it and creates a GitHub Issue in the founder's
- * private feedback repository. The browser never learns the repository name, the token or any
- * issue-management detail.
+ * A single, simple form that captures a category, a short subject, an optional platform area, an
+ * optional reply address and the description. The server validates it, rate-limits it and files it in
+ * the founder's private Notion feedback database. The browser never talks to Notion, never learns the
+ * database id, and never sees the integration token.
  *
  * Integrity in the UI:
  * - `sending` locks the button so a double click cannot submit twice.
  * - `submissionId` is generated once per composed note and reused on retry, so a retry after a lost
- *   response does not create a second issue.
+ *   response does not create a second page.
  * - Success is shown only when the server confirms it. A local-preview submission is labelled as a
  *   preview, never as delivered.
  * - A failure keeps the note in place and offers a retry.
@@ -35,7 +35,7 @@ import { getFeedbackProviderStatus, sendFeedback } from "./feedback.functions";
 
 type ChannelStatus = Readonly<{
   state: "ready" | "disabled" | "missing" | "misconfigured" | "unhealthy";
-  provider: "memory" | "github" | null;
+  provider: "memory" | "notion" | null;
   dataMode: string;
 }>;
 
@@ -53,10 +53,12 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
   const [category, setCategory] = useState<FeedbackCategory>("general");
   const [subject, setSubject] = useState("");
   const [area, setArea] = useState<FeedbackArea>("other");
+  const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [company, setCompany] = useState("");
   const [subjectError, setSubjectError] = useState("");
   const [messageError, setMessageError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [sending, setSending] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -84,12 +86,14 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
     submissionId.current = newSubmissionId();
     setReceipt(null);
     setSubject("");
+    setEmail("");
     setMessage("");
     setCompany("");
     setCategory("general");
     setArea("other");
     setSubjectError("");
     setMessageError("");
+    setEmailError("");
     setFormError("");
   };
 
@@ -118,6 +122,14 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
       setMessageError("");
     }
 
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setEmailError("Enter a valid email address, or leave it blank.");
+      valid = false;
+    } else {
+      setEmailError("");
+    }
+
     if (!valid) return;
 
     setFormError("");
@@ -129,6 +141,7 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
           subject: trimmedSubject,
           message: trimmedMessage,
           area,
+          email: trimmedEmail || undefined,
           route,
           submissionId: submissionId.current,
           company,
@@ -143,6 +156,7 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
         // The note is safely delivered; clear the fields but keep the same id until a new note starts.
         setSubject("");
         setMessage("");
+        setEmail("");
       }
     } catch {
       setFormError("Something went wrong. Your note is still here — please try again.");
@@ -182,7 +196,7 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
       <div className="flex flex-wrap items-center gap-2">
         {channel === null ? (
           <Badge tone="outline">Checking channel...</Badge>
-        ) : channel.state === "ready" && channel.provider === "github" ? (
+        ) : channel.state === "ready" && channel.provider === "notion" ? (
           <Badge tone="green">
             <ShieldCheck className="h-3 w-3" /> Live
           </Badge>
@@ -196,8 +210,8 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
           </Badge>
         )}
         <span className="text-xs text-slate-500">
-          Sent with your note: the category, subject, area, this page&rsquo;s path and the time.
-          Nothing else.
+          Sent with your note: the category, subject, area, this page&rsquo;s path and the time —
+          plus your email only if you add one below. Nothing else.
         </span>
       </div>
 
@@ -244,6 +258,25 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
             </option>
           ))}
         </Select>
+      </Field>
+
+      <Field
+        label="Email (optional)"
+        htmlFor="feedback-email"
+        error={emailError}
+        hint="Only if you would like a reply. We never add your account email automatically."
+      >
+        <Input
+          id="feedback-email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          invalid={Boolean(emailError)}
+          maxLength={254}
+          placeholder="you@example.com"
+        />
       </Field>
 
       <Field label="What should we know?" htmlFor="feedback-message" error={messageError} required>

@@ -171,7 +171,8 @@ Introduce:
 - PWA/web push where appropriate;
 - Redis rate limiting;
 - replaceable direct WhatsApp feedback channel (`wa.me`, ADR-048) — superseded by ADR-049.
-- GitHub Issues feedback in a private repository (ADR-049).
+- GitHub Issues feedback in a private repository (ADR-049) — superseded by ADR-054.
+- Notion feedback command center in a private database (ADR-054).
 
 ## Phase 5 — Teacher/creator operations
 

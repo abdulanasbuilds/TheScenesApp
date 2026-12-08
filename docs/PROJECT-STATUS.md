@@ -13,6 +13,28 @@ real and currently empty — the account and content were reset to zero on found
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Feedback moved to a Notion command center — 8 December 2026 (ADR-054)
+
+The feedback channel now files each submission as a page in a private Notion database. The GitHub
+adapter (`src/server/feedback/github-issues.server.ts`), the `github` provider and its env contract are
+removed; the `memory` local-preview provider remains the default. The server-side Notion adapter
+(`src/server/feedback/notion.server.ts`) creates pages, de-duplicates by a `submissionId` marker in
+Internal Notes, retries transient Notion failures a bounded number of times, classifies errors without
+leaking status codes, and reports success only after Notion confirms a page id.
+
+The workspace is provisioned for the founder (private, under his own account):
+- **Command center:** https://app.notion.com/p/43078319323c81c9a505ec990c28423d
+- **Master database:** https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e (data source
+  `43078319-323c-81dc-b4d8-000b9600a641`) with all 21 properties, 13 saved views, 5 templates and a
+  Dashboard child page of native linked views/charts. It is intentionally empty — no fabricated rows.
+
+**Status:** code-complete and unit-verified in the worktree (`bun run typecheck` clean; 30 feedback unit
+tests; 419 unit tests overall). **Live submission is awaiting credentials:** the founder must create a
+Notion internal integration, share the database with it, and set `NOTION_API_KEY` + `NOTION_DATABASE_ID`
+as Worker secrets/variables, then set `FEEDBACK_PROVIDER=notion`. Until then the deployed Worker keeps
+`FEEDBACK_PROVIDER=memory` and reports feedback `disabled`. See `docs/NOTION_FEEDBACK_SETUP.md`,
+`docs/NOTION_FEEDBACK_ARCHITECTURE.md` and `docs/NOTION_FEEDBACK_OPERATIONS.md`.
+
 ## Public catalogue outage and fix — 8 December 2026
 
 The live product (`thescenes.app`) showed *"Some content couldn't load — We couldn't reach the
@@ -441,8 +463,8 @@ The founder authorized immediate public launch. Completed:
   courses, workspaces, modules or lessons remain.
 - The Worker runs `APP_RUNTIME=production`, `VITE_DATA_MODE=supabase-production`,
   `RATE_LIMIT_DRIVER=upstash`. Supabase, Resend and Upstash secrets are present server-side.
-- Feedback delivery is disabled (`FEEDBACK_PROVIDER=memory`) until the private GitHub feedback
-  repository and its fine-grained token are provisioned; it is reported as disabled, not as working.
+- Feedback delivery is disabled (`FEEDBACK_PROVIDER=memory`) until the private Notion feedback
+  database and its integration token are provisioned; it is reported as disabled, not as working.
 - The fixture catalogue still exists for deterministic local tests but contains no invented creators,
   communities, courses, posts, events or products; connected routes read Supabase only.
 
@@ -509,8 +531,8 @@ A full audit-and-remediation pass on the live product. Pushed to `main` and depl
 - Supabase Auth SMTP and the redirect allowlist for `https://thescenes.app/auth/confirm` and
   `https://thescenes.app/reset-password` need founder/dashboard confirmation; the app cannot verify
   them.
-- Feedback still runs `FEEDBACK_PROVIDER=memory` until `GITHUB_FEEDBACK_REPO` and
-  `GITHUB_FEEDBACK_TOKEN` exist.
+- Feedback still runs `FEEDBACK_PROVIDER=memory` until `NOTION_API_KEY` and `NOTION_DATABASE_ID` exist
+  and the database is shared with the Notion integration.
 - Wave 5 capacity/recovery evidence remains deferred under ADR-041.
 
 ## MVP creator publishing and persisted onboarding â€” 2 December 2026

@@ -87,18 +87,20 @@ Production runtime rejects fixture and staging modes. It will not silently fall 
 If `RATE_LIMIT_DRIVER=upstash` is set but any value is missing or invalid, the limiter reports
 `misconfigured` (it does not silently fall back to per-instance memory in a hosted deployment).
 
-### Feedback (P4-S4 / ADR-049) — optional GitHub Issue channel
+### Feedback (P4-S4 / ADR-049, Notion under ADR-054) — optional Notion database channel
 
-| Name                       | Kind     | Notes                                                                                                       |
-| -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
-| `FEEDBACK_PROVIDER`        | Variable | `github` creates Issues; `memory` keeps a local preview inbox (default; reported `disabled` in hosted mode) |
-| `GITHUB_FEEDBACK_REPO`     | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback`                                  |
-| `GITHUB_FEEDBACK_TOKEN`    | Secret   | Fine-grained token scoped to the feedback repository with Issues read/write                                 |
-| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com`                                                              |
+| Name                    | Kind     | Notes                                                                                                        |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `FEEDBACK_PROVIDER`     | Variable | `notion` files a page in the master database; `memory` keeps a local preview inbox (default; `disabled` hosted) |
+| `NOTION_API_KEY`        | Secret   | Internal integration token; the database must be shared with the integration                                 |
+| `NOTION_DATABASE_ID`    | Variable | Master feedback database id (32-character id in the database URL)                                            |
+| `NOTION_DATA_SOURCE_ID` | Variable | Optional; pin the data source when the database has more than one                                            |
+| `NOTION_API_BASE`       | Variable | Optional; defaults to `https://api.notion.com`                                                               |
+| `NOTION_API_VERSION`    | Variable | Optional; defaults to `2026-12-01`                                                                           |
 
-A complete GitHub configuration reports `ready`; an incomplete one reports `misconfigured` and
+A complete Notion configuration reports `ready`; an incomplete one reports `misconfigured` and
 submissions fail closed with `UNAVAILABLE` instead of silently going nowhere. Success is claimed only
-after GitHub confirms an Issue number. Setup: `docs/GITHUB-FEEDBACK-SETUP.md`.
+after Notion confirms the new page id. Setup: `docs/NOTION_FEEDBACK_SETUP.md`.
 
 ### Account email (P4-S1) — configured in Supabase, not here
 
@@ -145,8 +147,8 @@ Adding these variables alone will not activate the feature. Do not set them expe
    - the browser can install the app (or shows Add to Home Screen on iOS);
    - **Settings → Account → Connected services** reports Supabase `Ready`, rate limiting `Ready` when
      Upstash is configured, and account email `Ready`;
-   - feedback creates a GitHub Issue (one founder-controlled test message) and reports `ready` in the
-     integration report;
+   - feedback files a page in the private Notion database (one founder-controlled test message) and
+     reports `ready` in the integration report;
 5. Record the run as evidence under `docs/evidence/phase-4/`.
 
 If a connected mode is misconfigured, the root renders a **Configuration required** page listing the

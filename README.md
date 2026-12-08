@@ -26,8 +26,8 @@ public launch proceeds without a scale or issue-free promise.
 
 Phase 4 remains limited to its approved slices: P4-S1 (account email/recovery), P4-S2 (rate limiting),
 P4-S3 (connected notifications), P4-S4 (feedback channel) and P4-S5 (PWA); P4-S6 (web push) and
-P4-S7 (R2 objects) are not approved. Feedback delivery is disabled until the private GitHub feedback
-repository and token are provisioned. See `docs/PROJECT-STATUS.md` for the current checkpoint.
+P4-S7 (R2 objects) are not approved. Feedback delivery is disabled until the private Notion feedback
+database and integration token are provisioned. See `docs/PROJECT-STATUS.md` for the current checkpoint.
 
 ## Core stack direction
 

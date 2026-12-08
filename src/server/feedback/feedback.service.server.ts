@@ -4,6 +4,7 @@ import type { FeedbackReceipt } from "../../features/feedback/contracts";
 import type { FeedbackSubmissionInput } from "../../features/feedback/schemas";
 import { PublicAppError } from "../../features/shared/safe-handler";
 import { logServerEvent } from "../http/logger.server";
+import { readRuntimeEnv } from "../runtime-env.server";
 import {
   assertRateLimit,
   consumeRateLimit,
@@ -18,27 +19,29 @@ import {
   type FeedbackMessage,
   type FeedbackProvider,
 } from "./feedback-provider.server";
-import { GitHubIssuesFeedbackProvider } from "./github-issues.server";
+import { NotionFeedbackProvider } from "./notion.server";
 import { sanitizeFeedbackRoute } from "./sanitize-route.server";
 
 /**
- * P4-S4 feedback service.
+ * P4-S4 feedback service (ADR-049, migrated to Notion under ADR-054).
  *
  * The caller-bound submission is rate-limited, validated, and reduced to the minimum operator
- * context: subject, message, category, area, route, pseudonymous user ID (signed-in only), timestamp,
- * request ID and the client's stable submission ID. No cookie, token, email address, browser storage,
- * protected content or raw header is ever included in the GitHub Issue the server creates.
+ * context: subject, message, category, area, route, optional contact address (only when the person
+ * chooses to include one), pseudonymous user ID (signed-in only), timestamp, request ID and the
+ * client's stable submission ID. No cookie, token, account email, browser storage, protected content
+ * or raw header is ever included in the Notion page the server creates.
  */
 
 let memoryProvider = new MemoryFeedbackProvider();
 
 function providerFor(config: FeedbackConfig): FeedbackProvider {
-  if (config.provider === "github") {
-    return new GitHubIssuesFeedbackProvider({
-      owner: config.owner,
-      repo: config.repo,
+  if (config.provider === "notion") {
+    return new NotionFeedbackProvider({
       token: config.token,
+      databaseId: config.databaseId,
+      dataSourceId: config.dataSourceId ?? undefined,
       apiBase: config.apiBase,
+      apiVersion: config.apiVersion,
     });
   }
   return memoryProvider;
@@ -66,6 +69,19 @@ async function signedInPrincipal(): Promise<VerifiedPrincipal | null> {
 function clientKey(): string | null {
   try {
     return getRequestIP({ xForwardedFor: false }) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The approved public origin, used only to turn the internal route into a clickable page URL. */
+function requestOrigin(): string | null {
+  try {
+    const raw = (readRuntimeEnv().APP_ORIGIN ?? "").trim();
+    if (!raw) return null;
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return `${url.protocol}//${url.host}`;
   } catch {
     return null;
   }
@@ -118,6 +134,8 @@ export async function submitFeedback(
     text: input.message,
     area: input.area ?? null,
     route: sanitizeFeedbackRoute(input.route),
+    pageOrigin: requestOrigin(),
+    email: input.email?.trim() ? input.email.trim() : null,
     pseudonymousUserId: principal?.userId ?? null,
     role: principal ? "member" : "guest",
     occurredAt: new Date(now()).toISOString(),
@@ -134,6 +152,7 @@ export async function submitFeedback(
       delivery: result.delivery,
       route: input.route,
       signedIn: principal !== null,
+      hasReplyAddress: message.email !== null,
     });
     return Object.freeze({
       accepted: true as const,

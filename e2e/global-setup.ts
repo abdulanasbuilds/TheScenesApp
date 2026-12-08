@@ -15,7 +15,15 @@ import { chromium } from "@playwright/test";
 const PORT = Number(process.env.PORT ?? 5000);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
-const WARM_ROUTES = ["/", "/explore", "/search", "/login", "/forgot-password", "/reset-password"];
+const WARM_ROUTES = [
+  "/",
+  "/explore",
+  "/search",
+  "/help",
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+];
 
 export default async function globalSetup(): Promise<void> {
   const browser = await chromium.launch();

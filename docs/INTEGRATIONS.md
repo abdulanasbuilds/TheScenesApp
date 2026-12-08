@@ -90,34 +90,41 @@ Use for:
 
 Never treat it as durable source of truth.
 
-## GitHub Issues feedback
+## Notion feedback command center
 
-**Code/local adapter implemented (P4-S4, ADR-049).** Feedback is an internal operational signal for
-the founder, not a durable product database. A submission is validated, rate-limited and turned into
-a GitHub Issue in a private repository (`thescenes-feedback`) through the official GitHub REST API.
-GitHub Issues is the founder's management interface: triage, label, assign and close Issues there.
-There is no feedback database, no Supabase feedback table and no separate owner dashboard.
+**Code/local adapter implemented (P4-S4, ADR-049; migrated to Notion under ADR-054).** Feedback is an
+internal operational signal for the founder, not a durable product database. A submission is
+validated, rate-limited and filed as a page in a private Notion database (the master feedback database
+of the "THE SCENES — FEEDBACK COMMAND CENTER" page) through the official Notion REST API. Notion is the
+only feedback command center: triage, categorise, prioritise and close pages there. There is no
+feedback database table, no Supabase feedback table and no separate owner dashboard.
 
 The implementation ships a `memory` provider (local preview, reported `disabled` in a hosted
-deployment) and a `github` provider selected by `FEEDBACK_PROVIDER=github`. GitHub needs two
-server-only variables:
+deployment) and a `notion` provider selected by `FEEDBACK_PROVIDER=notion`. Notion needs two
+server-only variables plus optional overrides:
 
-| Name                       | Kind     | Notes                                                                       |
-| -------------------------- | -------- | --------------------------------------------------------------------------- |
-| `GITHUB_FEEDBACK_REPO`     | Variable | Repository as `owner/name`, for example `thescenes-app/thescenes-feedback`  |
-| `GITHUB_FEEDBACK_TOKEN`    | Secret   | Fine-grained token scoped to the feedback repository with Issues read/write |
-| `GITHUB_FEEDBACK_API_BASE` | Variable | Optional; defaults to `https://api.github.com`                              |
+| Name                    | Kind     | Notes                                                                        |
+| ----------------------- | -------- | ---------------------------------------------------------------------------- |
+| `NOTION_API_KEY`        | Secret   | Internal integration token; the database must be shared with the integration  |
+| `NOTION_DATABASE_ID`    | Variable | Master feedback database id (32-character id in the database URL)             |
+| `NOTION_DATA_SOURCE_ID` | Variable | Optional; pin the data source when a database has more than one               |
+| `NOTION_API_BASE`       | Variable | Optional; defaults to `https://api.notion.com`                                |
+| `NOTION_API_VERSION`    | Variable | Optional; defaults to `2026-12-01`                                            |
 
 The server reports the feedback channel `ready` only when all required values are present, and
-`misconfigured` (fail-closed) when any is missing; it never silently falls back to the memory
-inbox. The token value is never logged, returned to the browser or written into an Issue.
+`misconfigured` (fail-closed) when any is missing; it never silently falls back to the memory inbox.
+The token value is never logged, returned to the browser or written into a page.
 
-Each Issue carries a category, subject, description, platform area, the current internal route, a
-coarse role (member or guest), a pseudonymous user reference and an ISO timestamp. Categories map to
-GitHub labels and title prefixes, for example `[BUG] Course enrollment problem`.
+Each page carries a category, subject, description, platform area, the current internal route, a coarse
+role (member or guest), an optional reply address (only when the person chooses to include one), a
+pseudonymous user reference and an ISO timestamp. Source categories map onto the Notion `Category`
+select; the original category label is preserved in `Internal Notes`.
 
-A duplicate-safe retry reuses an existing Issue identified by a hidden submission marker in its body,
-so a retry after a lost response does not create a second Issue. Setup: `docs/GITHUB-FEEDBACK-SETUP.md`.
+A duplicate-safe retry reuses an existing page identified by a submission marker in its `Internal
+Notes`, so a retry after a lost response — including the adapter's own bounded retries — does not create
+a second page. Transient Notion failures (network, 429, 5xx) are retried a small, bounded number of
+times. Setup: `docs/NOTION_FEEDBACK_SETUP.md`; architecture and runbook: `docs/NOTION_FEEDBACK_ARCHITECTURE.md`
+and `docs/NOTION_FEEDBACK_OPERATIONS.md`.
 
 ## Bunny.net
 

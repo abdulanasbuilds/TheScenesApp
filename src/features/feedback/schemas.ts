@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   FEEDBACK_AREAS,
   FEEDBACK_CATEGORIES,
+  FEEDBACK_EMAIL_MAX,
   FEEDBACK_MESSAGE_MAX,
   FEEDBACK_MESSAGE_MIN,
   FEEDBACK_ROUTE_MAX,
@@ -37,11 +38,21 @@ export const feedbackSubmissionIdSchema = z
     "A submission identifier is required.",
   );
 
+/**
+ * Optional reply address. A blank string is treated as "not provided". The signed-in account email is
+ * deliberately never read: a member must choose to include a contact address, exactly like a guest.
+ */
+export const feedbackEmailSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().email().max(FEEDBACK_EMAIL_MAX).optional(),
+);
+
 export const feedbackSubmissionSchema = z.object({
   category: z.enum(FEEDBACK_CATEGORIES),
   subject: z.string().trim().min(FEEDBACK_SUBJECT_MIN).max(FEEDBACK_SUBJECT_MAX),
   message: z.string().trim().min(FEEDBACK_MESSAGE_MIN).max(FEEDBACK_MESSAGE_MAX),
   area: z.enum(FEEDBACK_AREAS).optional(),
+  email: feedbackEmailSchema,
   route: feedbackRouteSchema,
   submissionId: feedbackSubmissionIdSchema,
   /** Honeypot: a visually hidden field a real person never fills. Any value fails validation. */

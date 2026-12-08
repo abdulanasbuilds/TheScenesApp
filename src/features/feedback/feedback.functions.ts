@@ -3,7 +3,7 @@ import { nonThrowingTypedPassthrough } from "../shared/contracts";
 import { withSafeHandler } from "../shared/safe-handler";
 import { feedbackNoInputSchema, feedbackSubmissionSchema } from "./schemas";
 
-/** P4-S4 feedback server functions (ADR-049). Delivery is a GitHub Issue created server-side. */
+/** P4-S4 feedback server functions (ADR-049, Notion under ADR-054). Delivery is a page in a private Notion database. */
 
 export const sendFeedback = createServerFn({ method: "POST" })
   .validator(nonThrowingTypedPassthrough)
@@ -17,8 +17,8 @@ export const sendFeedback = createServerFn({ method: "POST" })
 /**
  * Reports the feedback channel by name and state only, so the UI can label the channel honestly.
  *
- * No credential, repository name or issue-management detail is ever returned. When GitHub is selected
- * the browser only learns that delivery is live; the token and repository stay on the server.
+ * No credential, database id or page-management detail is ever returned. When Notion is selected
+ * the browser only learns that delivery is live; the token and database stay on the server.
  */
 export const getFeedbackProviderStatus = createServerFn({ method: "GET" })
   .validator(nonThrowingTypedPassthrough)

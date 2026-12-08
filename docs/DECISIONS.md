@@ -802,7 +802,8 @@ Durable record: `.env.example`, `docs/WHATSAPP-FEEDBACK-SETUP.md`, `docs/INTEGRA
 ## ADR-049 — Feedback creates a GitHub Issue in a private repository
 
 Status: Accepted (26 November 2026). Supersedes ADR-048 (WhatsApp direct chat) and the earlier Telegram
-direction. The rest of ADR-046 remains in force.
+direction. The rest of ADR-046 remains in force. **Superseded by ADR-054 (8 December 2026): feedback now
+files a page in a private Notion database; the GitHub adapter is removed.**
 
 The WhatsApp handoff made the founder the transport: nothing became a trackable record until he opened
 the chat, and there was no shared status, label or history. Feedback needs a real queue that the founder
@@ -1030,3 +1031,77 @@ migration, which is the property that ends the live outage immediately.
 
 Durable record: `docs/PROJECT-STATUS.md`,
 `docs/evidence/mvp/2026-12-08-catalog-outage-fix/summary.md`.
+
+## ADR-054 — Feedback files a page in a private Notion database (command center)
+
+Status: Accepted (8 December 2026). Supersedes ADR-049 (GitHub Issue). The rest of ADR-046 remains in
+force. This records a scope change the founder explicitly requested: feedback must use a single private
+Notion workspace as its command center, and the GitHub adapter is removed, not kept in parallel.
+
+### Context
+
+ADR-049 filed each submission as a GitHub Issue. That gave a trackable queue, but GitHub Issues is a
+developer tool: triage, categories, priority and a pipeline board were either missing or improvised with
+labels. The founder asked for one private Notion command center — a master database with typed
+properties, saved views, triage templates and a dashboard — wired into the existing server-side
+submission flow, with GitHub removed entirely.
+
+### Decision
+
+1. **Notion is the only feedback command center.** Every valid submission becomes one page in the private
+   master **Feedback** database of the "THE SCENES — FEEDBACK COMMAND CENTER" workspace. There is no
+   feedback table, no Supabase feedback table, no GitHub channel and no separate owner dashboard. The
+   `github` provider and `src/server/feedback/github-issues.server.ts` are deleted.
+2. **One server-side path.** The existing TanStack Start server function on the existing Cloudflare
+   Worker calls the official Notion REST API with the runtime `fetch`. No new Worker, no Notion SDK
+   dependency, no direct browser-to-Notion call.
+3. **Credentials stay server-side.** `NOTION_API_KEY` (an internal integration token) and
+   `NOTION_DATABASE_ID` are read from the merged runtime environment and never exposed to the browser,
+   logged or written into a page. The database must be shared with the integration. Optional
+   `NOTION_DATA_SOURCE_ID`, `NOTION_API_BASE` and `NOTION_API_VERSION` exist; the API version defaults
+   to `2026-12-01`.
+4. **Database shape.** Properties: Feedback (title), Feedback ID (unique id, prefix `TS-FB`),
+   Description, Category (Bug/Feature/UI-UX/General/Payments/Security/Other), Status
+   (New/Reviewing/Accepted/Planned/In Progress/Completed/Declined/Duplicate), Priority
+   (Critical/High/Medium/Low), Source, Submitted by, Email, User ID, Page URL, Submitted at, Last
+   reviewed, GitHub Issue, Resolution, Internal Notes, Attachments, Duplicate of, Acknowledged, Updated
+   at. The app's nine submission categories map onto the seven Notion `Category` options; the original
+   label is preserved in Internal Notes.
+5. **Views, templates, dashboard.** Thirteen saved views (All Feedback, Inbox, Under Review, Bug Reports,
+   Feature Requests, UI/UX, Payments, Critical Issues, High Priority, Development Pipeline board,
+   Completed, Declined & Duplicates, Recently Updated) live on the single master database. Five templates
+   (Bug Report, Feature Request, UI/UX, Payment Issue, General) add triage scaffolding without replacing
+   the original submission. A Dashboard child page uses native linked views and charts for counts,
+   category/status breakdowns and recent/critical/awaiting/completed shortlists; it is empty until real
+   submissions exist, with no fabricated data.
+6. **Minimal capture.** Category, subject, description, platform area, the internal route, a coarse role
+   (member or guest), an optional reply email **only when the person types one** (the account email is
+   never read automatically), a pseudonymous user reference and an ISO timestamp.
+7. **Honest delivery and duplicate-safe retry.** Success is reported only after Notion confirms a page id.
+   A stable `submissionId` marker is written into Internal Notes and queried before each create attempt,
+   so a lost response or the adapter's own bounded retries never duplicate a page. Transient failures
+   (network, 429, 5xx) retry a small bounded number of times; permanent failures (400/401/403/404) fail
+   closed with the existing `UNAVAILABLE` contract and the note stays in the form.
+8. **Abuse controls.** The existing fail-closed `feedback` rate-limit policy, Zod validation with size
+   limits, the same-origin route rule and the hidden honeypot all remain.
+9. **Out of scope:** a Notion SDK dependency, browser access to Notion, public database sharing, a paid
+   form/automation service, and any fabricated seed rows.
+
+### Consequences
+
+- The founder triages in a tool designed for it: typed properties, board pipeline, saved views and
+  templates. GitHub is no longer a dependency.
+- Delivery depends on Notion availability and the integration's access; failures are an honest retry,
+  never a fake success. A misconfigured Notion channel reports `misconfigured` and fails closed.
+- The database should be **private** and shared only with the internal integration.
+- Live submission still requires the founder to create the integration, share the database and set the
+  two server-only values (see `docs/NOTION_FEEDBACK_SETUP.md`).
+
+Workspace (provisioned 8 December 2026):
+- Command center: https://app.notion.com/p/43078319323c81c9a505ec990c28423d
+- Master database: https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e (data source `43078319-323c-81dc-b4d8-000b9600a641`)
+- Dashboard: https://app.notion.com/p/43078319323c810b8538e67834034b02
+
+Durable record: `.env.example`, `docs/NOTION_FEEDBACK_SETUP.md`, `docs/NOTION_FEEDBACK_ARCHITECTURE.md`,
+`docs/NOTION_FEEDBACK_OPERATIONS.md`, `docs/INTEGRATIONS.md`, `docs/CLOUDFLARE-DEPLOYMENT.md`,
+`AGENTS.md`, `src/server/feedback/notion.server.ts`.

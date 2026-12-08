@@ -233,9 +233,8 @@ Use Redis for:
 
 ### Alert destinations
 
-- Telegram (internal feedback channel)
+- Notion feedback command center (non-urgent review)
 - Founder email
-- GitHub Issues (for non-urgent)
 
 ## Cost review cadence
 

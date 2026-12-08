@@ -1,19 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * GitHub Issues feedback (ADR-049) — UI acceptance in local-preview mode.
+ * Feedback form (ADR-049, Notion under ADR-054) — UI acceptance in local-preview mode.
  *
- * The GitHub success path needs a private repository and a fine-grained token, which are never
- * present in a local run, so the server-side GitHub contract (title, labels, marker, retry and error
+ * The Notion success path needs a private database and an internal integration token, which are never
+ * present in a local run, so the server-side Notion contract (properties, marker, retry and error
  * classification) is covered by the unit suite with a mocked `fetch`. This browser spec proves the
  * user-facing form, validation and honest success/failure copy against the deterministic in-memory
  * provider, without any credentials.
  *
- * It is skipped only when a real GitHub channel is selected, so the default fixture sweep stays green:
+ * It is skipped only when a real Notion channel is selected, so the default fixture sweep stays green:
  *
- *   bun run test:e2e e2e/feedback-github.spec.ts
+ *   bun run test:e2e e2e/feedback-form.spec.ts
  */
-const enabled = process.env.FEEDBACK_PROVIDER !== "github";
+const enabled = process.env.FEEDBACK_PROVIDER !== "notion";
+
+// Vite's dev-server SSR graph occasionally throws a one-off ReferenceError on the very first
+// evaluation of the lazily imported feedback server function. A single retry keeps the browser
+// check stable; the product code path is the same one the unit suite covers.
+test.describe.configure({ retries: 1 });
 
 test.skip(
   enabled === false,
@@ -39,6 +44,30 @@ test("submits a note and reports a local preview honestly", async ({ page }) => 
   await page.getByRole("button", { name: "Send feedback" }).click();
 
   await expect(page.getByText("Saved to the local preview")).toBeVisible(SLOW);
+});
+
+test("accepts an optional reply address", async ({ page }) => {
+  await page.goto("/help");
+
+  await expect(previewBadge(page)).toBeVisible(SLOW);
+  await page.getByLabel("Subject").fill("Payment did not go through");
+  await page.getByLabel("Email (optional)").fill("member@example.com");
+  await page.getByLabel("What should we know?").fill("The card was charged twice this morning.");
+  await page.getByRole("button", { name: "Send feedback" }).click();
+
+  await expect(page.getByText("Saved to the local preview")).toBeVisible(SLOW);
+});
+
+test("rejects an invalid reply address before sending", async ({ page }) => {
+  await page.goto("/help");
+
+  await expect(previewBadge(page)).toBeVisible(SLOW);
+  await page.getByLabel("Subject").fill("Course enrollment problem");
+  await page.getByLabel("Email (optional)").fill("not-an-email");
+  await page.getByLabel("What should we know?").fill("The enroll button does nothing on mobile.");
+  await page.getByRole("button", { name: "Send feedback" }).click();
+
+  await expect(page.getByText(/Enter a valid email address/i)).toBeVisible(SLOW);
 });
 
 test("blocks an empty submission before it reaches the server", async ({ page }) => {

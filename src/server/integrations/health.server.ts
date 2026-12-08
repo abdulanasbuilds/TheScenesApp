@@ -149,7 +149,7 @@ function feedbackHealth(
   configuration: ConfigurationDiagnostic,
   source: RuntimeEnvSource,
 ): IntegrationHealth {
-  const required = ["FEEDBACK_PROVIDER", "GITHUB_FEEDBACK_REPO", "GITHUB_FEEDBACK_TOKEN"];
+  const required = ["FEEDBACK_PROVIDER", "NOTION_API_KEY", "NOTION_DATABASE_ID"];
   const base = {
     name: "feedback" as const,
     label: "Feedback delivery",
@@ -157,12 +157,12 @@ function feedbackHealth(
   };
   const state = describeFeedbackProvider(readFeedbackConfig(source), configuration.dataMode);
 
-  if (state.state === "ready" && state.provider === "github") {
+  if (state.state === "ready" && state.provider === "notion") {
     return Object.freeze({
       ...base,
       state: "ready" as const,
       detail:
-        "Feedback creates a GitHub Issue in the private feedback repository and is reported delivered only after GitHub confirms it.",
+        "Feedback is filed as a page in the private Notion feedback database and is reported delivered only after Notion confirms it.",
       missingVariables: [],
     });
   }
@@ -186,7 +186,7 @@ function feedbackHealth(
     ...base,
     state: "disabled" as const,
     detail: "No delivery channel is configured for this deployment.",
-    missingVariables: ["FEEDBACK_PROVIDER", "GITHUB_FEEDBACK_REPO", "GITHUB_FEEDBACK_TOKEN"],
+    missingVariables: ["FEEDBACK_PROVIDER", "NOTION_API_KEY", "NOTION_DATABASE_ID"],
   });
 }
 

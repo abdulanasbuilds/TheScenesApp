@@ -100,8 +100,9 @@ Standing instructions from the founder:
 - The founder creates provider accounts (Resend, Upstash, others) himself. Keep
   `.env.example`/`.env` placeholders exact so pasted credentials work immediately. Never read, print
   or receive secret values.
-- The feedback integration creates a GitHub Issue in a private repository through the server-side GitHub
-  REST API (ADR-049). The token stays server-side; GitHub Issues is the founder's management interface.
+- The feedback integration files each submission as a page in a private Notion database through the
+  server-side Notion REST API (ADR-054). The integration token stays server-side; Notion is the
+  founder's feedback command center.
 - After a GitHub push and a Cloudflare deployment, the founder tests himself. Present the exact
   deployment action before executing it; never claim his verification.
 - Summarize reviews, plans and blockers in chat, in plain English, instead of expecting the founder
@@ -274,7 +275,7 @@ Current direction:
 - Resend: important transactional email;
 - Redis-compatible service: rate limiting and short-lived coordination;
 - Bunny.net: conditional only if a later native video/live decision supersedes ADR-029;
-- GitHub Issues: feedback creates an Issue in a private repository through the server-side REST API (ADR-049);
+- Notion: feedback is filed as a page in a private Notion database through the server-side REST API (ADR-054);
 - payments: HOLD;
 - search: Postgres first, intelligent search later;
 - PWA/Web Push: installability and notifications with consent.

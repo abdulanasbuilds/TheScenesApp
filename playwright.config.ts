@@ -70,7 +70,7 @@ export default defineConfig({
           VITE_DATA_MODE: dataMode,
           // The fixture browser suite must be deterministic and must never consume a hosted
           // provider: force the process-local limiter and the in-memory feedback inbox even when a
-          // developer's `.env` points at Upstash/GitHub. Connected modes keep their own settings.
+          // developer's `.env` points at Upstash/Notion. Connected modes keep their own settings.
           ...(dataMode === "fixtures"
             ? { RATE_LIMIT_DRIVER: "memory", FEEDBACK_PROVIDER: "memory" }
             : {}),
