@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "../../../db/database.types";
+import { logServerEvent } from "../http/logger.server";
 import {
   connectedCatalogSchema,
   connectedLessonBlockSchema,
@@ -109,18 +110,26 @@ export class CatalogRepository {
     );
 
     // Real active membership per community, so discovery and the public landing page show an honest
-    // count instead of a placeholder. RLS already limits these rows to what the caller may read.
-    const membershipsResult = await this.client
-      .from("community_memberships")
-      .select("community_id, status");
-    if (membershipsResult.error) throw membershipsResult.error;
+    // count instead of a placeholder. Membership rows are private (the base table grants nothing to
+    // anonymous callers), so counts come from a SECURITY DEFINER projection that returns only a
+    // number per community the caller may already see — never who joined.
+    const memberCountResult = communityRows.length
+      ? await this.client.rpc("get_public_community_member_counts", {
+          p_community_ids: communityRows.map((community) => community.id),
+        })
+      : { data: [], error: null };
+    // Member counts are secondary: a rolling deploy may run the app before the additive SQL
+    // migration is applied (PGRST202), and an unexpected read failure there must never remove the
+    // whole catalogue. Fall back to no counts and log once instead of failing the page.
     const memberCountByCommunity = new Map<string, number>();
-    for (const membership of membershipsResult.data ?? []) {
-      if (membership.status !== "active") continue;
-      memberCountByCommunity.set(
-        membership.community_id,
-        (memberCountByCommunity.get(membership.community_id) ?? 0) + 1,
-      );
+    if (memberCountResult.error) {
+      logServerEvent("warn", "catalog_member_counts_unavailable", {
+        code: memberCountResult.error.code,
+      });
+    } else {
+      for (const row of memberCountResult.data ?? []) {
+        memberCountByCommunity.set(row.community_id, Number(row.active_member_count));
+      }
     }
 
     const communities = communityRows.map((row) => {
@@ -140,7 +149,7 @@ export class CatalogRepository {
         coverUrl: row.cover_url,
         iconUrl: row.icon_url,
         logoUrl: row.logo_url,
-        aboutBody: row.about_body,
+        aboutBody: row.about_body ?? undefined,
         keywords: row.keywords ?? [],
         memberCount: memberCountByCommunity.get(row.id) ?? 0,
         creator: creator

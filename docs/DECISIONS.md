@@ -973,3 +973,56 @@ control that makes anonymous execution safe.
 
 Durable record: `docs/PROJECT-STATUS.md`,
 `docs/evidence/mvp/2026-12-08-mvp-0030-community-creators-hosted/summary.md`.
+
+## ADR-053 — Public catalogue outage: private member-count read made non-fatal
+
+Status: Accepted (8 December 2026)
+
+The founder reported that the live product was "not functioning well". Investigation found that
+**every public page** on `thescenes.app` rendered the degraded notice *"Some content couldn't load —
+We couldn't reach the catalogue."* while account, learning and notification reads succeeded.
+
+### Root cause
+
+Commit `f910a32` ("Make each community a creator storefront and require branding to publish") changed
+`CatalogRepository.findVisibleCatalog` to read `public.community_memberships` directly and derive a
+per-community member count. `community_memberships` is private by design: it grants nothing to `anon`
+(its only SELECT policy exposes a signed-in user's own rows). A signed-out visitor therefore received
+Postgres error `42501 permission denied for table community_memberships`. The repository threw on that
+error, so the single failing secondary query aborted the entire catalogue read. The server handler
+(`src/features/shared/safe-handler.ts`) converted the throw into a generic degraded source, which is
+why only "the catalogue" disappeared and the real cause was invisible in the UI.
+
+Reproduced read-only against the live project with the publishable key: the exact failure was
+`[community_memberships] error=42501:permission denied for table community_memberships`, while all
+other catalogue reads returned without error.
+
+### Fix
+
+1. `CatalogRepository.findVisibleCatalog` now obtains member counts from a `SECURITY DEFINER`
+   projection, `public.get_public_community_member_counts(uuid[])`, that returns only an active-member
+   **count** per community the caller may already view — never who joined. The base table is no longer
+   read by public code.
+2. The member-count lookup is treated as **secondary**: a missing function (`PGRST202`, e.g. a rolling
+   deploy running before the additive SQL lands) or any other error degrades to no counts and logs one
+   `catalog_member_counts_unavailable` warning instead of failing the whole catalogue.
+3. A nullable `about_body` was hardened (`?? undefined`) so a null value could no longer fail contract
+   validation.
+
+### Migration
+
+`supabase/migrations/20261208120000_mvp_0031_public_community_member_counts.sql` adds the count
+function, `revoke all ... from public`, and `grant execute` to `anon` and `authenticated`. It creates
+no table, alters no policy and widens no existing grant. This migration is **authored but not yet
+applied** to `okdzuqgzgnmmbtjxdaci`: no Supabase MCP, valid CLI access token or database password was
+available in the fixing session. Until it is applied, member counts read as 0 and the app logs the
+intended `PGRST202` fallback — the outage itself is already fixed by the code change.
+
+### Consequences
+
+The catalogue can no longer be taken down by a failure in a non-essential count. Public member counts
+return once the additive migration is applied. The code change is safe to deploy independently of the
+migration, which is the property that ends the live outage immediately.
+
+Durable record: `docs/PROJECT-STATUS.md`,
+`docs/evidence/mvp/2026-12-08-catalog-outage-fix/summary.md`.

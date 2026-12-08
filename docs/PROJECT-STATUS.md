@@ -12,6 +12,22 @@ real and starts empty of fictional users, communities and courses.
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Public catalogue outage and fix — 8 December 2026
+
+The live product (`thescenes.app`) showed *"Some content couldn't load — We couldn't reach the
+catalogue"* on every public page. Cause: commit `f910a32` made the public catalogue read the private
+`community_memberships` table to compute member counts; anonymous visitors have no read privilege,
+Postgres returned `42501`, and the throw aborted the whole catalogue read.
+
+Fix (ADR-053): member counts now come from a new `SECURITY DEFINER` count function
+(`get_public_community_member_counts`) and that lookup can no longer fail the catalogue — a missing or
+erroring count degrades to zero. The additive migration `mvp_0031` is **authored but not yet applied**
+to `okdzuqgzgnmmbtjxdaci` (no Supabase MCP, valid CLI token or database password was available in the
+fixing session); member counts read as 0 until it is applied. Verified in the working tree: typecheck,
+412 unit tests, client-boundary, build, and a connected local run against the live project with no
+degraded banner and no console errors. Evidence:
+`docs/evidence/mvp/2026-12-08-catalog-outage-fix/summary.md`.
+
 ## Hosted migrations applied — 7 December 2026
 
 **The hosted schema matches the release.** `mvp_0027_community_parity` and

@@ -1422,6 +1422,13 @@ export type Database = {
           avatar_url: string | null
         }[]
       }
+      get_public_community_member_counts: {
+        Args: { p_community_ids: string[] }
+        Returns: {
+          community_id: string
+          active_member_count: number
+        }[]
+      }
       get_my_push_subscription_status: {
         Args: { p_endpoint_hash: string | null }
         Returns: { active_count: number; active_for_this_browser: boolean }[]
