@@ -966,5 +966,10 @@ The function exposes only the six public profile fields and enforces community v
 signed-out visitor cannot resolve an unlisted community's creator. The repository still tolerates a
 missing function (`PGRST202`), which keeps a rolling deploy safe.
 
+The security advisors now list this function under `anon_security_definer_function_executable`, the same
+class as `community_public_events`. That is accepted rather than suppressed: the definer rights are
+required to read the owner profile, and the visibility filter plus the six-field projection is the
+control that makes anonymous execution safe.
+
 Durable record: `docs/PROJECT-STATUS.md`,
 `docs/evidence/mvp/2026-12-08-mvp-0030-community-creators-hosted/summary.md`.

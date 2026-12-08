@@ -59,6 +59,13 @@ failed** across 33 files, 1,088 assertions), `bun run verify:client-boundary` an
 and `git diff --check` is clean. See
 `docs/evidence/mvp/2026-12-08-mvp-0030-community-creators-hosted/summary.md`.
 
+**One new advisor notice, by design.** The security advisors now also list
+`get_public_community_creators` under `anon_security_definer_function_executable`, alongside the existing
+`community_public_events` function. Both are intentional: they must read data the caller cannot read
+directly, and they return only public fields for content the caller may already view. The remaining
+advisories are the pre-existing leaked-password, permissive-policy, unindexed-key and unused-index
+notices.
+
 ## P4-S6 Web Push schema applied — 7 December 2026
 
 **The hosted schema now includes the optional push layer.** On the founder's explicit instruction, the

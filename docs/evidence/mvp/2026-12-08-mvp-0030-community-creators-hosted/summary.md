@@ -56,9 +56,13 @@ On the current `main` working tree (`38d5c4f`):
 - `bun run build`: passed;
 - `git diff --check`: clean.
 
-Pre-existing Supabase advisor warnings are unchanged: the public `community_public_events` function,
-leaked-password protection disabled in Auth, multiple permissive policies and unindexed foreign keys.
-No new advisor finding is attributed to this migration.
+Advisors after the change: one new security notice joins the pre-existing set — `get_public_community_creators`
+appears in the `anon_security_definer_function_executable` warning, exactly like the existing
+`community_public_events` function. It is intentional: the function is `security definer` so it can read
+the owner profile, and it returns only six public profile fields for communities the caller may already
+view. Reviewer action for both functions is the same — confirm the visibility filter, not revoke access.
+The rest of the advisor output is unchanged: leaked-password protection off in Auth, four tables with
+multiple permissive policies, unindexed foreign keys and unused indexes.
 
 ## References
 
