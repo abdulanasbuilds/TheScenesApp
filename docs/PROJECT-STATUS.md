@@ -28,11 +28,20 @@ The workspace is provisioned for the founder (private, under his own account):
   `43078319-323c-81dc-b4d8-000b9600a641`) with all 20 properties, 13 saved views, 5 templates and a
   Dashboard child page of native linked views/charts. It is intentionally empty — no fabricated rows.
 
-**Status:** code-complete and unit-verified in the worktree (`bun run typecheck` clean; 30 feedback unit
-tests; 419 unit tests overall). **Live submission is awaiting credentials:** the founder must create a
-Notion internal integration, share the database with it, and set `NOTION_API_KEY` + `NOTION_DATABASE_ID`
-as Worker secrets/variables, then set `FEEDBACK_PROVIDER=notion`. Until then the deployed Worker keeps
-`FEEDBACK_PROVIDER=memory` and reports feedback `disabled`. See `docs/NOTION_FEEDBACK_SETUP.md`,
+**Status:** implemented, verified and deployed to production on 8 December 2026 on founder authorization.
+`bun run typecheck` and `bun run lint` are clean locally, the full unit suite passes (419 tests, 30 of them
+for feedback), `bun run build` succeeds, and the fixture Playwright suite passes locally (61 passed, 23
+skipped). GitHub Actions run 86 (`9924e76`) is green. The push to `main` triggered the GitHub-connected
+Cloudflare Workers build; the resulting deployment (`85fbf575`, 100% of traffic, 16:15 UTC) serves the new
+form on `thescenes.app/help`. The Cloudflare check-run badge on that commit is stale/incorrect — deployments
+were created for every push — so trust the deployment list, not the badge.
+
+**Live submission is still awaiting credentials:** the founder must create a Notion internal integration,
+share the database with it, and set `NOTION_API_KEY` + `NOTION_DATABASE_ID` as Worker secrets/variables,
+then set `FEEDBACK_PROVIDER=notion`. Until then the deployed Worker keeps `FEEDBACK_PROVIDER=memory` and
+the form honestly reports `Channel unavailable`. The privacy-policy wording that should mention feedback
+handling is not updated: that legal work exists only on the unreviewed `feature/legal-policy-center`
+branch and is deliberately not on `main`. See `docs/NOTION_FEEDBACK_SETUP.md`,
 `docs/NOTION_FEEDBACK_ARCHITECTURE.md` and `docs/NOTION_FEEDBACK_OPERATIONS.md`.
 
 ## Public catalogue outage and fix — 8 December 2026
