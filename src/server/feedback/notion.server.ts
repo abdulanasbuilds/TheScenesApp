@@ -154,6 +154,22 @@ function defaultSleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+/**
+ * A bounded, non-secret label for a thrown `fetch` failure, for the server log only. It reports the
+ * error's name and, when present, the transport code its `cause` carries (for example `ENOTFOUND`
+ * for DNS or `ECONNRESET` for a refused connection) so an operator can tell a bad header from a
+ * blocked host. The message, headers, URL and token are never included.
+ */
+function describeFetchFailure(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const cause = (error as { cause?: unknown }).cause;
+  const code =
+    cause && typeof cause === "object" && typeof (cause as { code?: unknown }).code === "string"
+      ? (cause as { code: string }).code
+      : "";
+  return code ? `${error.name}:${code}` : error.name;
+}
+
 async function readErrorCode(response: Response): Promise<string> {
   try {
     const payload = (await response.json()) as { code?: unknown };
@@ -251,9 +267,13 @@ export class NotionFeedbackProvider implements FeedbackProvider {
           ...(init.headers ?? {}),
         },
       });
-    } catch {
+    } catch (error) {
       // Network failure, DNS failure or the timeout abort. Never surface the underlying error.
-      throw new FeedbackProviderError("network", "The Notion API could not be reached.");
+      throw new FeedbackProviderError(
+        "network",
+        "The Notion API could not be reached.",
+        describeFetchFailure(error),
+      );
     } finally {
       clearTimeout(timer);
     }

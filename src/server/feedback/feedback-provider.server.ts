@@ -44,6 +44,12 @@ export class FeedbackProviderError extends Error {
   constructor(
     readonly cause: "configuration" | "network" | "rejected" | "rate-limited" | "unavailable",
     message: string,
+    /**
+     * Bounded, non-secret diagnostic for logs only (for example a thrown error's name and transport
+     * code). It never contains the message text, a token, a header or a response body, and it is
+     * never returned to the browser.
+     */
+    readonly detail?: string,
   ) {
     super(message);
     this.name = "FeedbackProviderError";

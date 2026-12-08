@@ -415,6 +415,28 @@ describe("P4-S4 Notion adapter", () => {
     const { provider: noId } = notionProvider(() => jsonResponse({}, 200));
     await expect(noId.submit(notionMessage())).rejects.toMatchObject({ cause: "unavailable" });
   });
+
+  test("reports a bounded transport code for a network failure without leaking the message", async () => {
+    const failing = mockFetch(() => {
+      throw Object.assign(new Error("socket hang up: token=secret"), {
+        cause: { code: "ENOTFOUND" },
+      });
+    });
+    const provider = new NotionFeedbackProvider({
+      token: TOKEN,
+      databaseId: DATABASE_ID,
+      dataSourceId: DATA_SOURCE_ID,
+      fetchImpl: failing.impl,
+      sleepImpl: async () => {},
+    });
+
+    const error = await provider.submit(notionMessage()).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(FeedbackProviderError);
+    expect((error as FeedbackProviderError).cause).toBe("network");
+    // Only the error name and transport code are captured; the message (which could carry a secret)
+    // is never part of the diagnostic.
+    expect((error as FeedbackProviderError).detail).toBe("Error:ENOTFOUND");
+  });
 });
 
 describe("P4-S4 feedback service", () => {

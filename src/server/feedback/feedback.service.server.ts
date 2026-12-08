@@ -160,8 +160,14 @@ export async function submitFeedback(
       reference: result.reference,
     });
   } catch (error) {
-    const cause = error instanceof FeedbackProviderError ? error.cause : "unknown";
-    log("warn", "feedback_provider_failed", { provider: provider.kind, cause });
+    const providerError = error instanceof FeedbackProviderError ? error : null;
+    const cause = providerError?.cause ?? "unknown";
+    log("warn", "feedback_provider_failed", {
+      provider: provider.kind,
+      cause,
+      // Bounded and non-secret: an error name and transport code, only when one was captured.
+      ...(providerError?.detail ? { detail: providerError.detail } : {}),
+    });
     throw new PublicAppError(
       "UNAVAILABLE",
       "Feedback could not be delivered. Please keep your note and try again shortly.",
