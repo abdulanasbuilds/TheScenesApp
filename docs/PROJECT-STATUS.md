@@ -7,7 +7,8 @@ Web Push is implemented code/local (ADR-050) and its additive schema is applied 
 (ADR-051); runtime delivery, keys and deployment remain separately gated. P4-S7 (R2) remains not
 approved.
 **Production status:** live against THE SCENES Supabase project `okdzuqgzgnmmbtjxdaci`; the catalogue is
-real and starts empty of fictional users, communities and courses.
+real and currently empty — the account and content were reset to zero on founder authorization
+(8 December 2026).
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
@@ -28,6 +29,17 @@ Supabase MCP); the function exists as `SECURITY DEFINER` with a pinned empty `se
 Verified in the working tree: typecheck, 412 unit tests, client-boundary, build, and a connected local
 run against the live project with no degraded banner and no console errors. Evidence:
 `docs/evidence/mvp/2026-12-08-catalog-outage-fix/summary.md`.
+
+## Production data reset — 8 December 2026
+
+On explicit founder authorization ("full reset"), the connected production database
+`okdzuqgzgnmmbtjxdaci` was reset to empty: the single auth user, its profile, workspace, community
+(`anas`), two courses, post, comment and related rows were deleted. The deletes were dependency-ordered
+in one transaction via the Supabase MCP, respecting the `ON DELETE RESTRICT` constraints. All target
+tables verify at **0 rows**; `/`, `/explore` and `/search` render a clean empty catalogue with no
+degraded banner and `/communities/anas` returns 404. The founder's account was removed, so the app
+stays signed-out until a new account is registered. Evidence:
+`docs/evidence/mvp/2026-12-08-production-data-reset/summary.md`.
 
 ## Hosted migrations applied — 7 December 2026
 
