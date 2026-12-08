@@ -154,20 +154,43 @@ function defaultSleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+/** Redact the integration token, any `Bearer` value and collapse whitespace before anything is logged. */
+function redactDiagnostic(value: string, secret: string): string {
+  let out = value;
+  if (secret) out = out.split(secret).join("[redacted]");
+  out = out.replace(/Bearer\s+[^\s"']+/gi, "Bearer [redacted]");
+  return out.replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
 /**
  * A bounded, non-secret label for a thrown `fetch` failure, for the server log only. It reports the
- * error's name and, when present, the transport code its `cause` carries (for example `ENOTFOUND`
- * for DNS or `ECONNRESET` for a refused connection) so an operator can tell a bad header from a
- * blocked host. The message, headers, URL and token are never included.
+ * error's name, the transport code its `cause` carries (for example `ENOTFOUND` for DNS or
+ * `ECONNRESET` for a refused connection) and, when the runtime supplies no code, a redacted slice of
+ * the message so an operator can tell a rejected header from a blocked host. The token, any `Bearer`
+ * value and every other header value are removed before the string is returned; it is never sent to
+ * the browser.
  */
-function describeFetchFailure(error: unknown): string {
-  if (!(error instanceof Error)) return typeof error;
+function describeFetchFailure(error: unknown, secret: string): string {
+  if (!(error instanceof Error)) return `non-error:${typeof error}`;
   const cause = (error as { cause?: unknown }).cause;
   const code =
     cause && typeof cause === "object" && typeof (cause as { code?: unknown }).code === "string"
       ? (cause as { code: string }).code
       : "";
-  return code ? `${error.name}:${code}` : error.name;
+  const causeMessage =
+    cause &&
+    typeof cause === "object" &&
+    typeof (cause as { message?: unknown }).message === "string"
+      ? redactDiagnostic((cause as { message: string }).message, secret)
+      : "";
+  if (code) return causeMessage ? `${error.name}:${code}:${causeMessage}` : `${error.name}:${code}`;
+  const message = redactDiagnostic(
+    [typeof error.message === "string" ? error.message : "", causeMessage]
+      .filter(Boolean)
+      .join(" | "),
+    secret,
+  );
+  return message ? `${error.name}:${message}` : error.name;
 }
 
 async function readErrorCode(response: Response): Promise<string> {
@@ -272,7 +295,7 @@ export class NotionFeedbackProvider implements FeedbackProvider {
       throw new FeedbackProviderError(
         "network",
         "The Notion API could not be reached.",
-        describeFetchFailure(error),
+        describeFetchFailure(error, this.token),
       );
     } finally {
       clearTimeout(timer);

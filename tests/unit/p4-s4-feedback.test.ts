@@ -437,6 +437,25 @@ describe("P4-S4 Notion adapter", () => {
     // is never part of the diagnostic.
     expect((error as FeedbackProviderError).detail).toBe("Error:ENOTFOUND");
   });
+
+  test("redacts the token when the runtime supplies no transport code", async () => {
+    const failing = mockFetch(() => {
+      throw new TypeError(`Invalid header value: Authorization Bearer ${TOKEN} is malformed`);
+    });
+    const provider = new NotionFeedbackProvider({
+      token: TOKEN,
+      databaseId: DATABASE_ID,
+      dataSourceId: DATA_SOURCE_ID,
+      fetchImpl: failing.impl,
+      sleepImpl: async () => {},
+    });
+
+    const error = await provider.submit(notionMessage()).catch((caught: unknown) => caught);
+    const detail = (error as FeedbackProviderError).detail ?? "";
+    expect(detail.startsWith("TypeError:")).toBe(true);
+    expect(detail).not.toContain(TOKEN);
+    expect(detail).toContain("[redacted]");
+  });
 });
 
 describe("P4-S4 feedback service", () => {
