@@ -57,12 +57,17 @@ NOTION_DATABASE_ID=43078319-323c-81a0-b736-fc0dbe7bbf8e
 Production (Cloudflare Worker):
 
 ```bash
-# secret
+# secret — persists across deploys, never committed
 wrangler secret put NOTION_API_KEY
-# non-secret vars are set in the dashboard or wrangler vars
-# FEEDBACK_PROVIDER=notion
-# NOTION_DATABASE_ID=43078319-323c-81a0-b736-fc0dbe7bbf8e
+# non-secret values are committed in wrangler.jsonc (do not set them only in the dashboard):
+#   "FEEDBACK_PROVIDER": "notion"
+#   "NOTION_DATABASE_ID": "43078319-323c-81a0-b736-fc0dbe7bbf8e"
 ```
+
+Dashboard-only variables are **replaced** by the committed `vars` block on every GitHub-triggered
+deploy, so a `FEEDBACK_PROVIDER=notion` set only in the dashboard silently reverts to `memory` the
+next time a commit is pushed. The secret is different: `wrangler secret put` stores it on the Worker
+and every later deploy keeps it.
 
 `NOTION_DATABASE_ID` is the **database** id in the database URL (the 32-character hex before `?`),
 not the data-source id. The adapter resolves the data source from it automatically; only pin
@@ -70,9 +75,14 @@ not the data-source id. The adapter resolves the data source from it automatical
 
 ## Step 4 — turn the channel on
 
-Set `FEEDBACK_PROVIDER=notion`. The committed default in `wrangler.jsonc` is `memory` on purpose:
-`memory` never claims delivery and is reported `disabled` in a hosted deployment. Do not switch the
-committed default; set the production value in the dashboard after Step 3.
+The channel is on when `wrangler.jsonc` has `FEEDBACK_PROVIDER: "notion"` (committed) and the Worker
+holds the `NOTION_API_KEY` secret. Both are required: the vars give the adapter its destination, the
+secret gives it access. `memory` is the local-preview provider and is reported `disabled` in a hosted
+deployment, so it must never be the production value.
+
+To turn delivery off without removing the integration, set `"FEEDBACK_PROVIDER": "memory"` in
+`wrangler.jsonc`, commit and redeploy. To revoke access, delete the secret
+(`wrangler secret delete NOTION_API_KEY`).
 
 ## Step 5 — verify
 
@@ -103,9 +113,9 @@ form for a retry; the same `submissionId` is reused, so a retry cannot create a 
 
 ## Rollback
 
-Set `FEEDBACK_PROVIDER=memory` (the committed default) and redeploy. The form then captures into the
-local preview inbox and is reported `disabled`; nothing is sent to Notion. The Notion database is
-untouched.
+Set `"FEEDBACK_PROVIDER": "memory"` in `wrangler.jsonc` (or in the dashboard) and redeploy. The form
+then captures into the local preview inbox and is reported `disabled`; nothing is sent to Notion. The
+Notion database is untouched.
 
 ## Security notes
 

@@ -6,6 +6,7 @@ import {
   Home,
   LayoutGrid,
   Search,
+  Send,
   Settings,
   ShoppingBag,
   Users,
@@ -52,6 +53,13 @@ export function MemberShell({ active, children }: { active: MemberSection; child
               className="hidden h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:flex"
             >
               <LayoutGrid className="h-4 w-4" /> Creator workspace
+            </a>
+            <a
+              href="/help#feedback"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 lg:hidden"
+              aria-label="Send feedback"
+            >
+              <Send className="h-[18px] w-[18px]" />
             </a>
             <a
               href="/settings"
@@ -152,6 +160,12 @@ export function MemberShell({ active, children }: { active: MemberSection; child
               />
               {dataMode === "fixtures" ? "Local state" : "Synced"}
             </Badge>
+            <a
+              href="/help#feedback"
+              className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:border-slate-300 hover:text-slate-950"
+            >
+              <Send className="h-3.5 w-3.5" /> Send feedback
+            </a>
           </div>
         </div>
       </aside>

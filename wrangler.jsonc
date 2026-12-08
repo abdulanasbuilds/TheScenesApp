@@ -32,10 +32,16 @@
     // Public origin for uploaded media. The `MEDIA` R2 binding below is served through this
     // bucket's custom domain; the app stores only absolute URLs under this origin.
     "R2_PUBLIC_BASE_URL": "https://media.thescenes.app",
-    // Feedback delivery stays disabled until the Notion integration token and master database id
-    // are provisioned as Worker secrets/variables. `memory` reports "disabled" in production so the
-    // deployment never advertises a feedback channel that has no destination.
-    "FEEDBACK_PROVIDER": "memory",
+    // Feedback files a page in the private Notion database (ADR-054). The non-secret configuration
+    // lives here so every GitHub-triggered deploy keeps the channel configured; the integration
+    // token is the Worker secret NOTION_API_KEY (`wrangler secret put NOTION_API_KEY`).
+    //
+    // These values MUST live here rather than only in the dashboard: `wrangler deploy` replaces the
+    // Worker's plain-text variables with this file, so a dashboard-only FEEDBACK_PROVIDER reset to
+    // `memory` on the next deploy. With the secret missing the config is reported `misconfigured`
+    // and submissions fail closed instead of silently downgrading to `memory`.
+    "FEEDBACK_PROVIDER": "notion",
+    "NOTION_DATABASE_ID": "43078319-323c-81a0-b736-fc0dbe7bbf8e",
   },
   // Object storage binding used for member image uploads. The binding (not an S3 key pair) keeps
   // storage credentials out of the application environment. Public reads are served by the custom

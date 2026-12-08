@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForApp } from "./helpers";
 
 /**
  * Feedback form (ADR-049, Notion under ADR-054) — UI acceptance in local-preview mode.
@@ -80,6 +81,24 @@ test("blocks an empty submission before it reaches the server", async ({ page })
   await page.getByRole("button", { name: "Send feedback" }).click();
 
   await expect(page.getByText(/Add a short subject of at least 3 characters/i)).toBeVisible(SLOW);
+});
+
+test("signed-in members can reach the feedback form from the app shell", async ({ page }) => {
+  await page.goto("/login");
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Log in to preview" }).click();
+
+  await expect(page).toHaveURL(/\/home$/, SLOW);
+  await expect(page.getByRole("heading", { name: "Welcome back, Preview." })).toBeVisible(SLOW);
+
+  // One visible link per viewport: the sidebar footer on desktop, the header icon below `lg`.
+  // Hidden duplicates are excluded from the accessibility tree, so this resolves to exactly one.
+  const cta = page.getByRole("link", { name: "Send feedback" });
+  await expect(cta).toHaveCount(1, SLOW);
+  await cta.click();
+
+  await expect(page).toHaveURL(/\/help#feedback$/, SLOW);
+  await expect(page.getByRole("heading", { name: "Send feedback" })).toBeVisible(SLOW);
 });
 
 test("links to the feedback form from the public footer", async ({ page }) => {
