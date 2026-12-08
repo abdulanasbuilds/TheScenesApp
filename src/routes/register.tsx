@@ -229,6 +229,30 @@ function RegisterPage() {
                 : "This creates only an isolated local account. No email or payment provider is contacted."
           }
         />
+        <p className="-mt-1 pl-8 text-xs leading-5 text-slate-500">
+          Review the{" "}
+          <a
+            className="font-semibold text-indigo-700 underline underline-offset-2"
+            href="/legal/terms"
+          >
+            Terms of Service
+          </a>
+          ,{" "}
+          <a
+            className="font-semibold text-indigo-700 underline underline-offset-2"
+            href="/legal/privacy"
+          >
+            Privacy Notice
+          </a>
+          {" and "}
+          <a
+            className="font-semibold text-indigo-700 underline underline-offset-2"
+            href="/legal/community-guidelines"
+          >
+            Community Guidelines
+          </a>
+          .
+        </p>
         {errors.agreed ? (
           <p role="alert" className="text-xs font-medium text-red-600">
             {errors.agreed}

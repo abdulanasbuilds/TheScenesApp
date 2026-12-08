@@ -185,7 +185,7 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_repeat(3,1fr)]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
           <div>
             <Brand />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">
@@ -215,6 +215,19 @@ export function PublicFooter() {
                 ["About", "/about"],
                 ["Help centre", "/help"],
                 ["Send feedback", "/help#feedback"],
+              ],
+            },
+            {
+              title: "Legal & policies",
+              links: [
+                ["All policies", "/legal"],
+                ["Terms of Service", "/legal/terms"],
+                ["Privacy Notice", "/legal/privacy"],
+                ["Community Guidelines", "/legal/community-guidelines"],
+                ["Reporting & Moderation", "/legal/reporting-and-moderation"],
+                ["Account deletion", "/legal/account-deletion"],
+                ["Copyright", "/legal/copyright"],
+                ["Creator Terms (not in effect)", "/legal/creator-terms"],
               ],
             },
           ].map((column) => (

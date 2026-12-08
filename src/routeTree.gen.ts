@@ -38,6 +38,8 @@ import { Route as DashboardCreatorRouteImport } from './routes/dashboard/creator
 import { Route as DashboardEventsRouteImport } from './routes/dashboard/events'
 import { Route as DashboardMembersRouteImport } from './routes/dashboard/members'
 import { Route as DashboardReferralsRouteImport } from './routes/dashboard/referrals'
+import { Route as LegalIndexRouteImport } from './routes/legal/index'
+import { Route as LegalDocumentRouteImport } from './routes/legal/$document'
 import { Route as MarketplaceProductIdRouteImport } from './routes/marketplace/$productId'
 import { Route as VariantsIndexRouteImport } from './routes/variants/index'
 import { Route as VariantsCallSheetRouteImport } from './routes/variants/call-sheet'
@@ -201,6 +203,16 @@ const DashboardReferralsRoute = DashboardReferralsRouteImport.update({
   path: '/dashboard/referrals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalIndexRoute = LegalIndexRouteImport.update({
+  id: '/legal/',
+  path: '/legal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalDocumentRoute = LegalDocumentRouteImport.update({
+  id: '/legal/$document',
+  path: '/legal/$document',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MarketplaceProductIdRoute = MarketplaceProductIdRouteImport.update({
   id: '/$productId',
   path: '/$productId',
@@ -321,11 +333,13 @@ export interface FileRoutesByFullPath {
   '/dashboard/events': typeof DashboardEventsRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/legal/$document': typeof LegalDocumentRoute
   '/marketplace/$productId': typeof MarketplaceProductIdRoute
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
   '/variants/screen-one': typeof VariantsScreenOneRoute
+  '/legal/': typeof LegalIndexRoute
   '/variants/': typeof VariantsIndexRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
@@ -369,11 +383,13 @@ export interface FileRoutesByTo {
   '/dashboard/events': typeof DashboardEventsRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/legal/$document': typeof LegalDocumentRoute
   '/marketplace/$productId': typeof MarketplaceProductIdRoute
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
   '/variants/screen-one': typeof VariantsScreenOneRoute
+  '/legal': typeof LegalIndexRoute
   '/variants': typeof VariantsIndexRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
@@ -418,11 +434,13 @@ export interface FileRoutesById {
   '/dashboard/events': typeof DashboardEventsRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/legal/$document': typeof LegalDocumentRoute
   '/marketplace/$productId': typeof MarketplaceProductIdRoute
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
   '/variants/screen-one': typeof VariantsScreenOneRoute
+  '/legal/': typeof LegalIndexRoute
   '/variants/': typeof VariantsIndexRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
@@ -468,11 +486,13 @@ export interface FileRouteTypes {
     | '/dashboard/events'
     | '/dashboard/members'
     | '/dashboard/referrals'
+    | '/legal/$document'
     | '/marketplace/$productId'
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
     | '/variants/screen-one'
+    | '/legal/'
     | '/variants/'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
@@ -516,11 +536,13 @@ export interface FileRouteTypes {
     | '/dashboard/events'
     | '/dashboard/members'
     | '/dashboard/referrals'
+    | '/legal/$document'
     | '/marketplace/$productId'
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
     | '/variants/screen-one'
+    | '/legal'
     | '/variants'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
@@ -564,11 +586,13 @@ export interface FileRouteTypes {
     | '/dashboard/events'
     | '/dashboard/members'
     | '/dashboard/referrals'
+    | '/legal/$document'
     | '/marketplace/$productId'
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
     | '/variants/screen-one'
+    | '/legal/'
     | '/variants/'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
@@ -613,10 +637,12 @@ export interface RootRouteChildren {
   DashboardEventsRoute: typeof DashboardEventsRoute
   DashboardMembersRoute: typeof DashboardMembersRoute
   DashboardReferralsRoute: typeof DashboardReferralsRoute
+  LegalDocumentRoute: typeof LegalDocumentRoute
   VariantsCallSheetRoute: typeof VariantsCallSheetRoute
   VariantsCatalogueRoute: typeof VariantsCatalogueRoute
   VariantsNightStudioRoute: typeof VariantsNightStudioRoute
   VariantsScreenOneRoute: typeof VariantsScreenOneRoute
+  LegalIndexRoute: typeof LegalIndexRoute
   VariantsIndexRoute: typeof VariantsIndexRoute
   CCommunityIdCalendarRoute: typeof CCommunityIdCalendarRoute
   CCommunityIdClassroomRoute: typeof CCommunityIdClassroomRouteWithChildren
@@ -833,6 +859,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReferralsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal/': {
+      id: '/legal/'
+      path: '/legal'
+      fullPath: '/legal/'
+      preLoaderRoute: typeof LegalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/$document': {
+      id: '/legal/$document'
+      path: '/legal/$document'
+      fullPath: '/legal/$document'
+      preLoaderRoute: typeof LegalDocumentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/marketplace/$productId': {
       id: '/marketplace/$productId'
       path: '/$productId'
@@ -1037,10 +1077,12 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardEventsRoute: DashboardEventsRoute,
   DashboardMembersRoute: DashboardMembersRoute,
   DashboardReferralsRoute: DashboardReferralsRoute,
+  LegalDocumentRoute: LegalDocumentRoute,
   VariantsCallSheetRoute: VariantsCallSheetRoute,
   VariantsCatalogueRoute: VariantsCatalogueRoute,
   VariantsNightStudioRoute: VariantsNightStudioRoute,
   VariantsScreenOneRoute: VariantsScreenOneRoute,
+  LegalIndexRoute: LegalIndexRoute,
   VariantsIndexRoute: VariantsIndexRoute,
   CCommunityIdCalendarRoute: CCommunityIdCalendarRoute,
   CCommunityIdClassroomRoute: CCommunityIdClassroomRouteWithChildren,

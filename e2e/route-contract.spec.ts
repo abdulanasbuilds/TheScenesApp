@@ -2,6 +2,42 @@ import { expect, test } from "@playwright/test";
 import { waitForApp } from "./helpers";
 import { canonicalRoutes } from "./routes";
 
+test("legal centre and policy pages fit each supported viewport", async ({ page }) => {
+  const legalRoutes = [
+    "/legal",
+    "/legal/terms",
+    "/legal/privacy",
+    "/legal/community-guidelines",
+    "/legal/reporting-and-moderation",
+    "/legal/account-deletion",
+    "/legal/copyright",
+    "/legal/creator-terms",
+  ];
+
+  for (const route of legalRoutes) {
+    const response = await page.goto(route);
+    expect(response?.ok(), `${route} should render`).toBeTruthy();
+    await waitForApp(page);
+    await expect(page.locator("main h1")).toBeVisible();
+    if (route !== "/legal") {
+      await expect(page.locator('main a[href="/legal"]').first()).toBeVisible();
+    }
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasHorizontalOverflow, `${route} should not overflow horizontally`).toBe(false);
+  }
+
+  await page.goto("/legal");
+  await expect(page.getByRole("navigation", { name: "Legal documents" })).toBeVisible();
+  const creatorTerms = page.locator(
+    'nav[aria-label="Legal documents"] a[href="/legal/creator-terms"]',
+  );
+  await expect(creatorTerms).toBeVisible();
+  await expect(creatorTerms).toContainText("Not in effect");
+});
+
 test("all canonical routes return their application page", async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Route existence is checked once on desktop.");
 

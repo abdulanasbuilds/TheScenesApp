@@ -19,4 +19,12 @@ export const canonicalRoutes = [
   "/dashboard/referrals",
   "/become-a-teacher",
   "/categories/ai-automation",
+  "/legal",
+  "/legal/terms",
+  "/legal/privacy",
+  "/legal/community-guidelines",
+  "/legal/reporting-and-moderation",
+  "/legal/account-deletion",
+  "/legal/copyright",
+  "/legal/creator-terms",
 ] as const;
