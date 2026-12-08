@@ -456,6 +456,29 @@ describe("P4-S4 Notion adapter", () => {
     expect(detail).not.toContain(TOKEN);
     expect(detail).toContain("[redacted]");
   });
+
+  test("invokes fetch with the global scope as this so Workers does not raise Illegal invocation", async () => {
+    let receivedThis: unknown = "unset";
+    const impl = function (this: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      receivedThis = this;
+      return Promise.resolve(jsonResponse({ results: [], id: "page-1" }));
+    } as unknown as typeof fetch;
+    const provider = new NotionFeedbackProvider({
+      token: TOKEN,
+      databaseId: DATABASE_ID,
+      dataSourceId: DATA_SOURCE_ID,
+      fetchImpl: impl,
+      sleepImpl: async () => {},
+    });
+
+    await provider.submit(notionMessage());
+
+    // The runtime global `fetch` must never receive a data object as `this`; it resolves to the
+    // global scope. A property call (`config.fetchImpl(...)`) would set `this` to the config object
+    // and Cloudflare Workers would reject it as an illegal invocation.
+    expect(receivedThis).toBe(globalThis);
+  });
 });
 
 describe("P4-S4 feedback service", () => {

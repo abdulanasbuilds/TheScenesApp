@@ -278,8 +278,13 @@ export class NotionFeedbackProvider implements FeedbackProvider {
   private async request(path: string, init: RequestInit): Promise<Response> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.resolved.timeoutMs);
+    const send = this.resolved.fetchImpl;
     try {
-      return await this.resolved.fetchImpl(`${this.resolved.apiBase}${path}`, {
+      // Cloudflare Workers' global `fetch` throws "Illegal invocation" when it is invoked with the
+      // wrong `this` — for example `this.resolved.fetchImpl(...)` makes `this` the config object.
+      // Call it with the global scope as `this` so the real runtime fetch (and an injected test
+      // double) is always invoked correctly.
+      return await send.call(globalThis, `${this.resolved.apiBase}${path}`, {
         ...init,
         signal: controller.signal,
         headers: {
