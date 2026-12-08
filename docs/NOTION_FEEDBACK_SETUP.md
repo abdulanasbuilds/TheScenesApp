@@ -17,7 +17,7 @@ the provisioned workspace.
 | Data source id     | `43078319-323c-81dc-b4d8-000b9600a641`                                                          |
 | Dashboard page     | https://app.notion.com/p/43078319323c810b8538e67834034b02                                       |
 
-The database has all 21 properties, 13 saved views, 5 templates and a dashboard. It is intentionally
+The database has all 20 properties, 13 saved views, 5 templates and a dashboard. It is intentionally
 empty until real submissions arrive.
 
 ## Step 1 — create an internal integration

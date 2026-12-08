@@ -32,7 +32,7 @@ with it). The committed default stays `FEEDBACK_PROVIDER=memory`.
 - Master database: https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e
 - Data source: `43078319-323c-81dc-b4d8-000b9600a641`
 - Dashboard: https://app.notion.com/p/43078319323c810b8538e67834034b02
-- 21 properties, 13 saved views, 5 templates, 1 dashboard page. Intentionally empty (no fabricated
+- 20 properties, 13 saved views, 5 templates, 1 dashboard page. Intentionally empty (no fabricated
   rows).
 
 ## Verification

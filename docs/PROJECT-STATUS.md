@@ -25,7 +25,7 @@ leaking status codes, and reports success only after Notion confirms a page id.
 The workspace is provisioned for the founder (private, under his own account):
 - **Command center:** https://app.notion.com/p/43078319323c81c9a505ec990c28423d
 - **Master database:** https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e (data source
-  `43078319-323c-81dc-b4d8-000b9600a641`) with all 21 properties, 13 saved views, 5 templates and a
+  `43078319-323c-81dc-b4d8-000b9600a641`) with all 20 properties, 13 saved views, 5 templates and a
   Dashboard child page of native linked views/charts. It is intentionally empty — no fabricated rows.
 
 **Status:** code-complete and unit-verified in the worktree (`bun run typecheck` clean; 30 feedback unit
@@ -595,6 +595,9 @@ running the pgTAP suite, plus any push/merge/deploy, remain blocked on founder a
 database runtime.
 
 ## Feedback switched to GitHub Issues â€” 26 November 2026 (ADR-049)
+
+> **Superseded 8 December 2026 by ADR-054.** Feedback now files a page in a private Notion database;
+> the GitHub adapter and the `GITHUB_FEEDBACK_*` variables are removed. See the 8 December entry above.
 
 The WhatsApp direct-chat feedback backend (ADR-048) is replaced by a GitHub Issue created server-side
 through the official GitHub REST API. `FEEDBACK_PROVIDER=github` plus `GITHUB_FEEDBACK_REPO` and
