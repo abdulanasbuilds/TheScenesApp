@@ -21,11 +21,12 @@ Postgres returned `42501`, and the throw aborted the whole catalogue read.
 
 Fix (ADR-053): member counts now come from a new `SECURITY DEFINER` count function
 (`get_public_community_member_counts`) and that lookup can no longer fail the catalogue — a missing or
-erroring count degrades to zero. The additive migration `mvp_0031` is **authored but not yet applied**
-to `okdzuqgzgnmmbtjxdaci` (no Supabase MCP, valid CLI token or database password was available in the
-fixing session); member counts read as 0 until it is applied. Verified in the working tree: typecheck,
-412 unit tests, client-boundary, build, and a connected local run against the live project with no
-degraded banner and no console errors. Evidence:
+erroring count degrades to zero. The additive migration `mvp_0031` is **applied** to
+`okdzuqgzgnmmbtjxdaci` (recorded as `20261208111744_mvp_0031_public_community_member_counts` via the
+Supabase MCP); the function exists as `SECURITY DEFINER` with a pinned empty `search_path`, granted to
+`anon` and `authenticated` only. The one existing community has no members, so counts read as 0.
+Verified in the working tree: typecheck, 412 unit tests, client-boundary, build, and a connected local
+run against the live project with no degraded banner and no console errors. Evidence:
 `docs/evidence/mvp/2026-12-08-catalog-outage-fix/summary.md`.
 
 ## Hosted migrations applied — 7 December 2026

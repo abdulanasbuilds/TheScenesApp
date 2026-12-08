@@ -1013,10 +1013,14 @@ other catalogue reads returned without error.
 
 `supabase/migrations/20261208120000_mvp_0031_public_community_member_counts.sql` adds the count
 function, `revoke all ... from public`, and `grant execute` to `anon` and `authenticated`. It creates
-no table, alters no policy and widens no existing grant. This migration is **authored but not yet
-applied** to `okdzuqgzgnmmbtjxdaci`: no Supabase MCP, valid CLI access token or database password was
-available in the fixing session. Until it is applied, member counts read as 0 and the app logs the
-intended `PGRST202` fallback — the outage itself is already fixed by the code change.
+no table, alters no policy and widens no existing grant. This migration is **applied** to
+`okdzuqgzgnmmbtjxdaci` (recorded as `20261208111744_mvp_0031_public_community_member_counts`). After
+application the function exists as `SECURITY DEFINER` with `search_path = ''`, executable by `anon`
+and `authenticated`; a direct call for the published, listed community (`anas`) returns a count. The
+function appears in the pre-existing `anon_security_definer_function_executable` advisor warning
+alongside `get_public_community_creators` and `community_public_events` — the reviewed, aggregate-only
+projection pattern (ADR-052), not a new risk category; the `mvp_0030` precedent records the same
+`service_role` non-grant.
 
 ### Consequences
 

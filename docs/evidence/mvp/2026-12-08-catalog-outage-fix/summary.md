@@ -65,10 +65,21 @@ surfacing the raw error.
 
 ## Migration application status
 
-`mvp_0031` is **authored but not applied** to the hosted project. No Supabase MCP, valid CLI access
-token or database password was available in the session. The code change is intentionally tolerant of
-the function's absence, so the outage is fixed by the code change alone; public member counts read as 0
-until the migration is applied.
+`mvp_0031` is **applied** to the hosted project `okdzuqgzgnmmbtjxdaci`. It was applied with the
+Supabase MCP (reconnected in a later session) and recorded as
+`20261208111744_mvp_0031_public_community_member_counts`. Post-application checks:
+
+- `public.get_public_community_member_counts(uuid[])` exists as `SECURITY DEFINER` with
+  `proconfig = {search_path=""}`, executable by `anon` and `authenticated` (matching the `mvp_0030`
+  `get_public_community_creators` precedent, including the same `service_role` non-grant);
+- a direct call for the one published, listed community (`anas`) returns a count of 0 — correct,
+  because `community_memberships` is empty;
+- the function appears in the pre-existing `anon_security_definer_function_executable` advisor warning
+  together with `get_public_community_creators` and `community_public_events`; it returns only an
+  aggregate count and no identity, and no new advisor category was introduced.
+
+The code change was intentionally tolerant of the function's absence, so it was safe to deploy before
+the migration landed.
 
 ## References
 
