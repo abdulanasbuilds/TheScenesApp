@@ -934,3 +934,37 @@ place while delivery is off; removing it would require a separately reviewed for
 Durable record: `docs/PROJECT-STATUS.md`, `docs/evidence/phase-4/2026-12-07-p4-s6-hosted/summary.md`,
 `docs/NOTIFICATIONS.md`, `docs/CLOUDFLARE-DEPLOYMENT.md`, `docs/INTEGRATIONS.md`, `docs/PHASES.md`,
 `docs/PHASE-4-PLAN.md`, `docs/SECURITY-RULES.md`, `AGENTS.md`.
+
+## ADR-052 — MVP 0030 public community creators applied to THE SCENES
+
+Status: Accepted (8 December 2026)
+
+The founder instructed the agent to apply the pending migrations to the approved database. This covers
+the additive `20261207180000_mvp_0030_public_community_creators.sql` migration on THE SCENES
+(`okdzuqgzgnmmbtjxdaci`), which was still pending after the Web Push application in ADR-051.
+
+### Authorized action performed
+
+1. Applied `mvp_0030_public_community_creators` through the Supabase MCP. Hosted migration history
+   records version `20261208084645`, bringing the project to 30 entries (0001–0030).
+2. Verified that `public.get_public_community_creators(uuid[])` is `security definer` with
+   `search_path = ''` and is executable by `anon` and `authenticated` only.
+3. Verified as role `anon` inside a rolled-back transaction that a `published` + `listed` community
+   returns exactly one public creator row and `unlisted` communities return none.
+4. Confirmed no table was created or altered and no existing grant was widened.
+
+### Not authorized and not performed
+
+- no seed row, fictional community, real customer record or profile change;
+- no deployment, provider request, payment, launch or scale action;
+- no P4-S7 work.
+
+### Consequences
+
+Public community pages can show the creator byline from the database instead of the profile catalogue.
+The function exposes only the six public profile fields and enforces community visibility, so a
+signed-out visitor cannot resolve an unlisted community's creator. The repository still tolerates a
+missing function (`PGRST202`), which keeps a rolling deploy safe.
+
+Durable record: `docs/PROJECT-STATUS.md`,
+`docs/evidence/mvp/2026-12-08-mvp-0030-community-creators-hosted/summary.md`.

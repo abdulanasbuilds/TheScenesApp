@@ -1,6 +1,6 @@
 # The Scenes — Current Project Status
 
-**Last updated:** 7 December 2026
+**Last updated:** 8 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
 founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 P4-S6
 Web Push is implemented code/local (ADR-050) and its additive schema is applied to the hosted project
@@ -35,6 +35,30 @@ tables carry multiple permissive SELECT policies. None is a migration failure or
 landing, Explore and Search pages were loaded in a browser with no console errors; the brand mark,
 favicon and connected empty states render as intended.
 
+## Public community creators schema applied — 8 December 2026
+
+**The hosted schema now includes the community-creator byline function.** The additive
+`mvp_0030_public_community_creators` migration was applied to THE SCENES (`okdzuqgzgnmmbtjxdaci`). The
+hosted migration history records version `20261208084645`.
+
+- `public.get_public_community_creators(uuid[])` returns only public profile fields
+  (`handle`, `display_name`, `headline`, `location`, `avatar_url`) for a community's creator;
+- it is `security definer` with `search_path = ''`, executable by `anon` and `authenticated` only;
+- it returns rows only for `published` communities whose creator profile is `active`, and only when the
+  community is `listed` or the caller is a signed-in member of the community or its workspace;
+- no table was created or altered and no existing grant was widened;
+- the hosted project now records **30** migration-history entries (0001–0030).
+
+**Behaviour checked as `anon`.** One sampled `published` + `listed` community returned exactly one
+creator row, and sampled `unlisted` communities returned none, inside a transaction rolled back
+immediately. The application calls the function through the caller-bound request client, so the
+`anon`/`authenticated` grants cover every real caller.
+
+**Verification after the schema change.** `bun run typecheck`, `bun run test:unit` (**406 passed, 0
+failed** across 33 files, 1,088 assertions), `bun run verify:client-boundary` and `bun run build` pass,
+and `git diff --check` is clean. See
+`docs/evidence/mvp/2026-12-08-mvp-0030-community-creators-hosted/summary.md`.
+
 ## P4-S6 Web Push schema applied — 7 December 2026
 
 **The hosted schema now includes the optional push layer.** On the founder's explicit instruction, the
@@ -49,7 +73,8 @@ migration history records version `20261207174552`.
 - a rolled-back transaction with `push_learning = true` created exactly one queued job and left no
   notification, preference, job or subscription row behind;
 - the hosted project now records **29** migration-history entries (0001–0029), **31** public base tables
-  all with RLS enabled, and **4** private base tables.
+  all with RLS enabled, and **4** private base tables. Those counts were current when the push schema
+  landed; the later `mvp_0030` application brought the history to 30 entries (0001–0030).
 
 **Delivery is still off.** No VAPID or encryption key, Cloudflare secret, Worker deployment, real push
 subscription, provider request or push message was created. `PUSH_DELIVERY_ENABLED` remains `false` in
@@ -733,7 +758,7 @@ process together inside WSL resolved it without weakening expiry or claim verifi
 The founder designated **THE SCENES** (`okdzuqgzgnmmbtjxdaci`) as the application's final long-term
 Supabase project. It is intentionally treated as **PRE-PRODUCTION** until the release gate passes; no
 separate staging project will be created. Email confirmation is enabled and must remain enabled. The
-remote project now has 29 accepted migration-history entries (0001–0029), 31 public base tables and 4
+remote project now has 30 accepted migration-history entries (0001–0030), 31 public base tables and 4
 private base tables. Every expected table has RLS enabled. The founder-authorized deterministic
 fictional catalogue is loaded; it contains no seeded learner, customer, payment, membership, enrolment,
 or completion. No production deployment is claimed.

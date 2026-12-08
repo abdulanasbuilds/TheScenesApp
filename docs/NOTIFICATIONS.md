@@ -124,7 +124,7 @@ rows with which to exercise those flows. Docker/local DB verification remains de
 
 ## Hosted state
 
-The hosted project records 29 migrations (0001–0029). Both notification tables are empty, have RLS
+The hosted project records 30 migrations (0001–0030). Both notification tables are empty, have RLS
 enabled and expose no anonymous grants. The P4-S6 push tables are private, RLS-enabled and expose no
 grants to `anon`, `authenticated` or `service_role`; access is only through the reviewed RPCs.
 Application deployment and real-user verification remain separate actions.
