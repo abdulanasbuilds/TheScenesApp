@@ -20,6 +20,10 @@ async function config({ mode, command }: ConfigEnv): Promise<UserConfig> {
     tailwindcss(),
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
+      // The marketing screenshot script runs the app as a client-rendered shell so its capture hook
+      // (a browser-only `window` value) is visible to route loaders. Only that script sets the flag;
+      // a normal dev server, preview and production build keep server rendering.
+      ...(process.env.CAPTURE_CLIENT_ONLY === "1" ? { spa: { enabled: true } } : {}),
       importProtection: {
         behavior: "error",
         client: {

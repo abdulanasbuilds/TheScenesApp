@@ -1,262 +1,270 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  Globe2,
-  Layers,
-  MessageSquareText,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Check, ExternalLink } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Badge, Card, EditorialSplit, NumberedList, buttonClass } from "@/components/ui";
+import {
+  ClassroomPreview,
+  CommunityPreview,
+  FaqSection,
+  FeatureSplit,
+  FinalCTA,
+  LightAction,
+  LightHero,
+  PreviewFrame,
+  SectionIntro,
+  WorkflowSteps,
+  marketingContainer,
+} from "@/features/marketing/sections";
 
 export const Route = createFileRoute("/become-a-teacher")({
   head: () => ({
     meta: [
-      { title: "Become a teacher — The Scenes" },
+      { title: "For creators — The Scenes" },
       {
         name: "description",
         content:
-          "Turn practical experience into a focused community, a structured classroom and live sessions on The Scenes.",
+          "Turn what you know into a community, a course and a calendar people can join. See what is live on The Scenes today.",
+      },
+      { property: "og:title", content: "For creators — The Scenes" },
+      {
+        property: "og:description",
+        content:
+          "One workspace for your community, classroom and live sessions. No payment setup today.",
       },
     ],
   }),
-  component: BecomeATeacherPage,
+  component: BecomeATeacher,
 });
-
-const surfaces = [
-  {
-    icon: BookOpen,
-    title: "A structured classroom",
-    body: "Organise courses into modules and lessons, attach resources and mark completion. Learning stays in sequence instead of disappearing into a feed.",
-  },
-  {
-    icon: MessageSquareText,
-    title: "A focused community",
-    body: "Give learners a place to ask questions, share build logs and get feedback from people working on the same problems.",
-  },
-  {
-    icon: CalendarDays,
-    title: "Live sessions",
-    body: "Schedule office hours, critiques and Q&A sessions so the room has a rhythm and learners know when to show up.",
-  },
-  {
-    icon: Layers,
-    title: "Discovery by category",
-    body: "Communities sit inside clear categories, so the right learners can find you without relying only on social media.",
-  },
-];
 
 const steps = [
   {
-    title: "Create your creator profile",
-    body: "Tell people what you actually do, where you work and what you can help them learn.",
+    title: "Create your profile and scene",
+    body: "Claim your name, describe the room and choose the category it belongs to. Your public creator page becomes the front door.",
   },
   {
-    title: "Outline one useful course",
-    body: "Start with a single outcome. Break it into short lessons and attach the resources people need to apply it.",
+    title: "Publish the first lesson",
+    body: "Draft a course, add modules and lessons, add the resources people need. Publish when one path works from start to finish.",
   },
   {
-    title: "Open your community",
-    body: "Invite your first members, pin a clear welcome post and ask one question that starts real conversation.",
+    title: "Put a date in the diary",
+    body: "Schedule the first live session, add the meeting link and open registration. The event lives with the community it belongs to.",
   },
   {
-    title: "Publish, observe, improve",
-    body: "Watch what people complete and ask about, then refine the next lesson or session around that evidence.",
+    title: "Invite the people already asking",
+    body: "Share your public page. Members join, introduce themselves and start with the first lesson instead of another saved link.",
   },
-];
+] as const;
 
-const faqs = [
-  {
-    q: "How do I get started?",
-    a: "Create your account, tell us what you want to teach and start shaping a learning space around one useful outcome.",
-  },
-  {
-    q: "Can learners pay for courses today?",
-    a: "Payments and creator payouts are not available yet. You can prepare useful learning experiences; checkout and earnings tools will be introduced only when they are ready to handle real transactions safely.",
-  },
-  {
-    q: "Do I need to host video on The Scenes?",
-    a: "No. Launch resources use external links, so you can point lessons at video you already host elsewhere. Native video hosting is a separate later decision.",
-  },
-  {
-    q: "What is coming next?",
-    a: "Native video, live rooms, file hosting, payments, payouts and advanced creator analytics are planned for later. The first focus is a dependable place to publish communities and courses and help learners make progress.",
-  },
-  {
-    q: "Who decides what can be published?",
-    a: "Every creator is responsible for their own material and for following the platform rules. Moderation and reporting tools are part of a later phase.",
-  },
-];
+const liveNow = [
+  "A public creator and community page",
+  "Posts, replies, reactions and a member directory",
+  "Courses with modules, lessons and linked resources",
+  "Learner progress saved lesson by lesson",
+  "Events with schedules, registration and calendar files",
+  "Points, levels and weekly leaderboards",
+] as const;
 
-function BecomeATeacherPage() {
+const notYet = [
+  "Payments, checkout and creator payouts",
+  "Paid memberships and marketplace products",
+  "Native video hosting for live sessions",
+  "Push notification delivery to devices",
+] as const;
+
+function BecomeATeacher() {
   return (
     <PublicShell active="/become-a-teacher">
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8">
-          <div>
-            <Badge tone="indigo">For practitioners</Badge>
-            <h1 className="mt-5 max-w-2xl font-display text-4xl leading-[1.02] font-extrabold tracking-tight text-slate-950 sm:text-5xl">
-              Teach what you actually do.
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-              The Scenes is for people with working experience, not only polished performers. Build
-              a focused community, publish a clear course and host sessions around the work you
-              already know how to do.
+      <LightHero
+        eyebrow="For creators"
+        pill="indigo"
+        title={
+          <>
+            Turn what you know
+            <br /> into a place
+            <br className="sm:hidden" /> people learn.
+          </>
+        }
+        description="Bring your community, course and live sessions into one place under your own name. The Scenes handles the structure; you bring the work."
+        actions={
+          <>
+            <LightAction href="/register?role=creator">
+              Open a creator workspace <ArrowRight className="h-4 w-4" />
+            </LightAction>
+            <LightAction href="/help#status" variant="secondary">
+              See what is live <ExternalLink className="h-4 w-4" />
+            </LightAction>
+          </>
+        }
+        footnote="No payment required to open a workspace · payments are not live yet"
+      />
+
+      <section className="bg-cotton py-20 sm:py-28">
+        <div className={marketingContainer}>
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+            <SectionIntro
+              align="left"
+              eyebrow="How it works"
+              title="A practice, not a content pile."
+            />
+            <p className="max-w-md text-sm leading-6 text-ink-2 lg:justify-self-end">
+              Four steps from the first lesson to a room that can run without you in every thread.
             </p>
-
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="/register?role=creator" className={buttonClass("primary", "lg")}>
-                Get started free <ArrowRight className="h-4 w-4" />
-              </a>
-              <a href="/explore" className={buttonClass("secondary", "lg")}>
-                Explore learning spaces
-              </a>
-            </div>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" /> You keep ownership of your
-                material
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Globe2 className="h-4 w-4 text-emerald-600" /> Built for mobile-first learners
-              </span>
-            </div>
           </div>
-
-          <Card className="overflow-hidden p-0">
-            <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
-              <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">
-                What a scene can hold
-              </p>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {(
-                [
-                  ["Classroom", "Modules, lessons and resources", false],
-                  ["Community", "Posts, comments and member profiles", true],
-                  ["Events", "Office hours, critiques and Q&A", true],
-                  ["Discovery", "Category pages and public profiles", false],
-                ] as const
-              ).map(([title, detail, soon]) => (
-                <div key={title} className="flex items-center justify-between gap-4 px-5 py-4">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">{title}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{detail}</p>
-                  </div>
-                  {soon ? (
-                    <Badge tone="outline" className="shrink-0">
-                      Not available yet
-                    </Badge>
-                  ) : (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="border-t border-slate-200 bg-indigo-50 px-5 py-4">
-              <p className="flex items-start gap-2 text-xs leading-5 text-indigo-900">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-                Start with what you know. Build one useful learning experience, then grow it with
-                your community.
-              </p>
-            </div>
-          </Card>
+          <div className="mt-10">
+            <WorkflowSteps steps={steps} />
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-        <EditorialSplit
-          sticky
-          aside={
-            <>
-              <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                What you can build
+      <FeatureSplit
+        eyebrow="The classroom"
+        title="Publish a sequence, not a folder."
+        body={
+          <>
+            <p>
+              A course is a path: modules, lessons, a resource where it is needed and a clear next
+              step when someone comes back.
+            </p>
+            <p className="mt-3">
+              Learners keep their place automatically. You keep the outline visible, so the course
+              can grow without becoming a pile of links.
+            </p>
+          </>
+        }
+        bullets={[
+          "Draft and publish modules and lessons in order",
+          "Keep links and resources next to the lesson that needs them",
+          "See completion without asking people to report back",
+        ]}
+        link={{ href: "/register?role=creator", label: "Start the first course" }}
+        visual={
+          <PreviewFrame caption="Screenshot of the classroom, captured from the running app with example content.">
+            <ClassroomPreview />
+          </PreviewFrame>
+        }
+        tone="paper"
+      />
+
+      <FeatureSplit
+        eyebrow="The room"
+        title="The questions belong next to the lessons."
+        body={
+          <>
+            <p>
+              A community is not a comment section bolted onto a course. It is where the work gets
+              shown, questioned and improved between sessions.
+            </p>
+            <p className="mt-3">
+              Members can find each other, follow a thread and return to the answer later. You can
+              be present without answering every message yourself.
+            </p>
+          </>
+        }
+        bullets={[
+          "A feed with posts, replies and reactions",
+          "A member directory with roles and profiles",
+          "Categories that keep the useful threads findable",
+        ]}
+        link={{ href: "/explore", label: "See a community in Explore" }}
+        visual={
+          <PreviewFrame caption="Screenshot of a community feed, captured from the running app with example content.">
+            <CommunityPreview />
+          </PreviewFrame>
+        }
+        tone="indigo"
+      />
+
+      <section className="bg-cotton py-20 sm:py-28">
+        <div className={marketingContainer}>
+          <SectionIntro
+            align="left"
+            eyebrow="Today's scope"
+            title="What you can run now — and what waits."
+            description="No surprises after you publish. This is the current release, not a promise about next quarter."
+          />
+          <div className="mt-10 grid gap-5 lg:grid-cols-2">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 sm:p-8">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-emerald-800 uppercase">
+                Ready today
               </p>
-              <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                Four surfaces, one clear place to teach.
-              </h2>
-            </>
-          }
-        >
-          <NumberedList
-            items={surfaces.map((surface) => ({ title: surface.title, detail: surface.body }))}
-          />
-        </EditorialSplit>
-      </section>
-
-      <section className="border-y border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-              How it works
-            </p>
-            <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Start small and specific.
-            </h2>
-          </div>
-          <NumberedList
-            className="mt-8"
-            items={steps.map((step) => ({ title: step.title, detail: step.body }))}
-          />
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          <div>
-            <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
-              Honest status
-            </p>
-            <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900">
-              What is connected, and what is not.
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-slate-600">
-              We would rather tell you exactly what works than imply a service that is not there
-              yet. Anything still being built is labelled Not available yet.
-            </p>
-            <a href="/help#status" className={buttonClass("secondary", "md", "mt-6")}>
-              Read the product status
-            </a>
-          </div>
-          <div className="space-y-3">
-            {faqs.map((faq) => (
-              <details
-                key={faq.q}
-                className="group rounded-xl border border-slate-200 bg-white p-4 open:bg-slate-50"
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                {liveNow.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-ink-2">
+                    <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-6 sm:p-8">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-amber-900 uppercase">
+                Payments are not live
+              </p>
+              <h3 className="mt-3 font-display text-xl font-bold tracking-[-0.02em] text-ink">
+                Run the teaching here. Keep selling where you already sell.
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-ink-2">
+                Checkout, payouts and paid access are not part of this release, so The Scenes takes
+                no transaction fee and cannot gate a course behind payment. Enrol learners through
+                your current channel, then invite them into the room.
+              </p>
+              <ul className="mt-4 space-y-2">
+                {notYet.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-ink-2">
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <a
+                href="/help#status"
+                className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink underline decoration-amber-300 underline-offset-4 hover:decoration-amber-700"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-slate-900">
-                  {faq.q}
-                  <span className="text-slate-400 transition-transform group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{faq.a}</p>
-              </details>
-            ))}
+                Read the current status <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="border-t border-slate-200 bg-indigo-50">
-        <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 sm:py-20">
-          <h2 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Your experience is already the curriculum.
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Start with one outcome you can help someone reach. Give your learners a clear path, a
-            place to ask questions and a reason to return.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a href="/register?role=creator" className={buttonClass("primary", "lg")}>
-              Get started free <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-      </section>
+      <FaqSection
+        title="Before you open the room."
+        description="The practical questions creators ask first."
+        items={[
+          {
+            question: "Do I need an audience before I start?",
+            answer:
+              "No. A first scene can begin with one course and a handful of people you already know. The public page is there when you are ready to share it.",
+          },
+          {
+            question: "Does The Scenes host my live video?",
+            answer:
+              "No. You schedule the session, add a meeting link and take registrations. The call happens in the video tool you already use, and the event stays with the community.",
+          },
+          {
+            question: "Can I charge for my course?",
+            answer:
+              "Not through The Scenes today. Payments and payouts are not live. Keep selling through your existing channel and share the course link so people can enrol in the classroom.",
+          },
+          {
+            question: "Who can see my drafts?",
+            answer:
+              "Drafts stay in your creator workspace. A course, community or event becomes public when you publish it.",
+          },
+          {
+            question: "What happens to my work if I leave?",
+            answer:
+              "You own what you publish. The platform does not claim ownership of your lessons, posts or resources.",
+          },
+        ]}
+      />
+
+      <FinalCTA
+        eyebrow="Start small"
+        title="Your first scene can start with one lesson."
+        body="Open the workspace, publish the lesson people already ask you for, and invite them in."
+        primary={{ href: "/register?role=creator", label: "Open a creator workspace" }}
+        secondary={{ href: "/explore", label: "Explore communities" }}
+      />
     </PublicShell>
   );
 }

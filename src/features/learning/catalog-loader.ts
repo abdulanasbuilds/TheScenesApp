@@ -1,11 +1,32 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import {
   categories as fixtureCategories,
   communities as fixtureCommunities,
   courses as fixtureCourses,
 } from "../../data/seed";
+import type { Community, Course } from "../../data/types";
 import { resolveRuntimeDataMode } from "../shared/runtime-mode";
 import { adaptConnectedCatalog } from "./catalog-adapter";
 import { getConnectedCatalog } from "./learning.functions";
+
+/**
+ * Catalogue supplied by the marketing screenshot capture (`scripts/capture-marketing-shots.ts`).
+ *
+ * Only a dev-mode brief installs this on `window`, and only before the app renders; nothing in the
+ * product ever assigns it, so a normal build and a visitor's browser take the branch below.
+ */
+type CaptureCatalogue = Readonly<{
+  communities: Community[];
+  courses: Course[];
+  posts: unknown[];
+  events: unknown[];
+  members: unknown[];
+}>;
+
+function captureCatalogue(): CaptureCatalogue | undefined {
+  if (!import.meta.env.DEV || typeof window === "undefined") return undefined;
+  return (window as unknown as { __scenesCapture?: CaptureCatalogue }).__scenesCapture;
+}
 
 /**
  * Load the catalogue for a route loader.
@@ -13,8 +34,12 @@ import { getConnectedCatalog } from "./learning.functions";
  * The runtime mode comes from the server so a Cloudflare deployment is configured from the hosting
  * dashboard, not from a build-time constant. In `fixtures` mode the deterministic seed catalogue is
  * returned; in a connected mode the server catalogue is fetched and adapted.
+ *
+ * The marketing screenshot capture (`scripts/capture-marketing-shots.ts`) installs its own catalogue
+ * on `window`; it is a browser-only branch, so a server render and every production build take the
+ * normal path below.
  */
-export async function loadCatalogForRoute() {
+const loadCatalog = async () => {
   const mode = await resolveRuntimeDataMode();
   if (mode === "fixtures") {
     return {
@@ -26,4 +51,12 @@ export async function loadCatalogForRoute() {
   const result = await getConnectedCatalog({ data: {} });
   if (!result.ok) throw new Error(result.error.message);
   return adaptConnectedCatalog(result.data);
-}
+};
+
+export const loadCatalogForRoute: () => ReturnType<typeof loadCatalog> = createClientOnlyFn(
+  async () => {
+    const capture = captureCatalogue();
+    if (capture) return { categories: fixtureCategories, ...capture };
+    return loadCatalog();
+  },
+);

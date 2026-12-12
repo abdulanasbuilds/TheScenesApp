@@ -9,6 +9,7 @@ import { rsvpStateByEventId, toEventItems } from "@/features/events/event-adapte
 import { getCommunityEvents, getPublicCommunityEvents } from "@/features/events/events.functions";
 import { useEventRsvp } from "@/features/events/use-event-rsvp";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { captureEvents } from "@/features/marketing/capture-hook";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { describeRecurrence } from "@/lib/ics";
 import { cn, formatDate, formatTime } from "@/lib/utils";
@@ -24,7 +25,9 @@ export const Route = createFileRoute("/c/$communityId/calendar")({
       return {
         community,
         connected: false,
-        events: fixtureEvents.filter((event) => event.communitySlug === community.slug),
+        events:
+          captureEvents() ??
+          fixtureEvents.filter((event) => event.communitySlug === community.slug),
         rsvp: {} as Record<string, never>,
       };
     }

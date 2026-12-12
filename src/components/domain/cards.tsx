@@ -65,7 +65,7 @@ export function CommunityCard({
           hue={community.accentHue}
           label={community.categorySlug.replaceAll("-", " ")}
           rounded="rounded-none"
-          className={cn("w-full", compact ? "h-24" : "h-36")}
+          className={cn("w-full", compact ? "aspect-[2/1]" : "aspect-[16/9]")}
         />
         <div className={cn(compact ? "p-3.5" : "p-4")}>
           <div className="flex items-start justify-between gap-3">
@@ -206,11 +206,12 @@ export function CourseCard({ course, progress }: { course: Course; progress?: nu
   return (
     <Card className="group overflow-hidden transition-colors hover:border-slate-300">
       <a href={`/c/${course.communitySlug}/classroom/${course.slug}`} className="block">
-        <CoverArt
+        <MediaCover
+          src={course.coverUrl}
           seed={course.slug}
           hue={course.accentHue}
           rounded="rounded-none"
-          className="h-36"
+          className="aspect-[16/9] w-full"
         />
         <div className="p-4">
           <div className="flex items-center gap-2">

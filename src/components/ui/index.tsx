@@ -707,6 +707,22 @@ export function AvatarStack({ names, max = 4 }: { names: string[]; max?: number 
 
 /* ----------------------------------------------------------------- cover art */
 
+/**
+ * Stable 32-bit hash so a cover looks the same on every render and every request.
+ */
+function coverSeed(seed: string): number {
+  let value = 0;
+  for (let i = 0; i < seed.length; i += 1) value = (value * 31 + seed.charCodeAt(i)) >>> 0;
+  return value;
+}
+
+/**
+ * Generated cover for a course, community or product that has no uploaded image.
+ *
+ * Three flat poster compositions share one grid and one palette rule, so a classroom reads as a
+ * set instead of a row of unrelated gradients. Colour comes from the record's accent hue; the
+ * composition comes from the slug, which keeps the art stable across renders.
+ */
 export function CoverArt({
   seed,
   hue,
@@ -720,60 +736,99 @@ export function CoverArt({
   label?: string;
   rounded?: string;
 }) {
-  const shift = (hue + 26) % 360;
+  const hash = coverSeed(seed);
+  const variant = hash % 3;
+  const id = `cover-${hash}`;
+  const accent = `hsl(${hue} 78% 64%)`;
+  const accentSoft = `hsl(${hue} 62% 46%)`;
+  const deep = `hsl(${hue} 46% 17%)`;
+  const mid = `hsl(${hue} 44% 26%)`;
+
   return (
     <div
       role="img"
       aria-label={label ?? `Abstract cover art for ${seed}`}
       className={cn("relative overflow-hidden", rounded, className)}
-      style={{
-        background: `linear-gradient(135deg, hsl(${hue} 52% 30%), hsl(${shift} 58% 46%))`,
-      }}
+      style={{ backgroundColor: mid }}
     >
       <svg
         aria-hidden="true"
-        viewBox="0 0 400 220"
+        viewBox="0 0 400 260"
         preserveAspectRatio="xMidYMid slice"
         className="absolute inset-0 h-full w-full"
       >
         <defs>
-          <pattern
-            id={`grid-${hue}-${seed.length}`}
-            width="28"
-            height="28"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M 28 0 L 0 0 0 28"
-              fill="none"
-              stroke="white"
-              strokeOpacity="0.10"
-              strokeWidth="1"
-            />
+          <linearGradient id={`${id}-base`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={mid} />
+            <stop offset="100%" stopColor={deep} />
+          </linearGradient>
+          <pattern id={`${id}-grid`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="white" strokeOpacity="0.07" />
           </pattern>
+          <pattern id={`${id}-dots`} width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="1.5" cy="1.5" r="1.5" fill="white" fillOpacity="0.22" />
+          </pattern>
+          <clipPath id={`${id}-clip`}>
+            <rect width="400" height="260" />
+          </clipPath>
         </defs>
-        <rect width="400" height="220" fill={`url(#grid-${hue}-${seed.length})`} />
-        <circle cx="322" cy="52" r="86" fill="white" fillOpacity="0.10" />
-        <circle cx="322" cy="52" r="52" fill="white" fillOpacity="0.08" />
-        <path
-          d="M-20 190 C 80 120, 160 230, 260 150 S 380 90, 440 120"
-          fill="none"
-          stroke="white"
-          strokeOpacity="0.22"
-          strokeWidth="2"
-        />
-        <path
-          d="M-20 214 C 80 144, 160 254, 260 174 S 380 114, 440 144"
-          fill="none"
-          stroke="white"
-          strokeOpacity="0.12"
-          strokeWidth="2"
-        />
-        <rect x="24" y="150" width="86" height="8" rx="4" fill="white" fillOpacity="0.35" />
-        <rect x="24" y="166" width="54" height="8" rx="4" fill="white" fillOpacity="0.2" />
+
+        <rect width="400" height="260" fill={`url(#${id}-base)`} />
+
+        <g clipPath={`url(#${id}-clip)`}>
+          {variant === 0 ? (
+            <>
+              <rect width="400" height="260" fill={`url(#${id}-grid)`} />
+              <path
+                d="M 0 260 A 210 210 0 0 1 210 50 L 210 260 Z"
+                fill={accentSoft}
+                fillOpacity="0.9"
+              />
+              <circle cx="316" cy="70" r="88" fill="none" stroke={accent} strokeOpacity="0.5" />
+              <circle cx="316" cy="70" r="56" fill="none" stroke={accent} strokeOpacity="0.7" />
+              <circle cx="316" cy="70" r="22" fill={accent} fillOpacity="0.9" />
+              <rect x="24" y="30" width="3" height="40" fill={accent} />
+            </>
+          ) : variant === 1 ? (
+            <>
+              <rect width="400" height="260" fill={`url(#${id}-grid)`} />
+              <g transform="rotate(-24 200 130)">
+                <rect x="-40" y="52" width="480" height="46" fill={accentSoft} fillOpacity="0.85" />
+                <rect x="-40" y="118" width="480" height="10" fill={accent} fillOpacity="0.55" />
+                <rect x="-40" y="146" width="480" height="3" fill="white" fillOpacity="0.25" />
+              </g>
+              <circle cx="70" cy="200" r="34" fill={accent} fillOpacity="0.9" />
+              <rect
+                x="330"
+                y="180"
+                width="46"
+                height="46"
+                fill="none"
+                stroke="white"
+                strokeOpacity="0.35"
+              />
+            </>
+          ) : (
+            <>
+              <rect x="0" y="0" width="230" height="260" fill={`url(#${id}-dots)`} />
+              <path
+                d="M 400 260 A 190 190 0 0 1 210 70 L 210 260 Z"
+                fill={accentSoft}
+                fillOpacity="0.9"
+              />
+              <path
+                d="M 400 260 A 120 120 0 0 1 280 140 L 280 260 Z"
+                fill={accent}
+                fillOpacity="0.55"
+              />
+              <path d="M 0 62 H 400" stroke="white" strokeOpacity="0.18" />
+              <path d="M 0 74 H 400" stroke="white" strokeOpacity="0.08" />
+            </>
+          )}
+        </g>
       </svg>
       {label ? (
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/35 to-transparent px-4 pt-8 pb-3 text-[11px] font-semibold tracking-wide text-white/90">
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 via-black/20 to-transparent px-4 pt-10 pb-3 text-[11px] font-semibold tracking-wide text-white">
           {label}
         </span>
       ) : null}
