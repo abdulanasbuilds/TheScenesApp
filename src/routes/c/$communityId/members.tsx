@@ -5,6 +5,7 @@ import { CommunityShell } from "@/components/layout/community-shell";
 import { Avatar, Badge, Card, Chip, EmptyState, Select } from "@/components/ui";
 import { members as fixtureMembers } from "@/data/seed";
 import { getCommunityRoster } from "@/features/gamification/gamification.functions";
+import { captureMembers } from "@/features/marketing/capture-hook";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { formatCompact } from "@/lib/utils";
@@ -63,9 +64,9 @@ function MembersDirectoryPage() {
   const [status, setStatus] = useState("all");
 
   const directory = useMemo<DirectoryRow[]>(() => {
-    const rows: DirectoryRow[] = connected
-      ? members
-      : fixtureMembers.map((member) => ({
+    const captured = captureMembers();
+    const rows: DirectoryRow[] = captured
+      ? captured.map((member) => ({
           id: member.id,
           name: member.name,
           handle: member.handle,
@@ -79,9 +80,28 @@ function MembersDirectoryPage() {
           hasAvatar: Boolean(member.avatarUrl),
           ...(member.avatarUrl ? { avatarUrl: member.avatarUrl } : {}),
           communities: member.communities,
-        }));
+        }))
+      : connected
+        ? members
+        : fixtureMembers.map((member) => ({
+            id: member.id,
+            name: member.name,
+            handle: member.handle,
+            headline: member.headline,
+            location: member.location,
+            role: member.role,
+            online: member.online,
+            points: member.points,
+            level: member.level,
+            levelLabel: `Level ${member.level}`,
+            hasAvatar: Boolean(member.avatarUrl),
+            ...(member.avatarUrl ? { avatarUrl: member.avatarUrl } : {}),
+            communities: member.communities,
+          }));
     return rows.filter((member) => {
-      const communityMatch = connected || (member.communities?.includes(community.slug) ?? false);
+      const communityMatch = captureMembers()?.length
+        ? true
+        : connected || (member.communities?.includes(community.slug) ?? false);
       const queryMatch =
         !query.trim() ||
         `${member.name} ${member.handle} ${member.headline} ${member.location}`
@@ -107,7 +127,7 @@ function MembersDirectoryPage() {
       .slice(0, 6);
   }, [directory]);
 
-  const total = connected ? members.length : community.members;
+  const total = captureMembers()?.length ?? (connected ? members.length : community.members);
 
   return (
     <CommunityShell community={community} active="members">

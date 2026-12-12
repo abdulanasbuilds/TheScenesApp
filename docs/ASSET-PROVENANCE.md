@@ -1,6 +1,6 @@
 # Asset provenance — The Scenes
 
-**Last updated:** 7 December 2026
+**Last updated:** 12 December 2026
 **Scope:** the fixture frontend (`VITE_DATA_MODE=fixtures`), the public marketing pages and the installed-app icons.
 
 This file records where every non-generated image in `public/media/` came from, what licence applies,
@@ -20,33 +20,56 @@ Rules applied:
 All photos were downloaded from Wikimedia Commons at a 1920 px-wide thumbnail, then centre-cropped and
 resized locally with high-quality bicubic sampling and JPEG quality 84.
 
-| File in `public/media/` | Dimensions | Subject | Licence | Author / credit | Source |
-| --- | --- | --- | --- | --- | --- |
-| `guild-cover.jpg` | 1084×576 | Programmer working at a laptop | CC0 1.0 | Crew (Unsplash) | https://commons.wikimedia.org/wiki/File:Programmer_at_work_(Unsplash).jpg |
-| `design-cover.jpg` | 1084×576 | Creative desk with Apple computer | CC0 1.0 | Pixel.la Free Stock Photos | https://commons.wikimedia.org/wiki/File:Creative-apple-desk-office_(24244073051).jpg |
-| `data-cover.jpg` | 1084×576 | Africa at night from space | Public domain | NASA GSFC / NOAA NGDC, image by Craig Mayhew and Robert Simmon | https://commons.wikimedia.org/wiki/File:Africa_at_night_(Cropped_From_Entire_Earth_Image).jpg |
-| `course-agents-cover.jpg` | 1460×752 | Macro photograph of code on a laptop screen | CC0 1.0 | Marc Mueller (seven11nash, Unsplash) | https://commons.wikimedia.org/wiki/File:Macro_laptop_coding_(Unsplash).jpg |
+| File in `public/media/`   | Dimensions | Subject                                     | Licence       | Author / credit                                                | Source                                                                                        |
+| ------------------------- | ---------- | ------------------------------------------- | ------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `guild-cover.jpg`         | 1084×576   | Programmer working at a laptop              | CC0 1.0       | Crew (Unsplash)                                                | https://commons.wikimedia.org/wiki/File:Programmer_at_work_(Unsplash).jpg                     |
+| `design-cover.jpg`        | 1084×576   | Creative desk with Apple computer           | CC0 1.0       | Pixel.la Free Stock Photos                                     | https://commons.wikimedia.org/wiki/File:Creative-apple-desk-office_(24244073051).jpg          |
+| `data-cover.jpg`          | 1084×576   | Africa at night from space                  | Public domain | NASA GSFC / NOAA NGDC, image by Craig Mayhew and Robert Simmon | https://commons.wikimedia.org/wiki/File:Africa_at_night_(Cropped_From_Entire_Earth_Image).jpg |
+| `course-agents-cover.jpg` | 1460×752   | Macro photograph of code on a laptop screen | CC0 1.0       | Marc Mueller (seven11nash, Unsplash)                           | https://commons.wikimedia.org/wiki/File:Macro_laptop_coding_(Unsplash).jpg                    |
 
 These files are referenced by `src/data/seed.ts` as community and course covers. The four earlier
 generated cover SVGs were removed in the same change.
 
 ## Product screenshots
 
-The landing-page screenshot gallery was removed on 4 December 2026. It showed a fictional
-community, invented member counts and people who do not exist, which conflicts with the rule that
-the public product must not present fabricated users or statistics. The four JPEG files were
-deleted from `public/media/screens/` and the section now uses honest, text-based capability
-content and a real creator checklist.
+The public marketing pages show captures of this application and nothing else. They are produced by
+`scripts/capture-marketing-shots.ts`, which starts its own dev server with `VITE_DATA_MODE=fixtures`
+and `CAPTURE_CLIENT_ONLY=1`, signs in to a local example account, installs `window.__scenesCapture`
+before render, and screenshots the running routes at desktop and phone widths. The capture flag is
+never set for a normal dev server, a preview or a production build, and `src/data/seed.ts` stays
+empty, so no example record is bundled or served to a visitor.
 
-| Removed file | Former route | Why it was removed |
-| --- | --- | --- |
-| `creator-overview.jpg` | `/dashboard/creator` | Showed sample performance data |
-| `community-home.jpg` | `/c/ai-builders-guild` | Showed a fictional community, members and people |
-| `classroom-lesson.jpg` | `/c/ai-builders-guild/classroom/...` | Showed fictional lesson content |
-| `explore.jpg` | `/explore` | Showed a fictional catalogue of communities |
+Every image sits under a caption that says it is a capture of the running app with example content,
+not a customer account or a testimonial. The long-form tour copy also removed the invented numbers and
+identities that an earlier gallery presented.
 
-If marketing screenshots return, they must be captured from a real published catalogue with real
-records, or clearly presented as a product mockup with no invented numbers or identities.
+| File in `public/media/shots/`                                                          | Route captured                                                | Notes                                                     |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
+| `feed.jpg`                                                                             | `/c/studio-practice`                                          | First-run checklist dismissed; ends after the pinned post |
+| `classroom.jpg`                                                                        | `/c/studio-practice/classroom`                                | Course grid at desktop width                              |
+| `course.jpg`                                                                           | `/c/studio-practice/classroom/layout-honesty-hierarchy`       | Course overview                                           |
+| `lesson.jpg`                                                                           | `.../layout-honesty-hierarchy/layout-honesty-hierarchy-m1-l1` | Lesson reader                                             |
+| `members.jpg`                                                                          | `/c/studio-practice/members`                                  | Member directory                                          |
+| `calendar.jpg`                                                                         | `/c/studio-practice/calendar`                                 | Session day selected                                      |
+| `landing.jpg`                                                                          | `/communities/studio-practice`                                | Public scene page, cropped below the marketing header     |
+| `creator-dashboard.jpg`                                                                | `/dashboard/creator`                                          | Creator workspace with the quick-start checklist          |
+| `mobile-feed.jpg`, `mobile-classroom.jpg`, `mobile-calendar.jpg`, `mobile-landing.jpg` | the routes above at 390 px                                    | Served through `<picture>` below the small breakpoint     |
+
+## Vendored avatars
+
+The example members need portraits that do not belong to a real person. `public/media/notionists/`
+holds twelve PNG renders of the DiceBear **Notionists** avatar set, drawn by Zoish and released under
+CC0 1.0, fetched once by `scripts/fetch-showcase-avatars.ts` and vendored rather than hot-linked.
+They are illustrations, so the example accounts never borrow a real face.
+
+## Generated cover artwork
+
+`scripts/make-showcase-covers.ts` renders four 1600×900 JPEGs from a hand-authored poster system: a
+community wall (`studio-practice-cover.jpg`) and three numbered course walls
+(`course-layout-cover.jpg`, `course-critique-cover.jpg`, `course-systems-cover.jpg`). The type is set
+in the site's own display stack, the shapes are drawn in the script, and the only third-party element
+is the CC0 DiceBear portrait described above. The same script regenerates them after a copy or palette
+change, so the artwork is reproducible rather than a mystery binary.
 
 ## Generated brand marks
 
@@ -61,11 +84,11 @@ not reproduce a competitor logo or a licensed typeface outline.
 The Scenes mark is the founder-supplied official artwork: a folded-ribbon "S" owned by The Scenes.
 It does not reproduce a competitor logo or a licensed typeface outline.
 
-| File | Purpose |
-| --- | --- |
-| `public/brand/the-scenes-mark.svg` | Source of truth: one closed path, transparent background, viewBox `0 0 912 1000` |
-| `public/brand/the-scenes-icon.svg` | Square application icon, mark centred in a `1000 1000` viewBox |
-| `public/icons/favicon.svg` | Browser favicon, derived from the application icon |
+| File                                  | Purpose                                                                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `public/brand/the-scenes-mark.svg`    | Source of truth: one closed path, transparent background, viewBox `0 0 912 1000`                                                      |
+| `public/brand/the-scenes-icon.svg`    | Square application icon, mark centred in a `1000 1000` viewBox                                                                        |
+| `public/icons/favicon.svg`            | Browser favicon, derived from the application icon                                                                                    |
 | `src/components/brand/brand-mark.tsx` | The path as a React component drawn in `currentColor`; `BRAND_MARK_PATH` is generated from the source SVG and must not be hand-edited |
 
 The path was traced from the founder's brand sheet into a single closed outline. App icons are

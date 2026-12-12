@@ -26,6 +26,7 @@ import {
 } from "@/components/ui";
 import { Brand } from "./public-shell";
 import { cn, formatCompact, initials } from "@/lib/utils";
+import { captureCommunity } from "@/features/marketing/capture-hook";
 import { useApp, useToast } from "@/store/app-store";
 import { useGlobalSearchShortcut } from "@/lib/use-global-search-shortcut";
 
@@ -40,7 +41,7 @@ const tabs: Array<{ id: CommunityTab; label: string; icon: typeof Home; suffix: 
 ];
 
 export function CommunityShell({
-  community,
+  community: renderedCommunity,
   active,
   children,
   contentClassName,
@@ -52,6 +53,9 @@ export function CommunityShell({
 }) {
   useGlobalSearchShortcut();
   const router = useRouter();
+  // The marketing screenshot capture supplies its own illustrative community (see
+  // `src/features/marketing/capture-hook.ts`); the product path returns the value unchanged.
+  const community = captureCommunity(renderedCommunity);
   const { currentMember, unreadCount, signOut, state, joinCommunity, leaveCommunity, dataMode } =
     useApp();
   const { toast } = useToast();

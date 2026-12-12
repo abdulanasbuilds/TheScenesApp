@@ -60,9 +60,9 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
   },
   {
     category: "Communities & posts",
-    question: "Can I publish posts and comments?",
+    question: "Can I publish posts and replies?",
     answer:
-      "Community conversations will open after the reporting, moderation and member-safety controls are ready. We will not accept public posts before those safeguards are in place.",
+      "Yes, inside a community you have joined. Posts support images, links and embedded video from YouTube, Vimeo, Loom or Wistia, and members can reply and react. Reporting is still being finished, so creators moderate their own spaces for now.",
   },
   {
     category: "Courses & learning",
@@ -74,7 +74,7 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
     category: "Courses & learning",
     question: "Who creates the courses?",
     answer:
-      "Courses are intended to be created by the people and teams who teach inside The Scenes. Each published course should make its learning outcomes, lessons and resources clear before a learner enrols.",
+      "Courses are created by the people and teams who teach inside The Scenes. Creators set the modules, lessons, resources and publishing state before a course becomes visible to learners.",
   },
   {
     category: "Creators & commerce",
@@ -92,7 +92,7 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
     category: "Creators & commerce",
     question: "Can I host live video or upload large files?",
     answer:
-      "Native video hosting, live rooms and platform-managed file storage are not available yet. The first learning release is designed around lesson content and secure external resources.",
+      "The Scenes does not host live video. Creators schedule a session in the community calendar, share an external meeting link and members can add it to their own calendar. Lesson resources link to files you already host; profile and post images can be uploaded.",
   },
   {
     category: "Account & privacy",
@@ -110,64 +110,98 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
 
 const statusRows = [
   {
-    service: "Community posts and comments",
-    status: "Not yet available",
-    tone: "slate" as const,
-    detail: "Member conversations, replies, reactions and reporting.",
+    service: "Communities, posts and replies",
+    status: "Live now",
+    tone: "green" as const,
+    detail:
+      "Community feed, posts with images and embeds, replies, reactions and a member directory.",
   },
   {
-    service: "Events and community calendars",
-    status: "Not yet available",
-    tone: "slate" as const,
-    detail: "Event scheduling, RSVPs, reminders and attendance.",
+    service: "Courses and lesson progress",
+    status: "Live now",
+    tone: "green" as const,
+    detail: "Modules, lessons, linked resources and completion saved for signed-in learners.",
   },
   {
-    service: "Member directories and leaderboards",
-    status: "Not yet available",
+    service: "Events and RSVPs",
+    status: "Live now",
+    tone: "green" as const,
+    detail:
+      "Community calendar, RSVPs, capacity and an .ics add-to-calendar file. Sessions meet through an external link.",
+  },
+  {
+    service: "Points, levels and leaderboards",
+    status: "Live now",
+    tone: "green" as const,
+    detail:
+      "Participation points, creator-defined levels and weekly or monthly community rankings.",
+  },
+  {
+    service: "Explore, search and categories",
+    status: "Live now",
+    tone: "green" as const,
+    detail: "Published communities and courses across the launch categories.",
+  },
+  {
+    service: "In-app notifications",
+    status: "Live now",
+    tone: "green" as const,
+    detail: "Notifications inside The Scenes. Browser push delivery is not connected.",
+  },
+  {
+    service: "Installable web app",
+    status: "Live now",
+    tone: "green" as const,
+    detail:
+      "Install The Scenes from a supported browser. Native iOS and Android apps are not available.",
+  },
+  {
+    service: "Reporting and moderation tools",
+    status: "Later",
     tone: "slate" as const,
-    detail: "Member discovery, public profiles and participation rankings.",
+    detail: "Reporting a post or profile is not connected yet. Creators moderate their own spaces.",
   },
   {
     service: "Creator following and activity feeds",
-    status: "Not yet available",
+    status: "Later",
     tone: "slate" as const,
-    detail: "Follow lists and public activity. Published creator pages are already live.",
+    detail: "Persisted follow lists and public activity. Published creator pages are already live.",
   },
   {
     service: "Native video and live rooms",
-    status: "Not yet available",
+    status: "Later",
     tone: "slate" as const,
-    detail: "Live sessions, recordings and hosted video.",
+    detail: "No hosted video or in-app live rooms. Events use an external meeting link.",
   },
   {
-    service: "Platform file storage",
-    status: "Not yet available",
+    service: "Platform-managed lesson files",
+    status: "Later",
     tone: "slate" as const,
-    detail: "Secure uploads, private downloads and resource delivery.",
+    detail: "Lesson resources link out. Profile and post images can be uploaded.",
   },
   {
     service: "Marketplace and checkout",
-    status: "Not yet available",
+    status: "Later",
     tone: "slate" as const,
     detail: "Creator listings, secure purchases and customer receipts.",
   },
   {
     service: "Creator payouts",
-    status: "Not yet available",
+    status: "Later",
     tone: "slate" as const,
     detail: "Verification, earnings reconciliation, refunds and scheduled settlements.",
   },
   {
     service: "AI tools and advanced analytics",
-    status: "Not yet available",
+    status: "Later",
     tone: "slate" as const,
     detail: "Creator assistance, audience insights and deeper reporting.",
   },
   {
-    service: "Messaging and browser push",
-    status: "Not yet available",
+    service: "Private messaging and browser push",
+    status: "Later",
     tone: "slate" as const,
-    detail: "Private conversations and opt-in browser notifications.",
+    detail: "Direct messages and opt-in push notifications delivered to a device.",
   },
 ];
 
@@ -193,20 +227,20 @@ function HelpPage() {
 
   return (
     <PublicShell active="/help">
-      <section className="border-b border-slate-200 bg-white">
+      <section className="border-b border-rule bg-cotton">
         <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <Badge tone="clay">
             <CircleHelp className="h-3 w-3" /> Help centre
           </Badge>
-          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
+          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
             What do you need to know?
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
+          <p className="mt-3 max-w-2xl text-base leading-7 text-ink-2">
             Answers about the product, what works today and what is not available yet.
           </p>
 
-          <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-xl border border-slate-300 bg-white p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/15">
-            <Search className="ml-2 h-5 w-5 shrink-0 text-slate-400" />
+          <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-xl border border-rule-2 bg-cotton p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/15">
+            <Search className="ml-2 h-5 w-5 shrink-0 text-muted" />
             <label htmlFor="help-search" className="sr-only">
               Search the help centre
             </label>
@@ -216,13 +250,13 @@ function HelpPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search accounts, courses, payments or privacy"
-              className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="rounded-full px-3 text-xs font-bold text-slate-500 hover:bg-slate-100"
+                className="rounded-full px-3 text-xs font-bold text-muted hover:bg-paper-2"
               >
                 Clear
               </button>
@@ -240,7 +274,7 @@ function HelpPage() {
       </section>
 
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <ol className="mt-6 border-t border-slate-200">
+        <ol className="mt-6 border-t border-rule">
           {[
             { label: "Start exploring", href: "/explore", note: "Find a community" },
             { label: "Open my learning", href: "/my-learning", note: "Continue a course" },
@@ -250,16 +284,16 @@ function HelpPage() {
             <li key={item.label}>
               <a
                 href={item.href}
-                className="group flex items-baseline gap-4 border-b border-slate-200 py-5 transition-colors hover:bg-slate-50"
+                className="group flex items-baseline gap-4 border-b border-rule py-5 transition-colors hover:bg-paper-2"
               >
-                <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                <span className="font-mono text-xs font-semibold text-muted tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-slate-900">{item.label}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{item.note}</span>
+                  <span className="block text-sm font-bold text-ink">{item.label}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{item.note}</span>
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-indigo-700" />
+                <ArrowRight className="h-3.5 w-3.5 text-muted group-hover:text-indigo-700" />
               </a>
             </li>
           ))}
@@ -270,11 +304,11 @@ function HelpPage() {
             <div>
               <h2
                 id="faq-heading"
-                className="font-display text-2xl font-extrabold tracking-tight text-slate-900"
+                className="font-display text-2xl font-extrabold tracking-tight text-ink"
               >
                 Common questions
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 {visibleFaqs.length} {visibleFaqs.length === 1 ? "answer" : "answers"} in this view
               </p>
             </div>
@@ -284,24 +318,24 @@ function HelpPage() {
           </div>
 
           {visibleFaqs.length ? (
-            <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-4 divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-cotton">
               {visibleFaqs.map((faq, index) => (
                 <details
                   key={`${faq.category}-${faq.question}`}
                   className="group"
                   open={index === 0 && !query && category === "All topics"}
                 >
-                  <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                    <span className="mt-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-slate-500 uppercase">
+                  <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-4 hover:bg-paper-2 [&::-webkit-details-marker]:hidden">
+                    <span className="mt-0.5 rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-muted uppercase">
                       {faq.category}
                     </span>
-                    <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                    <span className="min-w-0 flex-1 text-sm font-bold text-ink">
                       {faq.question}
                     </span>
-                    <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+                    <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="px-4 pb-4 pl-[8.4rem]">
-                    <p className="text-sm leading-7 text-slate-600">{faq.answer}</p>
+                    <p className="text-sm leading-7 text-ink-2">{faq.answer}</p>
                   </div>
                 </details>
               ))}
@@ -337,22 +371,36 @@ function HelpPage() {
               </p>
               <h2
                 id="status-heading"
-                className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900"
+                className="mt-1 font-display text-2xl font-extrabold tracking-tight text-ink"
               >
-                What is not available yet
+                What is live and what is not
               </h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-                These tools are not part of the current release. Nothing here is simulated or
-                half-enabled.
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-2">
+                A straight status list for this release. Live means a member or creator can use it
+                today; later means it is not connected.
               </p>
             </div>
-            <Badge tone="slate">Future releases</Badge>
+            <Badge tone="slate">Current release</Badge>
           </div>
 
-          <Card className="mt-4 overflow-hidden">
+          <Card className="mt-4 overflow-hidden md:hidden">
+            <ul className="divide-y divide-rule">
+              {statusRows.map((row) => (
+                <li key={row.service} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-sm font-semibold text-ink">{row.service}</h3>
+                    <Badge tone={row.tone}>{row.status}</Badge>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-5 text-ink-2">{row.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card className="mt-4 hidden overflow-hidden md:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="bg-slate-50 text-[10px] font-bold tracking-[0.12em] text-slate-500 uppercase">
+                <thead className="bg-paper-2 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">
                       Service
@@ -365,14 +413,14 @@ function HelpPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-rule">
                   {statusRows.map((row) => (
-                    <tr key={row.service} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-semibold text-slate-900">{row.service}</td>
-                      <td className="px-4 py-3">
+                    <tr key={row.service} className="hover:bg-paper-2">
+                      <td className="px-4 py-3 font-semibold text-ink">{row.service}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <Badge tone={row.tone}>{row.status}</Badge>
                       </td>
-                      <td className="px-4 py-3 text-xs leading-5 text-slate-600">{row.detail}</td>
+                      <td className="px-4 py-3 text-xs leading-5 text-ink-2">{row.detail}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -386,14 +434,11 @@ function HelpPage() {
             <Card className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Mail className="h-4 w-4 text-indigo-700" />
-                <h2
-                  id="feedback-heading"
-                  className="font-display text-xl font-extrabold text-slate-900"
-                >
+                <h2 id="feedback-heading" className="font-display text-xl font-extrabold text-ink">
                   Send feedback
                 </h2>
               </div>
-              <p className="mt-1 text-sm leading-6 text-slate-600">
+              <p className="mt-1 text-sm leading-6 text-ink-2">
                 Tell us what is working, what is broken or what you would like to see next. Include
                 only what you are comfortable sharing — never passwords, card numbers or private
                 personal information.
@@ -403,17 +448,17 @@ function HelpPage() {
 
             <div className="space-y-4">
               <Card className="p-5">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                   <LockKeyhole className="h-4 w-4 text-indigo-700" /> Before you type
                 </h2>
-                <p className="mt-2 text-xs leading-5 text-slate-600">
+                <p className="mt-2 text-xs leading-5 text-ink-2">
                   Do not enter passwords, card numbers, API keys or private personal information.
                   Keep private credentials and recovery links out of feedback messages.
                 </p>
               </Card>
               <Card className="p-5">
-                <h2 className="text-sm font-bold text-slate-900">Ready to begin?</h2>
-                <p className="mt-1.5 text-xs leading-5 text-slate-600">
+                <h2 className="text-sm font-bold text-ink">Ready to begin?</h2>
+                <p className="mt-1.5 text-xs leading-5 text-ink-2">
                   Create an account and choose whether you want to learn or build a community.
                 </p>
                 <a href="/register" className={buttonClass("secondary", "md", "mt-3 w-full")}>
@@ -421,10 +466,10 @@ function HelpPage() {
                 </a>
               </Card>
               <Card className="p-5">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                   <UserRound className="h-4 w-4 text-indigo-700" /> Account help
                 </h2>
-                <p className="mt-1.5 text-xs leading-5 text-slate-600">
+                <p className="mt-1.5 text-xs leading-5 text-ink-2">
                   Sign in with your own account details. Use password recovery if you cannot access
                   your account.
                 </p>
@@ -436,7 +481,7 @@ function HelpPage() {
           </div>
         </section>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-200 pt-6 text-xs text-slate-500">
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-rule pt-6 text-xs text-muted">
           <a href="/about" className="font-semibold hover:text-indigo-700">
             About The Scenes
           </a>
@@ -447,7 +492,8 @@ function HelpPage() {
             Explore
           </a>
           <span className="inline-flex items-center gap-1">
-            <Bell className="h-3.5 w-3.5" /> Messaging and push notifications are not available yet
+            <Bell className="h-3.5 w-3.5" /> Private messaging and browser push are not available
+            yet
           </span>
         </div>
       </div>

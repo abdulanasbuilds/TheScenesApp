@@ -109,7 +109,7 @@ function ExplorePage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Try “automation”, “AI agents” or “product design”"
+              placeholder="Try “automation” or “design”"
               className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
             {query ? (
@@ -123,7 +123,9 @@ function ExplorePage() {
               </button>
             ) : null}
           </div>
-          <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Categories wrap instead of scrolling sideways: a chip half off-screen reads as a broken
+              row on a phone, and the whole list is short enough to show. */}
+          <div className="mt-5 flex flex-wrap gap-2">
             <Chip active={category === "all"} onClick={() => setCategory("all")}>
               All scenes
             </Chip>

@@ -186,16 +186,21 @@ function PublicCommunityPage() {
       {/* The creator's storefront: their cover, their mark and their words before any ask to join. */}
       <section className="border-b border-slate-200" style={storefrontTint}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative mt-6 overflow-hidden rounded-2xl">
+          {/* The cover is the creator's own wall, so nothing is written over it. Name, mark and
+              tagline sit underneath, the way a community page does on the platforms people know. */}
+          <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200">
             <MediaCover
               src={community.coverUrl}
               seed={community.slug}
               hue={community.accentHue}
-              rounded="rounded-2xl"
-              className="h-56 sm:h-80"
+              rounded="rounded-none"
+              className="aspect-[2/1] w-full sm:aspect-[3/1]"
               label=""
             />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pt-16 pb-4 sm:px-7 sm:pb-6">
+          </div>
+
+          <div className="grid gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={community.privacy === "private" ? "slate" : "green"}>
                   {community.privacy === "private" ? (
@@ -209,36 +214,32 @@ function PublicCommunityPage() {
                   <Badge tone="outline">{community.categorySlug.replaceAll("-", " ")}</Badge>
                 </a>
               </div>
-              <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-4xl">
-                {community.name}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-white/90 sm:text-base">
-                {community.tagline}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-            <div className="min-w-0">
-              <div className="flex items-center gap-3">
+              <div className="mt-3 flex items-start gap-3.5">
                 {community.iconUrl ? (
                   <img
                     src={community.iconUrl}
-                    alt={`${community.name} icon`}
+                    alt=""
                     width={56}
                     height={56}
-                    className="h-14 w-14 rounded-xl border border-slate-200 object-cover shadow-sm"
+                    className="mt-1 h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover shadow-sm sm:h-14 sm:w-14"
                   />
-                ) : null}
-                {community.logoUrl ? (
+                ) : community.logoUrl ? (
                   <img
                     src={community.logoUrl}
                     alt={`${community.name} logo`}
                     width={200}
                     height={50}
-                    className="h-9 w-auto max-w-[200px] rounded-lg"
+                    className="mt-1 h-9 w-auto max-w-[180px] shrink-0 rounded-lg"
                   />
                 ) : null}
+                <div className="min-w-0">
+                  <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                    {community.name}
+                  </h1>
+                  <p className="mt-1.5 max-w-2xl text-[15px] leading-6 text-slate-600 sm:text-base">
+                    {community.tagline}
+                  </p>
+                </div>
               </div>
               <p className="mt-4 max-w-3xl text-[15px] leading-7 text-slate-700">
                 {aboutLead || community.description}

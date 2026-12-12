@@ -20,24 +20,51 @@ import {
 } from "@/features/learning/learning.functions";
 import type { DataMode } from "@/lib/env";
 import {
-  communities,
-  courses,
+  communities as seedCommunities,
+  courses as seedCourses,
   categories,
   currentUserId,
   notifications as seedNotifications,
   posts as seedPosts,
+  events as seedEvents,
+  members as seedMembers,
 } from "@/data/seed";
 import { X } from "lucide-react";
 import type {
   Category,
   Community,
   Course,
+  EventItem,
   Member,
   NotificationItem,
   Post,
   PostComment,
 } from "@/data/types";
 import { useRouter } from "@tanstack/react-router";
+
+/** Capture-only catalogue installed by the marketing screenshot script; never set by the product. */
+const captureCatalogue =
+  import.meta.env.DEV && typeof window !== "undefined"
+    ? (
+        window as unknown as {
+          __scenesCapture?: {
+            communities: Community[];
+            courses: Course[];
+            posts: Post[];
+            events: EventItem[];
+            members: Member[];
+          };
+        }
+      ).__scenesCapture
+    : undefined;
+
+const communities = captureCatalogue?.communities ?? seedCommunities;
+const courses = captureCatalogue?.courses ?? seedCourses;
+const posts = captureCatalogue?.posts ?? seedPosts;
+const events = captureCatalogue?.events ?? seedEvents;
+const members = captureCatalogue?.members ?? seedMembers;
+
+export { events, members };
 
 type LearningState = Readonly<{
   enrolledCourseIds: readonly string[];
@@ -506,7 +533,7 @@ export function usePosts() {
   const { state } = useApp();
   return useMemo(
     () =>
-      [...state.localPosts, ...seedPosts].map((post) => ({
+      [...state.localPosts, ...posts].map((post) => ({
         ...post,
         likes: post.likes + (state.postLikeDelta[post.id] ?? 0),
         comments: [...post.comments, ...(state.extraComments[post.id] ?? [])],

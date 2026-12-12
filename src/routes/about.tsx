@@ -1,22 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Compass,
-  Globe2,
-  GraduationCap,
-  Layers,
-  MessageSquareText,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Badge, Card, buttonClass } from "@/components/ui";
-import { useApp } from "@/store/app-store";
-import { formatCompact } from "@/lib/utils";
+import {
+  DarkStatement,
+  FaqSection,
+  FinalCTA,
+  LightAction,
+  LightHero,
+  PrincipleGrid,
+  SectionIntro,
+  StatusLedger,
+  marketingContainer,
+} from "@/features/marketing/sections";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -25,7 +20,13 @@ export const Route = createFileRoute("/about")({
       {
         name: "description",
         content:
-          "The Scenes is an African-first platform for practical learning, focused communities and creator-led education.",
+          "The Scenes is an African-first platform for practical learning, focused communities and creator-led education. Here is what we are building, and what is live today.",
+      },
+      { property: "og:title", content: "About — The Scenes" },
+      {
+        property: "og:description",
+        content:
+          "A home for people who learn by doing. What The Scenes is, why it exists and what is live today.",
       },
     ],
   }),
@@ -34,370 +35,226 @@ export const Route = createFileRoute("/about")({
 
 const principles = [
   {
-    icon: BookOpen,
+    index: "01",
     title: "Practical before polished",
-    body: "A lesson should change what someone can do next week. We favour working examples, templates and honest constraints over inspiration without application.",
+    body: "A lesson earns its place by helping someone do the work. Production quality matters, but it is not the point.",
   },
   {
-    icon: Smartphone,
-    title: "Mobile-first, bandwidth-aware",
-    body: "The core experience is designed for a phone on an imperfect connection. Dense desktop layouts come second, not first.",
+    index: "02",
+    title: "Mobile is the first screen",
+    body: "The classroom has to work on an ordinary phone, on an ordinary connection, without an app store detour.",
   },
   {
-    icon: Globe2,
-    title: "African-first, globally expandable",
-    body: "Local trust, direct-response channels and local payment needs shape the product. The architecture is not limited to one country.",
+    index: "03",
+    title: "African first, not African only",
+    body: "We design from the context we know: local trust, direct channels and variable bandwidth. The same rooms are open to the world.",
   },
   {
-    icon: ShieldCheck,
-    title: "Clear boundaries",
-    body: "Honest by default. Anything still being built is marked Not available yet instead of pretending to be finished.",
+    index: "04",
+    title: "Honest about the unfinished",
+    body: "Payments, the marketplace and push delivery are not live. We would rather say so than dress a roadmap up as a release.",
   },
-];
+] as const;
 
-const surfaces = [
+const audience = [
   {
-    icon: Compass,
-    title: "Discover",
-    body: "Find communities and courses by subject and outcome, with the context you need to choose your next step.",
-    href: "/explore",
-    link: "Explore the catalogue",
+    title: "Practitioners with something to teach",
+    body: "Designers, developers, marketers, operators and makers who already answer the same questions in DMs and group chats.",
   },
   {
-    icon: MessageSquareText,
-    title: "Participate",
-    body: "A focused feed, member directory, events and classroom inside each community. Not an infinite global timeline.",
-    href: "/home",
-    link: "Open member home",
+    title: "Learners who need the next step",
+    body: "People who are tired of collecting tutorials and want a sequence, a room to ask in and a reason to finish.",
   },
   {
-    icon: GraduationCap,
-    title: "Learn in sequence",
-    body: "Courses with modules, lessons, progress and a leaderboard. The next lesson is always obvious.",
-    href: "/my-learning",
-    link: "Open my learning",
+    title: "Communities that outgrew a group chat",
+    body: "Organisers holding a practice together across scattered threads, spreadsheets and calendar links.",
   },
-  {
-    icon: Layers,
-    title: "Teach and operate",
-    body: "A growing creator home for shaping your community and organising the lessons you want to share.",
-    href: "/dashboard/creator",
-    link: "Open creator workspace",
-  },
-];
+] as const;
 
 function AboutPage() {
-  const { categories, communities, courses } = useApp();
   return (
     <PublicShell active="/about">
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8">
-          <div>
-            <Badge tone="clay">
-              <Sparkles className="h-3 w-3" /> About The Scenes
-            </Badge>
-            <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
-              Useful knowledge should be easier to act on.
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-              The Scenes is an African-first platform for learning, teaching and focused
-              communities. It brings discovery, practical courses, working resources and creator-led
-              education into one place — without pretending every subject needs a feed.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-2">
-              <a href="/register" className={buttonClass("primary", "md")}>
-                Get started free <ArrowRight className="h-4 w-4" />
-              </a>
-              <a href="/explore" className={buttonClass("secondary", "md")}>
-                Explore communities
-              </a>
-            </div>
-            <dl className="mt-8 grid max-w-xl grid-cols-3 gap-4">
-              {[
-                ["Communities", communities.length],
-                ["Courses", courses.length],
-                ["Categories", categories.length],
-              ].map(([label, value]) => (
-                <div key={String(label)}>
-                  <dt className="text-[10px] font-bold tracking-[0.12em] text-slate-600 uppercase">
-                    {label}
-                  </dt>
-                  <dd className="mt-1 font-display text-2xl font-extrabold text-slate-900">
-                    {formatCompact(Number(value))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+      <LightHero
+        eyebrow="About The Scenes"
+        title={
+          <>
+            Useful knowledge
+            <br className="hidden sm:block" /> deserves a real room.
+          </>
+        }
+        description="The Scenes is an African-first platform for learning, teaching and focused communities. It exists so practitioners can teach what they actually do — and learners can apply it."
+        actions={
+          <>
+            <LightAction href="/explore">
+              Explore The Scenes <Compass className="h-4 w-4" />
+            </LightAction>
+            <LightAction href="/become-a-teacher" variant="secondary">
+              For creators <ArrowRight className="h-4 w-4" />
+            </LightAction>
+          </>
+        }
+      />
 
-          <Card className="overflow-hidden border-slate-200 bg-slate-50">
-            <div className="border-b border-slate-200 bg-white px-5 py-4">
-              <p className="text-[10px] font-bold tracking-[0.14em] text-slate-500 uppercase">
-                One account, four surfaces
+      <section className="bg-paper py-20 sm:py-28">
+        <div className={marketingContainer}>
+          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+            <SectionIntro
+              align="left"
+              eyebrow="Why we exist"
+              title="Built for the people doing the work."
+            />
+            <div className="max-w-2xl space-y-4 text-[15px] leading-7 text-ink-2">
+              <p className="text-lg leading-8 text-ink">
+                Most online learning is built around watching. You watch a video, a launch, someone
+                else&apos;s results. The Scenes is built around doing: asking the question in the
+                room, finishing the lesson, showing up to the session.
               </p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
-                Learn, teach, gather and grow in one place
+              <p>
+                We started in Africa, where the phone is the first computer and WhatsApp is the
+                first classroom. The product is designed mobile-first, for variable bandwidth and
+                for creators who already teach through social channels and direct messages.
+              </p>
+              <p>
+                That does not make it a local product. The same room works for a designer in Accra,
+                a developer in Nairobi and a cohort spread across three time zones.
+              </p>
+              <p>
+                The Scenes is not a marketplace, a video host or a payments company. It is the place
+                where a teaching practice lives between the posts: the discussion, the course, the
+                calendar and the people.
               </p>
             </div>
-            <div className="divide-y divide-slate-200">
-              {surfaces.map((surface) => {
-                const Icon = surface.icon;
-                return (
-                  <a
-                    key={surface.title}
-                    href={surface.href}
-                    className="flex items-start gap-3 px-5 py-4 transition-colors hover:bg-white"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-slate-900">
-                        {surface.title}
-                      </span>
-                      <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                        {surface.body}
-                      </span>
-                    </span>
-                    <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-slate-300" />
-                  </a>
-                );
-              })}
-            </div>
-          </Card>
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
-              Why this exists
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950">
-              The gap is not information. It is structure.
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              People can find advice anywhere. What is harder is finding a room with the right
-              level, a sequence that builds, and a way to ask a question without performing
-              expertise.
+      <DarkStatement
+        eyebrow="The standard"
+        title="If it does not help someone do the work, it is decoration."
+        body="We use the same test for every screen: does this make the next useful action clearer? That is why the classroom has a next lesson, the community has a member list and the event has a registration — not just a countdown."
+      />
+
+      <section className="bg-cotton py-20 sm:py-28">
+        <div className={marketingContainer}>
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+            <SectionIntro
+              align="left"
+              eyebrow="How we build"
+              title="Four rules we keep coming back to."
+            />
+            <p className="max-w-md text-sm leading-6 text-ink-2 lg:justify-self-end">
+              These are constraints, not slogans. They decide what ships and what waits.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[
-              {
-                number: "01",
-                title: "Discovery is scattered",
-                body: "Useful creators are spread across social feeds, newsletters and private groups. It is hard to compare fit.",
-              },
-              {
-                number: "02",
-                title: "Courses stop at theory",
-                body: "Many courses explain a topic but leave the learner without a working file, a next action or feedback.",
-              },
-              {
-                number: "03",
-                title: "Communities lack structure",
-                body: "A group chat is not a classroom. Members need a feed, a directory, events and a clear learning path.",
-              },
-            ].map((item) => (
-              <Card key={item.number} className="p-5">
-                <p className="font-mono text-xs font-bold text-indigo-700">{item.number}</p>
-                <h3 className="mt-3 font-display text-base font-extrabold text-slate-900">
+          <div className="mt-12">
+            <PrincipleGrid items={principles} />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-paper py-20 sm:py-28">
+        <div className={marketingContainer}>
+          <SectionIntro
+            eyebrow="Straight answers"
+            title="What is live today."
+            description="A platform is defined by what it actually does. This is the current state, not the roadmap."
+          />
+          <div className="mt-10">
+            <StatusLedger
+              live={{
+                title: "Live now",
+                items: [
+                  "Communities with posts, replies, reactions and a member directory",
+                  "Courses with modules, lessons, linked resources and saved progress",
+                  "Events with schedules and registration",
+                  "Explore, categories and search across published communities",
+                  "Profiles, points, levels and leaderboards",
+                  "Installable web app and in-app notifications",
+                ],
+              }}
+              notLive={{
+                title: "Not live yet",
+                items: [
+                  "Payments, checkout and creator payouts",
+                  "Marketplace products and entitlements",
+                  "Native live video hosting",
+                  "Push notification delivery to devices",
+                  "Native iOS and Android apps",
+                ],
+              }}
+            />
+          </div>
+          <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-5 text-muted">
+            The Help centre is the canonical status page for availability.{" "}
+            <a href="/help#status" className="font-semibold text-indigo-700 hover:text-indigo-900">
+              Read the current status
+            </a>
+            .
+          </p>
+        </div>
+      </section>
+
+      <section className="bg-cotton py-20 sm:py-28">
+        <div className={marketingContainer}>
+          <SectionIntro
+            align="left"
+            eyebrow="Who it is for"
+            title="Three people we keep in mind."
+            description="If a decision works for all three, it is probably the right one."
+          />
+          <div className="mt-12 grid gap-10 border-t border-rule pt-8 md:grid-cols-3 md:gap-8">
+            {audience.map((item, index) => (
+              <div
+                key={item.title}
+                className="border-rule md:border-l md:pl-8 md:first:border-l-0 md:first:pl-0"
+              >
+                <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-indigo-700">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-4 font-display text-lg font-bold tracking-[-0.02em] text-ink">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-xs leading-6 text-slate-600">{item.body}</p>
-              </Card>
+                <p className="mt-2 text-sm leading-6 text-ink-2">{item.body}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-y border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
-                What you can do
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950">
-                Learn, participate, teach — in the same place.
-              </h2>
-            </div>
-            <a href="/explore" className="text-xs font-bold text-indigo-700">
-              Browse the catalogue
-            </a>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {surfaces.map((surface) => {
-              const Icon = surface.icon;
-              return (
-                <Card key={surface.title} className="flex flex-col p-5">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-4 font-display text-lg font-extrabold text-slate-900">
-                    {surface.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{surface.body}</p>
-                  <a
-                    href={surface.href}
-                    className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-indigo-700"
-                  >
-                    {surface.link} <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FaqSection
+        title="The questions worth asking us."
+        description="If something here is still unclear, the Help centre has more detail — or send us a note."
+        items={[
+          {
+            question: "Who owns the content a creator publishes?",
+            answer:
+              "The creator does. Publishing a community or course does not transfer ownership of the work.",
+          },
+          {
+            question: "Is The Scenes only for African creators?",
+            answer:
+              "No. It is designed from an African context and open to anyone. The defaults favour mobile use and low-bandwidth access.",
+          },
+          {
+            question: "How does The Scenes make money?",
+            answer:
+              "Payments are not live, so there is no creator revenue share to describe yet. The commercial model will be stated plainly before anyone is asked to pay.",
+          },
+          {
+            question: "Can I report a problem or suggest a change?",
+            answer:
+              "Yes. The Help centre has a feedback form that goes to the team. Do not include passwords or private credentials.",
+          },
+        ]}
+      />
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-700 uppercase">
-              Broad outside, structured inside
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950">
-              Start anywhere. Go deep somewhere.
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              AI is a flagship category, not the definition of the company. The taxonomy is designed
-              to hold creative, professional, business and specialist knowledge too.
-            </p>
-          </div>
-          <a href="/explore" className="text-xs font-bold text-indigo-700">
-            All categories
-          </a>
-        </div>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((category) => (
-            <a
-              key={category.id}
-              href={`/explore?category=${category.slug}`}
-              className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-indigo-300"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[10px] font-extrabold text-white"
-                  style={{ backgroundColor: `hsl(${category.hue} 46% 38%)` }}
-                  aria-hidden="true"
-                >
-                  {category.name.slice(0, 2).toUpperCase()}
-                </span>
-                <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-indigo-700" />
-              </div>
-              <h3 className="mt-3 text-sm font-bold text-slate-900">{category.name}</h3>
-              <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{category.blurb}</p>
-              <p className="mt-2 text-[10px] font-semibold text-slate-600">
-                {category.communityCount} communities
-              </p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-slate-950 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-indigo-300 uppercase">
-              Product principles
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">
-              Decisions we are willing to be judged on.
-            </h2>
-          </div>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {principles.map((principle) => {
-              const Icon = principle.icon;
-              return (
-                <div key={principle.title} className="border-t border-white/15 pt-4">
-                  <Icon className="h-5 w-5 text-indigo-300" />
-                  <h3 className="mt-3 font-display text-base font-extrabold">{principle.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-300">{principle.body}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-          <Card className="p-6">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              <h2 className="font-display text-xl font-extrabold text-slate-900">
-                What works today
-              </h2>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              The Scenes is new, so the catalogue starts empty until creators publish. What you see
-              here is the real state of the product, not a demo.
-            </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[
-                "Public discovery, community and course pages",
-                "Accounts, onboarding and course enrolment",
-                "Course library, lesson viewer and saved progress",
-                "Creator workspace with publishing and drafts",
-                "Responsive layouts for desktop, tablet and mobile",
-                "Accessible forms with validation and clear states",
-              ].map((item) => (
-                <p key={item} className="flex gap-2 text-sm leading-6 text-slate-700">
-                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-600" />
-                  {item}
-                </p>
-              ))}
-            </div>
-            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
-              <p className="font-bold">Not available yet</p>
-              <p className="mt-1">
-                Native video and file hosting, payments, payouts, marketplace sales, community feed
-                and posts, live events, AI assistance, messaging and advanced analytics.
-              </p>
-            </div>
-          </Card>
-
-          <div className="space-y-4">
-            <Card className="bg-indigo-700 p-6 text-white">
-              <Users className="h-5 w-5 text-indigo-200" />
-              <h2 className="mt-3 font-display text-xl font-extrabold">
-                Learn with people who show the work.
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-indigo-100">
-                Join a community, open the next lesson, or publish a working note.
-              </p>
-              <a href="/register" className={buttonClass("secondary", "md", "mt-4 w-full")}>
-                Get started free
-              </a>
-            </Card>
-            <Card className="p-5">
-              <h2 className="text-sm font-bold text-slate-900">Have expertise to teach?</h2>
-              <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                The creator workspace shows how a community, classroom, events and commerce fit
-                together.
-              </p>
-              <a
-                href="/dashboard/creator"
-                className={buttonClass("secondary", "md", "mt-3 w-full")}
-              >
-                Start your creator journey
-              </a>
-            </Card>
-            <Card className="p-5">
-              <h2 className="text-sm font-bold text-slate-900">Need the details?</h2>
-              <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                Get help with getting started, learning and growing your community.
-              </p>
-              <a href="/help" className={buttonClass("ghost", "sm", "mt-3")}>
-                Visit the help centre
-              </a>
-            </Card>
-          </div>
-        </div>
-      </section>
+      <FinalCTA
+        eyebrow="The room is open"
+        title="Come for the lesson. Stay for the room."
+        body="Join a community, finish a course, or open the first scene of your own."
+        primary={{ href: "/register", label: "Join free" }}
+        secondary={{ href: "/explore", label: "Explore communities" }}
+      />
     </PublicShell>
   );
 }
