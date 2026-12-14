@@ -25,8 +25,8 @@ transactions and then applied to THE SCENES (`okdzuqgzgnmmbtjxdaci`). Hosted mig
 - **Product:** provider/visibility/reminder controls in the session editor, community rules and
   published courses on the public homepage, Join / Request to join / pending states, a creator
   membership-request panel, and notification category filters plus dismissal.
-- **Deployment:** `main` at `eec4550`; Worker `thescenesapp` version
-  `fce1dfb3-6656-44f1-870e-6ad52d9fa366` serves `thescenes.app`; Worker
+- **Deployment:** `main` at `eec4550`; Worker `thescenesapp` (active version
+  `4b3bc0b1-205e-4435-8b3b-c7f383a36e21`, GitHub-connected build) serves `thescenes.app`; Worker
   `thescenes-push-dispatcher` version `b9bcaefc-f7da-4c54-8265-eb0fa0107ad1` runs every minute.
 - **Verification:** 348 unit tests, TypeScript, repo-wide ESLint and the production build pass.
   Production smoke: `/`, `/explore` and all `/categories/*` return 200; unknown community, `/c/*`,

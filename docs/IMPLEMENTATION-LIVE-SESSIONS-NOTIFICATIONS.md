@@ -132,8 +132,10 @@ reached through a direct link render a homepage while discovery stays limited to
 ## Deployment (14 December 2026)
 
 - GitHub `main`: `6f88488` (feature work) then `eec4550` (SSR fix).
-- Cloudflare Worker `thescenesapp` version `fce1dfb3-6656-44f1-870e-6ad52d9fa366`, serving
-  `https://thescenes.app` and `https://thescenesapp.abdulanas.workers.dev`.
+- Cloudflare Worker `thescenesapp` serves `https://thescenes.app` and
+  `https://thescenesapp.abdulanas.workers.dev`. The active version is
+  `4b3bc0b1-205e-4435-8b3b-c7f383a36e21` (GitHub-connected build at 10:13 UTC, after the SSR fix);
+  the manual deploy `fce1dfb3-6656-44f1-870e-6ad52d9fa366` carried the same code.
 - Cloudflare Worker `thescenes-push-dispatcher` version `b9bcaefc-f7da-4c54-8265-eb0fa0107ad1`
   with cron `*/1 * * * *`. Without its Supabase secrets it no-ops safely; it is deployed so setting
   the secrets is the only remaining step.
