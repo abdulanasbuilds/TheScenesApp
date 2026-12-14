@@ -179,7 +179,9 @@ function ConfigurationNotice() {
 
 const rawPosthogToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const posthogToken =
-  typeof rawPosthogToken === "string" && rawPosthogToken.trim() ? rawPosthogToken.trim() : undefined;
+  typeof rawPosthogToken === "string" && rawPosthogToken.trim()
+    ? rawPosthogToken.trim()
+    : undefined;
 const rawPosthogHost = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
 const posthogHost =
   typeof rawPosthogHost === "string" && rawPosthogHost.trim()
@@ -200,9 +202,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       apiKey={posthogToken}
       options={{
         api_host: posthogHost,
-        ui_host: posthogHost.includes("eu.")
-          ? "https://eu.posthog.com"
-          : "https://us.posthog.com",
+        ui_host: posthogHost.includes("eu.") ? "https://eu.posthog.com" : "https://us.posthog.com",
         defaults: "2026-08-30",
         capture_exceptions: true,
         debug: import.meta.env.DEV,
