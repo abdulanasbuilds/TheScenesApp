@@ -1,4 +1,3 @@
-import { createClientOnlyFn } from "@tanstack/react-start";
 import {
   categories as fixtureCategories,
   communities as fixtureCommunities,
@@ -28,17 +27,6 @@ function captureCatalogue(): CaptureCatalogue | undefined {
   return (window as unknown as { __scenesCapture?: CaptureCatalogue }).__scenesCapture;
 }
 
-/**
- * Load the catalogue for a route loader.
- *
- * The runtime mode comes from the server so a Cloudflare deployment is configured from the hosting
- * dashboard, not from a build-time constant. In `fixtures` mode the deterministic seed catalogue is
- * returned; in a connected mode the server catalogue is fetched and adapted.
- *
- * The marketing screenshot capture (`scripts/capture-marketing-shots.ts`) installs its own catalogue
- * on `window`; it is a browser-only branch, so a server render and every production build take the
- * normal path below.
- */
 const loadCatalog = async () => {
   const mode = await resolveRuntimeDataMode();
   if (mode === "fixtures") {
@@ -53,10 +41,21 @@ const loadCatalog = async () => {
   return adaptConnectedCatalog(result.data);
 };
 
-export const loadCatalogForRoute: () => ReturnType<typeof loadCatalog> = createClientOnlyFn(
-  async () => {
-    const capture = captureCatalogue();
-    if (capture) return { categories: fixtureCategories, ...capture };
-    return loadCatalog();
-  },
-);
+/**
+ * Load the catalogue for a route loader.
+ *
+ * The runtime mode comes from the server so a Cloudflare deployment is configured from the hosting
+ * dashboard, not from a build-time constant. In `fixtures` mode the deterministic seed catalogue is
+ * returned; in a connected mode the server catalogue is fetched and adapted.
+ *
+ * The marketing screenshot capture (`scripts/capture-marketing-shots.ts`) installs its own catalogue
+ * on `window`; `captureCatalogue()` already returns `undefined` outside a browser, so this function is
+ * safe to await during SSR. It must NOT be wrapped in `createClientOnlyFn`: route loaders run on the
+ * server for the initial document request, and a client-only wrapper makes every catalogue-backed
+ * route fail SSR with "createClientOnlyFn() functions can only be called on the client".
+ */
+export async function loadCatalogForRoute(): ReturnType<typeof loadCatalog> {
+  const capture = captureCatalogue();
+  if (capture) return { categories: fixtureCategories, ...capture };
+  return loadCatalog();
+}
