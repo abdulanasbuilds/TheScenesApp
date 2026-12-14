@@ -47,8 +47,8 @@ server-backed equivalent now runs in parallel — see **Connected server layer**
 | Posts, comments and replies | `connected-post-thread.tsx`; `createCommunityPostSchema`, `commentSchema` | Live (connected) | `tests/unit/creator-community-posts.test.ts`; post routes `c/$communityId/posts/*` |
 | Likes and reactions | `reactionSchema`, `toggleCommunityPostReaction` | Live (connected) | `tests/unit/community-parity-schemas.test.ts` · `e2e/connected-public.spec.ts` |
 | Member profiles | `c/$communityId/members/$memberId.tsx`, `members.tsx` | Live (connected) | `tests/unit/creator-member-directory.test.ts` |
-| Direct messaging | Connected: `src/server/services/messaging.service.server.ts`, `src/features/messaging/connected-workspace.tsx`, routes `/messages`, `/messages/$conversationId` branch on `resolveRuntimeDataMode()`. Sandbox preview retained. | Live (connected) + Sandbox (local) | `tests/unit/messaging-domain.test.ts`, `messaging-wire.test.ts` · `e2e/messaging.spec.ts` (sandbox) |
-| Events and live sessions | `src/features/events/`, `c/$communityId/events/$eventId.tsx`, `/dashboard/events` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts`, `event-ics.test.ts` |
+| Direct messaging | Connected: `src/server/services/messaging.service.server.ts`, `src/features/messaging/connected-workspace.tsx`, routes `/messages`, `/messages/$conversationId` branch on `resolveRuntimeDataMode()`. New messages arrive without a reload over the authenticated SSE stream. Sandbox preview retained. | Live (connected) + Sandbox (local) | `tests/unit/messaging-domain.test.ts`, `messaging-wire.test.ts` · `e2e/messaging.spec.ts` (sandbox) · `e2e/connected-realtime.spec.ts` (instant DM + live notification) |
+| Events and live sessions | `src/features/events/`, `c/$communityId/events/$eventId.tsx` (join window in `contracts.ts`), `/dashboard/events` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts`, `event-ics.test.ts`, `live-session-join-window.test.ts` · `e2e/connected-live-sessions.spec.ts` |
 | Member roles and permissions | `membershipDecisionSchema`, `myMembershipResultSchema.role`; `/dashboard/members` role filter; `c/.../members` | Live (connected) | `tests/unit/mvp-membership-requests.test.ts`, `creator-member-directory.test.ts` |
 | Moderation tools | Course-board pin/delete/remove plus learner reports and a creator review queue (`discussions/domain.ts`, `creator-panel.tsx`); connected pin/moderate in `connected-post-thread.tsx` | Sandbox (local) + Live (connected) | `tests/unit/discussions-domain.test.ts` (report rules) · `e2e/discussions.spec.ts` (report → remove/dismiss) |
 | Notifications | `src/features/notifications/`, `/notifications` | Live (connected) | `tests/unit/p4-s3-notifications.test.ts`, `mvp-live-sessions-notifications.test.ts`; Web Push `p4-s6-web-push.test.ts` |
@@ -101,7 +101,7 @@ project.
 | Commerce media | `src/server/r2.server.ts`, `media.service.server.ts`, `MEDIA` R2 binding | Live (binding) | `wrangler.jsonc` (`thescenes-media`) |
 | Live-session provider + reminders | `src/features/events/event-management.tsx`, `mvp_0032`, `mvp_0033`, `mvp_0039` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts` |
 | Integrations page | `src/routes/dashboard/integrations.tsx`, `src/features/integrations/` | Live (connected) | `bun run typecheck`, `npx eslint . --quiet` |
-| Real-time delivery | `src/routes/api/realtime/stream.ts` (Server-Sent Events), `src/features/realtime/use-live-updates.ts` | Live (connected) | `tests/unit/realtime-delivery.test.ts` · `e2e/messaging.spec.ts` (endpoint is auth-protected) |
+| Real-time delivery | `src/routes/api/realtime/stream.ts` (Server-Sent Events), loop in `src/features/realtime/stream-core.ts`, client `src/features/realtime/use-live-updates.ts` | Live (connected) | `tests/unit/realtime-delivery.test.ts`, `realtime-stream-core.test.ts` · `e2e/messaging.spec.ts` (endpoint is auth-protected) · `e2e/connected-realtime.spec.ts` |
 
 "Integration-ready" means the code, environment contract, adapters, migrations and tests exist and
 fail closed while unconfigured. Live charges begin only after the platform operator adds
@@ -134,3 +134,11 @@ bun run lint
 bun run build
 npx playwright test          # desktop, tablet, mobile
 ```
+
+The fixture suite above runs anywhere. The **connected** browser suites
+(`connected-realtime`, `connected-live-sessions`, `connected-public`, `auth-flow`) need a runnable
+connected stack and are skipped automatically otherwise: they require
+`VITE_DATA_MODE=supabase-local` (or `supabase-staging` for the public one) plus a reachable database,
+and local confirmation disabled. In the default fixture preview they appear as **skipped**, never as
+passed. The public community-home projection additionally needs media storage (the R2 binding on the
+deployed Worker) so a community can be published; without it those assertions skip with that reason.

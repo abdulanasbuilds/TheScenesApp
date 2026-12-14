@@ -201,3 +201,48 @@ export type EventRsvpResult = Readonly<{
   status: z.infer<typeof eventRsvpStatusSchema>;
   changed: boolean;
 }>;
+
+/**
+ * The member-facing join window for a live session.
+ *
+ * The meeting link is only revealed shortly before the session starts and is closed once it ends, so
+ * an early visitor cannot walk into an empty room and a late one is told the room has closed. The
+ * rule lives here — rather than inline in the event page — so it is unit tested directly.
+ */
+export const SESSION_JOIN_LEAD_MS = 5 * 60 * 1000;
+export const DEFAULT_SESSION_DURATION_MS = 2 * 60 * 60 * 1000;
+
+export type SessionJoinWindow = Readonly<{
+  /** When the meeting link becomes available. */
+  joinOpensAt: number;
+  /** When the session is treated as finished; falls back to a 2-hour window. */
+  endsAt: number;
+  /** True while the link should be shown. */
+  open: boolean;
+  /** True once the session has finished. */
+  ended: boolean;
+}>;
+
+function toEpoch(value: string | number): number {
+  return typeof value === "number" ? value : Date.parse(value);
+}
+
+export function resolveSessionJoinWindow(
+  startAt: string | number,
+  endAt: string | number | null | undefined,
+  now: number,
+): SessionJoinWindow {
+  const startsAt = toEpoch(startAt);
+  const rawEndsAt = endAt == null ? Number.NaN : toEpoch(endAt);
+  const endsAt =
+    Number.isFinite(rawEndsAt) && rawEndsAt > startsAt
+      ? rawEndsAt
+      : startsAt + DEFAULT_SESSION_DURATION_MS;
+  const joinOpensAt = startsAt - SESSION_JOIN_LEAD_MS;
+  return {
+    joinOpensAt,
+    endsAt,
+    open: now >= joinOpensAt && now <= endsAt,
+    ended: now > endsAt,
+  };
+}

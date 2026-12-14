@@ -105,10 +105,12 @@ describe("stream route contract", () => {
     expect(route).toContain("x-accel-buffering");
   });
 
-  test("rotates the connection so it cannot outlive its access token", () => {
-    expect(route).toContain("MAX_LIFETIME_MS");
-    expect(route).toContain('encodeSseEvent("bye"');
-    expect(route).toContain('"retry: 3000\\n\\n"');
+  test("delegates the loop to the tested change tail and bounds its lifetime", () => {
+    const core = read("src/features/realtime/stream-core.ts");
+    expect(route).toContain("createViewerChangeTail");
+    expect(route).toContain("DEFAULT_MAX_LIFETIME_MS");
+    expect(core).toContain('encodeSseEvent("bye"');
+    expect(core).toContain('SSE_RETRY_HINT = "retry: 3000\\n\\n"');
   });
 
   test("only emits the content-free change signal", () => {

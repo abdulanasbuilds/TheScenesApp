@@ -18,6 +18,7 @@ import { Avatar, AvatarStack, Badge, Button, Card, CoverArt, buttonClass } from 
 import { getCreator, getEvent as getFixtureEvent, members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
 import { toEventItem } from "@/features/events/event-adapter";
+import { resolveSessionJoinWindow } from "@/features/events/contracts";
 import { getEvent, getPublicCommunityEvents } from "@/features/events/events.functions";
 import { useEventRsvp } from "@/features/events/use-event-rsvp";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
@@ -178,13 +179,7 @@ function EventDetailsPage() {
   };
 
   const meetingUrl = event.meetingUrl;
-  const startsAt = new Date(event.start).getTime();
-  const rawEndsAt = new Date(event.end).getTime();
-  const endsAt =
-    Number.isFinite(rawEndsAt) && rawEndsAt > startsAt ? rawEndsAt : startsAt + 2 * 60 * 60 * 1000;
-  const joinOpensAt = startsAt - 5 * 60 * 1000;
-  const joinWindowOpen = now >= joinOpensAt && now <= endsAt;
-  const joinHasEnded = now > endsAt;
+  const joinWindow = resolveSessionJoinWindow(event.start, event.end, now);
 
   const handleRsvp = () => {
     if (connected) {
@@ -366,7 +361,7 @@ function EventDetailsPage() {
                   Change delivery channels in your notification settings.
                 </p>
                 {meetingUrl ? (
-                  joinWindowOpen ? (
+                  joinWindow.open ? (
                     <a
                       href={meetingUrl}
                       target="_blank"
@@ -377,7 +372,7 @@ function EventDetailsPage() {
                     </a>
                   ) : (
                     <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
-                      {joinHasEnded
+                      {joinWindow.ended
                         ? "This session has ended, so the meeting link is closed."
                         : `Join opens 5 minutes before the ${formatTime(event.start)} start.`}
                     </div>

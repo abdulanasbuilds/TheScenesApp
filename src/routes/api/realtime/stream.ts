@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { encodeSseEvent, encodeSseHeartbeat } from "../../../features/realtime/contracts";
+import {
+  DEFAULT_HEARTBEAT_MS,
+  DEFAULT_MAX_LIFETIME_MS,
+  DEFAULT_TICK_MS,
+  createViewerChangeTail,
+} from "../../../features/realtime/stream-core";
 
 /**
  * Real-time delivery stream (Server-Sent Events).
@@ -14,12 +19,10 @@ import { encodeSseEvent, encodeSseHeartbeat } from "../../../features/realtime/c
  * The stream is deliberately bounded: it rotates after ~55 s so a long-lived connection cannot
  * outlive its access token. `EventSource` reconnects automatically, and the `retry:` hint keeps the
  * reconnect gentle on a low-bandwidth link. An anonymous caller receives 401.
+ *
+ * The polling/emit loop lives in `features/realtime/stream-core.ts` so its behaviour can be tested
+ * directly; this file only wires HTTP to it.
  */
-
-const TICK_MS = 1_500;
-const HEARTBEAT_MS = 15_000;
-const MAX_LIFETIME_MS = 55_000;
-
 export const Route = createFileRoute("/api/realtime/stream")({
   server: {
     handlers: {
@@ -27,19 +30,19 @@ export const Route = createFileRoute("/api/realtime/stream")({
         const { openViewerSyncSession, readViewerSyncSignature } =
           await import("../../../server/services/realtime.service.server");
 
+        const unauthorized = () =>
+          new Response(null, { status: 401, headers: { "cache-control": "no-store" } });
+
         let session;
         try {
           session = await openViewerSyncSession();
         } catch {
           // Not configured (fixture mode) or an unavailable auth service: answer as unauthenticated
           // rather than leaking an internal error.
-          return new Response(null, { status: 401, headers: { "cache-control": "no-store" } });
+          return unauthorized();
         }
-        if (!session) {
-          return new Response(null, { status: 401, headers: { "cache-control": "no-store" } });
-        }
+        if (!session) return unauthorized();
 
-        const encoder = new TextEncoder();
         let cursor: string;
         try {
           cursor = await readViewerSyncSignature(session);
@@ -47,63 +50,26 @@ export const Route = createFileRoute("/api/realtime/stream")({
           return new Response(null, { status: 503, headers: { "cache-control": "no-store" } });
         }
 
+        const encoder = new TextEncoder();
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
-            let closed = false;
-            const handles: {
-              tick?: ReturnType<typeof setInterval>;
-              heartbeat?: ReturnType<typeof setInterval>;
-              life?: ReturnType<typeof setTimeout>;
-            } = {};
-
-            const send = (chunk: string) => {
-              if (closed) return;
-              try {
-                controller.enqueue(encoder.encode(chunk));
-              } catch {
-                closed = true;
-              }
-            };
-
-            const stop = () => {
-              if (closed) return;
-              closed = true;
-              if (handles.tick) clearInterval(handles.tick);
-              if (handles.heartbeat) clearInterval(handles.heartbeat);
-              if (handles.life) clearTimeout(handles.life);
-              try {
-                controller.close();
-              } catch {
-                // The client already disconnected; nothing to close.
-              }
-            };
-
-            send("retry: 3000\n\n");
-            send(encodeSseEvent("ready", { cursor }));
-
-            handles.tick = setInterval(() => {
-              void (async () => {
-                if (closed) return;
+            const tail = createViewerChangeTail({
+              initialCursor: cursor,
+              readSignature: () => readViewerSyncSignature(session),
+              sink: (chunk) => controller.enqueue(encoder.encode(chunk)),
+              onClose: () => {
                 try {
-                  const next = await readViewerSyncSignature(session);
-                  if (next !== cursor) {
-                    cursor = next;
-                    send(encodeSseEvent("update", { cursor }));
-                  }
+                  controller.close();
                 } catch {
-                  // A transient read failure must not tear down the stream; the next tick retries.
+                  // The client already disconnected; nothing to close.
                 }
-              })();
-            }, TICK_MS);
-
-            handles.heartbeat = setInterval(() => send(encodeSseHeartbeat()), HEARTBEAT_MS);
-
-            handles.life = setTimeout(() => {
-              send(encodeSseEvent("bye", { reason: "rotate" }));
-              stop();
-            }, MAX_LIFETIME_MS);
-
-            request.signal.addEventListener("abort", stop);
+              },
+              tickMs: DEFAULT_TICK_MS,
+              heartbeatMs: DEFAULT_HEARTBEAT_MS,
+              maxLifetimeMs: DEFAULT_MAX_LIFETIME_MS,
+            });
+            request.signal.addEventListener("abort", () => tail.stop());
+            tail.start();
           },
         });
 
