@@ -60,4 +60,31 @@ test.describe("community direct messaging", () => {
       page.getByText("Sandbox messages — stored in this browser only, never delivered."),
     ).toBeVisible();
   });
+
+  test("the real-time stream is protected and never opened by the fixture preview", async ({
+    page,
+    request,
+  }) => {
+    // The delivery endpoint exists and refuses an anonymous caller.
+    const response = await request.get("/api/realtime/stream");
+    expect(response.status()).toBe(401);
+
+    // The fixture preview must not open the connected stream or log an error.
+    const streamRequests: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/api/realtime/stream")) streamRequests.push(req.url());
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    await page.goto("/messages");
+    await waitForApp(page);
+    await page.goto("/notifications");
+    await waitForApp(page);
+
+    expect(streamRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 });

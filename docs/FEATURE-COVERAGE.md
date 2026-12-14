@@ -101,6 +101,7 @@ project.
 | Commerce media | `src/server/r2.server.ts`, `media.service.server.ts`, `MEDIA` R2 binding | Live (binding) | `wrangler.jsonc` (`thescenes-media`) |
 | Live-session provider + reminders | `src/features/events/event-management.tsx`, `mvp_0032`, `mvp_0033`, `mvp_0039` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts` |
 | Integrations page | `src/routes/dashboard/integrations.tsx`, `src/features/integrations/` | Live (connected) | `bun run typecheck`, `npx eslint . --quiet` |
+| Real-time delivery | `src/routes/api/realtime/stream.ts` (Server-Sent Events), `src/features/realtime/use-live-updates.ts` | Live (connected) | `tests/unit/realtime-delivery.test.ts` · `e2e/messaging.spec.ts` (endpoint is auth-protected) |
 
 "Integration-ready" means the code, environment contract, adapters, migrations and tests exist and
 fail closed while unconfigured. Live charges begin only after the platform operator adds

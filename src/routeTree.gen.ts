@@ -61,6 +61,7 @@ import { Route as VariantsCallSheetRouteImport } from './routes/variants/call-sh
 import { Route as VariantsCatalogueRouteImport } from './routes/variants/catalogue'
 import { Route as VariantsNightStudioRouteImport } from './routes/variants/night-studio'
 import { Route as VariantsScreenOneRouteImport } from './routes/variants/screen-one'
+import { Route as ApiRealtimeStreamRouteImport } from './routes/api/realtime/stream'
 import { Route as ApiWebhooksFlutterwaveRouteImport } from './routes/api/webhooks/flutterwave'
 import { Route as ApiWebhooksPaystackRouteImport } from './routes/api/webhooks/paystack'
 import { Route as CCommunityIdIndexRouteImport } from './routes/c/$communityId/index'
@@ -335,6 +336,11 @@ const VariantsScreenOneRoute = VariantsScreenOneRouteImport.update({
   path: '/variants/screen-one',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRealtimeStreamRoute = ApiRealtimeStreamRouteImport.update({
+  id: '/api/realtime/stream',
+  path: '/api/realtime/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksFlutterwaveRoute = ApiWebhooksFlutterwaveRouteImport.update({
   id: '/api/webhooks/flutterwave',
   path: '/api/webhooks/flutterwave',
@@ -458,6 +464,7 @@ export interface FileRoutesByFullPath {
   '/marketplace/': typeof MarketplaceIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/variants/': typeof VariantsIndexRoute
+  '/api/realtime/stream': typeof ApiRealtimeStreamRoute
   '/api/webhooks/flutterwave': typeof ApiWebhooksFlutterwaveRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
@@ -525,6 +532,7 @@ export interface FileRoutesByTo {
   '/marketplace': typeof MarketplaceIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/variants': typeof VariantsIndexRoute
+  '/api/realtime/stream': typeof ApiRealtimeStreamRoute
   '/api/webhooks/flutterwave': typeof ApiWebhooksFlutterwaveRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
@@ -593,6 +601,7 @@ export interface FileRoutesById {
   '/marketplace/': typeof MarketplaceIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/variants/': typeof VariantsIndexRoute
+  '/api/realtime/stream': typeof ApiRealtimeStreamRoute
   '/api/webhooks/flutterwave': typeof ApiWebhooksFlutterwaveRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
@@ -662,6 +671,7 @@ export interface FileRouteTypes {
     | '/marketplace/'
     | '/messages/'
     | '/variants/'
+    | '/api/realtime/stream'
     | '/api/webhooks/flutterwave'
     | '/api/webhooks/paystack'
     | '/c/$communityId/calendar'
@@ -729,6 +739,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/messages'
     | '/variants'
+    | '/api/realtime/stream'
     | '/api/webhooks/flutterwave'
     | '/api/webhooks/paystack'
     | '/c/$communityId/calendar'
@@ -796,6 +807,7 @@ export interface FileRouteTypes {
     | '/marketplace/'
     | '/messages/'
     | '/variants/'
+    | '/api/realtime/stream'
     | '/api/webhooks/flutterwave'
     | '/api/webhooks/paystack'
     | '/c/$communityId/calendar'
@@ -864,6 +876,7 @@ export interface RootRouteChildren {
   MarketplaceIndexRoute: typeof MarketplaceIndexRoute
   MessagesIndexRoute: typeof MessagesIndexRoute
   VariantsIndexRoute: typeof VariantsIndexRoute
+  ApiRealtimeStreamRoute: typeof ApiRealtimeStreamRoute
   ApiWebhooksFlutterwaveRoute: typeof ApiWebhooksFlutterwaveRoute
   ApiWebhooksPaystackRoute: typeof ApiWebhooksPaystackRoute
   CCommunityIdCalendarRoute: typeof CCommunityIdCalendarRoute
@@ -1242,6 +1255,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VariantsScreenOneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/realtime/stream': {
+      id: '/api/realtime/stream'
+      path: '/api/realtime/stream'
+      fullPath: '/api/realtime/stream'
+      preLoaderRoute: typeof ApiRealtimeStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/flutterwave': {
       id: '/api/webhooks/flutterwave'
       path: '/api/webhooks/flutterwave'
@@ -1429,6 +1449,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketplaceIndexRoute: MarketplaceIndexRoute,
   MessagesIndexRoute: MessagesIndexRoute,
   VariantsIndexRoute: VariantsIndexRoute,
+  ApiRealtimeStreamRoute: ApiRealtimeStreamRoute,
   ApiWebhooksFlutterwaveRoute: ApiWebhooksFlutterwaveRoute,
   ApiWebhooksPaystackRoute: ApiWebhooksPaystackRoute,
   CCommunityIdCalendarRoute: CCommunityIdCalendarRoute,

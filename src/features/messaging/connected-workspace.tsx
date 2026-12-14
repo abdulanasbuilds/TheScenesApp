@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, MessageSquare, Plus, Search, Send, Users } from "lucide-react";
 import { Avatar, Badge, Button, EmptyState, Field, Input, Modal } from "@/components/ui";
+import { useLiveUpdates } from "@/features/realtime/use-live-updates";
 import { cn, relativeTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
 import {
@@ -69,38 +70,13 @@ export function ConnectedMessagingWorkspace({ conversations, activeId, messages 
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length, activeId]);
 
-  // Keep the thread current without a heavy socket. On a low-bandwidth connection we refresh on
-  // window focus and on a slow, visibility-gated timer so new messages arrive without a manual
-  // navigation. The timer pauses while the tab is hidden, so a background tab costs nothing.
-  useEffect(() => {
-    let timer: number | undefined;
-
-    const refresh = () => {
-      if (document.visibilityState === "visible") void router.invalidate();
-    };
-    const start = () => {
-      window.clearInterval(timer);
-      timer = window.setInterval(refresh, 12_000);
-    };
-
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        refresh();
-        start();
-      } else {
-        window.clearInterval(timer);
-      }
-    };
-
-    start();
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
+  // Server push: the authenticated SSE stream wakes this page the moment the viewer's conversations
+  // or notifications change, so a new DM appears without a manual refresh. The hook also refreshes
+  // on window focus and reconnects with backoff, and a hidden tab stays idle.
+  const refreshThread = useCallback(() => {
+    void router.invalidate();
   }, [router]);
+  useLiveUpdates(true, refreshThread);
 
   const handleSend = async (event: FormEvent) => {
     event.preventDefault();

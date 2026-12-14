@@ -27,6 +27,7 @@ import {
   markNotificationRead,
 } from "@/features/notifications/notifications.functions";
 import { recordPushNotificationOpened } from "@/features/notifications/push.functions";
+import { useLiveUpdates } from "@/features/realtime/use-live-updates";
 import { cn, relativeTime } from "@/lib/utils";
 import { useApp, useToast } from "@/store/app-store";
 
@@ -243,6 +244,13 @@ function ConnectedNotificationsPage() {
     const timer = window.setTimeout(() => void loadFirstPage(filter), 0);
     return () => window.clearTimeout(timer);
   }, [filter, loadFirstPage]);
+
+  // Server push: wake the list the moment a notification arrives, is read or is dismissed — here or
+  // in another tab — instead of waiting for a manual refresh.
+  const refreshOnLiveChange = useCallback(() => {
+    void loadFirstPage(filter);
+  }, [filter, loadFirstPage]);
+  useLiveUpdates(true, refreshOnLiveChange);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loadingMore) return;
