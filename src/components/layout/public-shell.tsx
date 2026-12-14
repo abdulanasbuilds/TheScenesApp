@@ -156,7 +156,6 @@ export function PublicHeader({ active }: { active?: string }) {
                 className="flex items-center justify-between border-b border-rule py-4 font-display text-2xl font-bold tracking-tight text-ink"
               >
                 {item.label}
-                <ArrowUpRight className="h-5 w-5 text-muted" />
               </a>
             ))}
             <div className="mt-6 grid gap-3">
@@ -172,7 +171,7 @@ export function PublicHeader({ active }: { active?: string }) {
                 className={buttonClass("primary", "lg")}
                 onClick={() => setOpen(false)}
               >
-                Join free <ArrowUpRight className="h-4 w-4" />
+                Join free
               </a>
               <a
                 href="/login"

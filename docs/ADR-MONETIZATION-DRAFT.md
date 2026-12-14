@@ -13,15 +13,15 @@
 
 ## What was proposed, and what was accepted
 
-| Item | Earlier proposal | Founder decision (19 Nov 2026) |
-|---|---|---|
-| Ladder | Keep ADR-030 ($19/$39, 7%/3%) | **Replaced**: Free 10% · Creator $29/5% · Studio $99/2% |
-| Processing fee | Creator bears it (recommended) | **Buyer bears it** |
-| Currency | USD anchor with GH₵ pairs | **USD base, creator-chosen currency, buyer currency auto-detected** |
-| Studio/Pro Plus | Feature tier with no fee advantage | **Studio at 2%** — the fee gap is now real |
-| Media hosting | No change (ADR-029) | **No change** |
-| Payouts | Weekly default + paid instant | **No change to ADR-031**; operating settings still open |
-| Enterprise | Phase 10 | **No change** |
+| Item            | Earlier proposal                   | Founder decision (19 Nov 2026)                                      |
+| --------------- | ---------------------------------- | ------------------------------------------------------------------- |
+| Ladder          | Keep ADR-030 ($19/$39, 7%/3%)      | **Replaced**: Free 10% · Creator $29/5% · Studio $99/2%             |
+| Processing fee  | Creator bears it (recommended)     | **Buyer bears it**                                                  |
+| Currency        | USD anchor with GH₵ pairs          | **USD base, creator-chosen currency, buyer currency auto-detected** |
+| Studio/Pro Plus | Feature tier with no fee advantage | **Studio at 2%** — the fee gap is now real                          |
+| Media hosting   | No change (ADR-029)                | **No change**                                                       |
+| Payouts         | Weekly default + paid instant      | **No change to ADR-031**; operating settings still open             |
+| Enterprise      | Phase 10                           | **No change**                                                       |
 
 ## Summary of the accepted model
 

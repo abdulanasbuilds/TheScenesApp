@@ -46,18 +46,18 @@
 
 ## Planning-gate coverage
 
-| Gate section | Result | Evidence |
-|---|---|---|
-| outcome/business context | covered | plan §1 |
-| scope/non-goals/dependencies | covered | §2 |
-| product states/mobile/accessibility | covered | §3 |
-| domain/data/lifecycle/idempotency/migration | covered | §4 |
-| API/provider contracts/errors/rate limits | covered | §5 |
-| security/privacy/threats/secrets | covered | §6 |
-| scale/latency/cost/overload | covered with deferred measurement | §7, ADR-041 |
-| reliability/RPO/RTO/observability/rollback | covered with launch blocker | §8 |
-| verification | covered | §9 |
-| acceptance/handoff | covered | §10–12 |
+| Gate section                                | Result                            | Evidence    |
+| ------------------------------------------- | --------------------------------- | ----------- |
+| outcome/business context                    | covered                           | plan §1     |
+| scope/non-goals/dependencies                | covered                           | §2          |
+| product states/mobile/accessibility         | covered                           | §3          |
+| domain/data/lifecycle/idempotency/migration | covered                           | §4          |
+| API/provider contracts/errors/rate limits   | covered                           | §5          |
+| security/privacy/threats/secrets            | covered                           | §6          |
+| scale/latency/cost/overload                 | covered with deferred measurement | §7, ADR-041 |
+| reliability/RPO/RTO/observability/rollback  | covered with launch blocker       | §8          |
+| verification                                | covered                           | §9          |
+| acceptance/handoff                          | covered                           | §10–12      |
 
 ## Open founder decisions
 

@@ -5,7 +5,10 @@ import {
   communityIdQuerySchema,
   createEventSchema,
   deleteEventSchema,
+  deleteLiveSessionSchema,
   eventIdQuerySchema,
+  liveSessionSaveSchema,
+  liveSessionStatusSchema,
   setEventRsvpSchema,
   setEventStatusSchema,
   updateEventSchema,
@@ -82,5 +85,34 @@ export const setEventRsvp = createServerFn({ method: "POST" })
     withSafeHandler(setEventRsvpSchema, async ({ data, requestId }) => {
       const { setEventRsvp: set } = await import("../../server/services/events.service.server");
       return set(data.eventId, data.status, requestId);
+    }),
+  );
+
+export const saveLiveSession = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(liveSessionSaveSchema, async ({ data, requestId }) => {
+      const { saveLiveSession: save } = await import("../../server/services/events.service.server");
+      return save(data, requestId);
+    }),
+  );
+
+export const setLiveSessionStatus = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(liveSessionStatusSchema, async ({ data, requestId }) => {
+      const { setLiveSessionStatus: set } =
+        await import("../../server/services/events.service.server");
+      return set(data.sessionId, data.status, requestId);
+    }),
+  );
+
+export const deleteLiveSession = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(deleteLiveSessionSchema, async ({ data, requestId }) => {
+      const { deleteLiveSession: remove } =
+        await import("../../server/services/events.service.server");
+      return remove(data.sessionId, requestId);
     }),
   );

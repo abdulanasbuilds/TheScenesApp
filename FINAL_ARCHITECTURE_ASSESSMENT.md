@@ -24,61 +24,61 @@ The project is in Phase 0 — Governance + project foundation. It has exceptiona
 
 These items **must** be resolved before any implementation work can proceed:
 
-| Blocker ID | Issue | Severity | Affected Area |
-|---|---|---|---|
-| CB-001 | No application code exists (`src/` directory absent) | Critical | Entire application |
-| CB-002 | Database schema only as Markdown snippets, no migrations | Critical | Database / Phase 3 |
-| CB-003 | No CI/CD pipeline despite being marked BUILT | Critical | Code integration / quality |
-| CB-004 | No authentication, authorization, or RLS implemented | Critical | Security / Phase 3 |
-| CB-005 | Pricing not finalized — OPD-015 BLOCKED | Critical | Payments / Phase 7 |
-| CB-006 | Community interaction type "tha" undefined — OPD-001 unresolved | Critical | Community data model |
-| CB-007 | Instant Payouts business rule undefined — OPD-002 unresolved | Critical | Payments / Phase 7 |
-| CB-008 | OPD-005 through OPD-014 not documented (10 decisions missing) | Critical | All features |
-| CB-009 | OPD-010 reference missing (reward tier policy) | Critical | Referral rewards |
-| CB-010 | OPD-006 reference missing (advertising model) | Critical | Monetization |
-| CB-011 | R2 storage contradiction: core vs add-on | High | Storage architecture |
-| CB-012 | Free plan platform fee undefined | High | Payments |
-| CB-013 | `docs/PRICING-COST-RESEARCH.md` missing (referenced but absent) | High | Pricing |
-| CB-014 | `docs/LEGACY-SOURCE-INVENTORY.md` missing (referenced but absent) | Low | Documentation |
+| Blocker ID | Issue                                                             | Severity | Affected Area              |
+| ---------- | ----------------------------------------------------------------- | -------- | -------------------------- |
+| CB-001     | No application code exists (`src/` directory absent)              | Critical | Entire application         |
+| CB-002     | Database schema only as Markdown snippets, no migrations          | Critical | Database / Phase 3         |
+| CB-003     | No CI/CD pipeline despite being marked BUILT                      | Critical | Code integration / quality |
+| CB-004     | No authentication, authorization, or RLS implemented              | Critical | Security / Phase 3         |
+| CB-005     | Pricing not finalized — OPD-015 BLOCKED                           | Critical | Payments / Phase 7         |
+| CB-006     | Community interaction type "tha" undefined — OPD-001 unresolved   | Critical | Community data model       |
+| CB-007     | Instant Payouts business rule undefined — OPD-002 unresolved      | Critical | Payments / Phase 7         |
+| CB-008     | OPD-005 through OPD-014 not documented (10 decisions missing)     | Critical | All features               |
+| CB-009     | OPD-010 reference missing (reward tier policy)                    | Critical | Referral rewards           |
+| CB-010     | OPD-006 reference missing (advertising model)                     | Critical | Monetization               |
+| CB-011     | R2 storage contradiction: core vs add-on                          | High     | Storage architecture       |
+| CB-012     | Free plan platform fee undefined                                  | High     | Payments                   |
+| CB-013     | `docs/PRICING-COST-RESEARCH.md` missing (referenced but absent)   | High     | Pricing                    |
+| CB-014     | `docs/LEGACY-SOURCE-INVENTORY.md` missing (referenced but absent) | Low      | Documentation              |
 
 ---
 
 ## 3. Contradictions Between Documentation Files
 
-| ID | Contradiction | Documents Involved | Resolution Required |
-|---|---|---|---|
-| CD-001 | CI/CD marked BUILT but no pipeline exists | `FEATURE-MATRIX.md` vs actual repo + `CI-CONTRACT.md` | Update feature matrix; create CI workflow |
-| CD-002 | Pricing page CORE NOW but pricing not finalized | `PRODUCT-REQUIREMENTS.md` vs `PRICING-MONETIZATION.md` + OPD-015 | Reclassify pricing page; complete pricing research |
-| CD-003 | R2 storage: "no native hosting by default" vs "R2 is primary storage" | `PRICING-MONETIZATION.md` vs `INTEGRATIONS.md` + ADR-009 | Resolve R2 position (core vs add-on) |
-| CD-004 | Free plan platform fee TBD vs 3% for Pro/Pro Plus | `OPEN-PRODUCT-DECISIONS.md` RES-002 vs `PRICING-MONETIZATION.md` | Decide Free plan fee |
-| CD-005 | Community interaction type "tha" unresolved but required | `PRODUCT-REQUIREMENTS.md` TS-COMM-005 vs `OPEN-PRODUCT-DECISIONS.md` OPD-001 | Founder decision on interaction type |
-| CD-006 | Streaks NEEDS DECISION but OPD-005 not documented | `PRODUCT-REQUIREMENTS.md` TS-GAME-003 vs `OPEN-PRODUCT-DECISIONS.md` | Complete OPD-005 |
-| CD-007 | Referral tiers example but founder approval required via missing OPD-010 | `REWARD-INFRASTRUCTURE.md` vs `OPEN-PRODUCT-DECISIONS.md` | Create OPD-010 or correct reference |
-| CD-008 | Advertising NEEDS DECISION via missing OPD-006 | `PRODUCT-REQUIREMENTS.md` TS-ADS-001/002 vs `OPEN-PRODUCT-DECISIONS.md` | Create OPD-006 or reject advertising |
+| ID     | Contradiction                                                            | Documents Involved                                                           | Resolution Required                                |
+| ------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| CD-001 | CI/CD marked BUILT but no pipeline exists                                | `FEATURE-MATRIX.md` vs actual repo + `CI-CONTRACT.md`                        | Update feature matrix; create CI workflow          |
+| CD-002 | Pricing page CORE NOW but pricing not finalized                          | `PRODUCT-REQUIREMENTS.md` vs `PRICING-MONETIZATION.md` + OPD-015             | Reclassify pricing page; complete pricing research |
+| CD-003 | R2 storage: "no native hosting by default" vs "R2 is primary storage"    | `PRICING-MONETIZATION.md` vs `INTEGRATIONS.md` + ADR-009                     | Resolve R2 position (core vs add-on)               |
+| CD-004 | Free plan platform fee TBD vs 3% for Pro/Pro Plus                        | `OPEN-PRODUCT-DECISIONS.md` RES-002 vs `PRICING-MONETIZATION.md`             | Decide Free plan fee                               |
+| CD-005 | Community interaction type "tha" unresolved but required                 | `PRODUCT-REQUIREMENTS.md` TS-COMM-005 vs `OPEN-PRODUCT-DECISIONS.md` OPD-001 | Founder decision on interaction type               |
+| CD-006 | Streaks NEEDS DECISION but OPD-005 not documented                        | `PRODUCT-REQUIREMENTS.md` TS-GAME-003 vs `OPEN-PRODUCT-DECISIONS.md`         | Complete OPD-005                                   |
+| CD-007 | Referral tiers example but founder approval required via missing OPD-010 | `REWARD-INFRASTRUCTURE.md` vs `OPEN-PRODUCT-DECISIONS.md`                    | Create OPD-010 or correct reference                |
+| CD-008 | Advertising NEEDS DECISION via missing OPD-006                           | `PRODUCT-REQUIREMENTS.md` TS-ADS-001/002 vs `OPEN-PRODUCT-DECISIONS.md`      | Create OPD-006 or reject advertising               |
 
 ---
 
 ## 4. Missing Documentation
 
-| Missing File | Referenced By | Impact |
-|---|---|---|
-| `docs/PRICING-COST-RESEARCH.md` | `docs/README.md` line 32, OPD-015 | Blocks Phase 7 pricing |
-| `docs/LEGACY-SOURCE-INVENTORY.md` | `docs/FOLDER-STRUCTURE.md` line 360 | Minor documentation gap |
-| `docs/PRICING-COST-RESEARCH.md` deliverable | OPD-015 | Blocks Phase 7 |
-| OPD-005 through OPD-014 | `docs/OPEN-PRODUCT-DECISIONS.md` line 252 | 10 decisions unknown |
-| OPD-006 (advertising) | `PRODUCT-REQUIREMENTS.md` TS-ADS-001/002 | Blocks monetization decision |
-| OPD-010 (reward tiers) | `REWARD-INFRASTRUCTURE.md` line 320 | Blocks referral implementation |
+| Missing File                                | Referenced By                             | Impact                         |
+| ------------------------------------------- | ----------------------------------------- | ------------------------------ |
+| `docs/PRICING-COST-RESEARCH.md`             | `docs/README.md` line 32, OPD-015         | Blocks Phase 7 pricing         |
+| `docs/LEGACY-SOURCE-INVENTORY.md`           | `docs/FOLDER-STRUCTURE.md` line 360       | Minor documentation gap        |
+| `docs/PRICING-COST-RESEARCH.md` deliverable | OPD-015                                   | Blocks Phase 7                 |
+| OPD-005 through OPD-014                     | `docs/OPEN-PRODUCT-DECISIONS.md` line 252 | 10 decisions unknown           |
+| OPD-006 (advertising)                       | `PRODUCT-REQUIREMENTS.md` TS-ADS-001/002  | Blocks monetization decision   |
+| OPD-010 (reward tiers)                      | `REWARD-INFRASTRUCTURE.md` line 320       | Blocks referral implementation |
 
 ---
 
 ## 5. Risk Summary
 
-| Severity | Count | Key Risks |
-|---|---|---|
-| Critical | 5 | No code, no schema migrations, no CI/CD, no security implementation, pricing unresolved |
-| High | 14 | No rate limiting, no webhook verification, no secret scanning, no CSP, no object-level auth, no private file access, database capacity limits, email limits, deployment undefined, community interaction undefined, instant payouts undefined, OPDs missing, R2 contradiction, Free plan fee undefined |
-| Medium | 15 | No audit logging, no Telegram token management, entitlement usage could go negative, referral state machine unenforced, no backup strategy, no caching, no video provider selected, no payment provider selected, no Redis provider selected, duplicate rules across 8 docs, design variant repo missing, package manager ambiguity |
-| Low | 6 | No image optimization, no Docker, no CODEOWNERS, no visual regression, no RUM, multi-tenancy aspirational |
+| Severity | Count | Key Risks                                                                                                                                                                                                                                                                                                                           |
+| -------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Critical | 5     | No code, no schema migrations, no CI/CD, no security implementation, pricing unresolved                                                                                                                                                                                                                                             |
+| High     | 14    | No rate limiting, no webhook verification, no secret scanning, no CSP, no object-level auth, no private file access, database capacity limits, email limits, deployment undefined, community interaction undefined, instant payouts undefined, OPDs missing, R2 contradiction, Free plan fee undefined                              |
+| Medium   | 15    | No audit logging, no Telegram token management, entitlement usage could go negative, referral state machine unenforced, no backup strategy, no caching, no video provider selected, no payment provider selected, no Redis provider selected, duplicate rules across 8 docs, design variant repo missing, package manager ambiguity |
+| Low      | 6     | No image optimization, no Docker, no CODEOWNERS, no visual regression, no RUM, multi-tenancy aspirational                                                                                                                                                                                                                           |
 
 **Total: 40 risks identified across 7 categories**
 
@@ -151,18 +151,18 @@ All 28 ADRs (ADR-001 through ADR-028) are **sound and should be preserved**. No 
 
 ## 8. Implementation Readiness
 
-| Area | Status | Blocking Items |
-|---|---|---|
-| Documentation | Strong but has contradictions | CD-001 to CD-008, missing OPDs |
-| Product requirements | Complete but 15 NEEDS DECISION | OPD-001 to OPD-015 |
-| Architecture decisions | Complete and sound (28 ADRs) | None |
-| Technology stack | Appropriate and verified | Package manager ambiguity (bun vs lockfile) |
-| Application code | **None exists** | CB-001 |
-| Database schema | Markdown only, no migrations | CB-002 |
-| CI/CD | Described but not implemented | CB-003 |
-| Security | Documented but not implemented | CB-004 |
-| Pricing | Not finalized | CB-005, CB-012, CB-013 |
-| Deployment | Undocumented | SI-002 |
+| Area                   | Status                         | Blocking Items                              |
+| ---------------------- | ------------------------------ | ------------------------------------------- |
+| Documentation          | Strong but has contradictions  | CD-001 to CD-008, missing OPDs              |
+| Product requirements   | Complete but 15 NEEDS DECISION | OPD-001 to OPD-015                          |
+| Architecture decisions | Complete and sound (28 ADRs)   | None                                        |
+| Technology stack       | Appropriate and verified       | Package manager ambiguity (bun vs lockfile) |
+| Application code       | **None exists**                | CB-001                                      |
+| Database schema        | Markdown only, no migrations   | CB-002                                      |
+| CI/CD                  | Described but not implemented  | CB-003                                      |
+| Security               | Documented but not implemented | CB-004                                      |
+| Pricing                | Not finalized                  | CB-005, CB-012, CB-013                      |
+| Deployment             | Undocumented                   | SI-002                                      |
 
 **Readiness for Phase 1 (Design): NOT READY** — 11 critical blockers must be resolved first  
 **Readiness for Phase 3 (Backend): NOT READY** — No schema, no auth, no CI/CD  

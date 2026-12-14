@@ -36,12 +36,12 @@ The following all report **0 rows**: `auth.users`, `public.profiles`, `public.wo
 
 Live checks on `thescenes.app`:
 
-| Route | Result |
-|---|---|
-| `/` | 200, no degraded banner, no `anas` content |
-| `/explore` | 200, no degraded banner |
-| `/search` | 200, no degraded banner |
-| `/communities/anas` | 404 (community removed) |
+| Route               | Result                                     |
+| ------------------- | ------------------------------------------ |
+| `/`                 | 200, no degraded banner, no `anas` content |
+| `/explore`          | 200, no degraded banner                    |
+| `/search`           | 200, no degraded banner                    |
+| `/communities/anas` | 404 (community removed)                    |
 
 ## Consequence
 

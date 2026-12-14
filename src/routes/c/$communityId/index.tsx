@@ -157,7 +157,6 @@ function FixtureCommunityFeed({ community }: { community: Community }) {
           </div>
         </div>
       </div>
-
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-4">
           {dataMode === "fixtures" ? <StartHereChecklist communitySlug={community.slug} /> : null}
@@ -225,7 +224,6 @@ function FixtureCommunityFeed({ community }: { community: Community }) {
             </Card>
           )}
         </div>
-
         <aside
           className="space-y-4 xl:sticky xl:top-20 xl:self-start"
           aria-label="Community information"
@@ -250,7 +248,7 @@ function FixtureCommunityFeed({ community }: { community: Community }) {
               href={`/communities/${community.slug}`}
               className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
             >
-              About this scene <ArrowRight className="h-3.5 w-3.5" />
+              About this scene
             </a>
           </Card>
 

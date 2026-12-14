@@ -7,8 +7,8 @@ reproduction against the hosted project; no hosted mutation was performed in thi
 
 ## Symptom
 
-Every public page rendered the degraded notice *"Some content couldn't load — We couldn't reach the
-catalogue."* with a **Retry** button. Affected routes observed: `/`, `/explore`, `/search`,
+Every public page rendered the degraded notice _"Some content couldn't load — We couldn't reach the
+catalogue."_ with a **Retry** button. Affected routes observed: `/`, `/explore`, `/search`,
 `/pricing`, community pages, category pages. The live server-side payload reported
 `dataMode:"supabase-production"`, `configuration.ok:true` and `degraded:["the catalogue"]`, meaning the
 account, learning and notification reads all succeeded and only the catalogue read failed.

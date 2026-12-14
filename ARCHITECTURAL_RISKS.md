@@ -13,6 +13,7 @@
 **This failure analysis identifies 28 architectural risks across 7 categories.** The project has strong documentation and sound architectural patterns, but is in Phase 0 with zero implementation. The risks below are real, evidence-based failures that could occur if the project proceeds without correction.
 
 Risks are categorized as:
+
 - **Critical:** Will prevent launch or cause significant business/technical failure if not corrected
 - **High:** Likely to cause production incidents, data loss, security breaches, or major rework
 - **Medium:** Could cause operational issues, developer friction, or suboptimal outcomes
@@ -412,12 +413,12 @@ For each risk: Finding ID, Severity, Affected Component, Evidence, Why It Matter
 
 ## 9. Risk Heatmap
 
-| Severity | Count | Finding IDs |
-|---|---|---|
-| Critical | 5 | RISK-001, RISK-002, RISK-003, RISK-004, RISK-005 |
-| High | 11 | RISK-006, RISK-007, RISK-008, RISK-009, RISK-010, RISK-011, RISK-014, RISK-015, RISK-016, RISK-020, RISK-025, RISK-030, RISK-031, RISK-035 |
-| Medium | 10 | RISK-012, RISK-013, RISK-017, RISK-018, RISK-019, RISK-021, RISK-022, RISK-026, RISK-027, RISK-028, RISK-029, RISK-033, RISK-034, RISK-036, RISK-039 |
-| Low | 6 | RISK-023, RISK-024, RISK-032, RISK-037, RISK-038, RISK-040 |
+| Severity | Count | Finding IDs                                                                                                                                          |
+| -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Critical | 5     | RISK-001, RISK-002, RISK-003, RISK-004, RISK-005                                                                                                     |
+| High     | 11    | RISK-006, RISK-007, RISK-008, RISK-009, RISK-010, RISK-011, RISK-014, RISK-015, RISK-016, RISK-020, RISK-025, RISK-030, RISK-031, RISK-035           |
+| Medium   | 10    | RISK-012, RISK-013, RISK-017, RISK-018, RISK-019, RISK-021, RISK-022, RISK-026, RISK-027, RISK-028, RISK-029, RISK-033, RISK-034, RISK-036, RISK-039 |
+| Low      | 6     | RISK-023, RISK-024, RISK-032, RISK-037, RISK-038, RISK-040                                                                                           |
 
 **Total: 32 risks identified**
 

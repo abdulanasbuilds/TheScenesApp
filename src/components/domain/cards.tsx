@@ -526,7 +526,6 @@ export function PostCard({ post, detailHref }: { post: Post; detailHref?: string
               </span>
               <span className="text-xs text-slate-500">{post.attachment.meta}</span>
             </span>
-            <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
           </a>
         ) : null}
 

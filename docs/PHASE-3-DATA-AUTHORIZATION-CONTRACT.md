@@ -34,16 +34,16 @@ relationship meaning must not drift.
 
 ### 3.1 `public.profiles`
 
-| Column | Contract |
-|---|---|
-| `id` | `uuid` PK; FK to `auth.users(id) ON DELETE CASCADE` |
-| `handle` | `text NOT NULL`; 3–30; lowercase regex `^[a-z0-9][a-z0-9_-]{2,29}$`; unique |
-| `display_name` | `text NOT NULL`; trimmed length 2–80 |
-| `headline` | nullable text; ≤140 |
-| `bio` | nullable text; ≤2,000 |
-| `location` | nullable text; ≤80 |
-| `status` | `active|suspended|deleted`; default `active`; never client writable |
-| timestamps | `created_at`, `updated_at`; database-set |
+| Column         | Contract                                                                    |
+| -------------- | --------------------------------------------------------------------------- |
+| `id`           | `uuid` PK; FK to `auth.users(id) ON DELETE CASCADE`                         |
+| `handle`       | `text NOT NULL`; 3–30; lowercase regex `^[a-z0-9][a-z0-9_-]{2,29}$`; unique |
+| `display_name` | `text NOT NULL`; trimmed length 2–80                                        |
+| `headline`     | nullable text; ≤140                                                         |
+| `bio`          | nullable text; ≤2,000                                                       |
+| `location`     | nullable text; ≤80                                                          |
+| `status`       | `active                                                                     | suspended | deleted`; default `active`; never client writable |
+| timestamps     | `created_at`, `updated_at`; database-set                                    |
 
 Phase 3A does not add an avatar URL. The accepted UI continues to use initials; upload/provider work is
 deferred. Profile deletion is not exposed. A later account-deletion specification must settle owned
@@ -56,66 +56,66 @@ back the Auth insert and leave no profileless account.
 
 ### 3.2 `public.workspaces`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
-| `kind` | `creator|platform` |
-| `name` | text 2–100 |
-| `slug` | lowercase text 3–60; unique |
-| `status` | `active|archived`; default `active` |
+| Column       | Contract                                         |
+| ------------ | ------------------------------------------------ |
+| `id`         | UUID PK                                          |
+| `kind`       | `creator                                         | platform`                   |
+| `name`       | text 2–100                                       |
+| `slug`       | lowercase text 3–60; unique                      |
+| `status`     | `active                                          | archived`; default `active` |
 | `created_by` | non-null FK to `profiles(id) ON DELETE RESTRICT` |
-| timestamps | database-set |
+| timestamps   | database-set                                     |
 
 The deterministic platform workspace is owned by a fictional, non-login-capable catalogue actor. No
 workspace create/update/delete endpoint exists in Phase 3A.
 
 ### 3.3 `public.workspace_memberships`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
+| Column         | Contract                                     |
+| -------------- | -------------------------------------------- |
+| `id`           | UUID PK                                      |
 | `workspace_id` | non-null FK to workspaces, delete restricted |
-| `user_id` | non-null FK to profiles, delete restricted |
-| `role` | `owner|admin|editor|viewer` |
-| `status` | `active|invited|paused|removed`; default `active` |
-| timestamps | database-set |
+| `user_id`      | non-null FK to profiles, delete restricted   |
+| `role`         | `owner                                       | admin   | editor | viewer`                    |
+| `status`       | `active                                      | invited | paused | removed`; default `active` |
+| timestamps     | database-set                                 |
 
 Unique `(workspace_id, user_id)`. Partial unique index enforces at most one active owner per workspace.
 No role/status mutation exists in this slice; a later transaction must preserve at least one owner.
 
 ### 3.4 `public.categories`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
-| `slug` | lowercase 2–60; unique |
-| `name` | text 2–80 |
-| `blurb` | text 1–240 |
-| `accent_hue` | smallint 0–359 |
-| `sort_order` | integer ≥0 |
-| `status` | `active|hidden`; default `active` |
-| timestamps | database-set |
+| Column       | Contract               |
+| ------------ | ---------------------- |
+| `id`         | UUID PK                |
+| `slug`       | lowercase 2–60; unique |
+| `name`       | text 2–80              |
+| `blurb`      | text 1–240             |
+| `accent_hue` | smallint 0–359         |
+| `sort_order` | integer ≥0             |
+| `status`     | `active                | hidden`; default `active` |
+| timestamps   | database-set           |
 
 No client writes.
 
 ### 3.5 `public.communities`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK; also unique `(id, workspace_id)` |
-| `workspace_id` | non-null FK to workspaces, delete restricted |
-| `slug` | lowercase 3–80; globally unique |
-| `name` | text 2–100 |
-| `tagline` | text 1–160 |
-| `description` | text 1–4,000 |
-| `privacy` | `public|private` |
-| `join_policy` | `open|invite` |
-| `discoverability` | `listed|unlisted`; default `listed` |
-| `status` | `draft|published|archived` |
-| `accent_hue` | smallint 0–359 |
-| `languages` | non-null array of 1–8 unique lowercase tags; each ≤16 and matches `^[a-z]{2,3}(?:-[a-z]{2})?$` |
-| `published_at` | nullable; present iff status is `published` |
-| timestamps | database-set |
+| Column            | Contract                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `id`              | UUID PK; also unique `(id, workspace_id)`                                                      |
+| `workspace_id`    | non-null FK to workspaces, delete restricted                                                   |
+| `slug`            | lowercase 3–80; globally unique                                                                |
+| `name`            | text 2–100                                                                                     |
+| `tagline`         | text 1–160                                                                                     |
+| `description`     | text 1–4,000                                                                                   |
+| `privacy`         | `public                                                                                        | private`                    |
+| `join_policy`     | `open                                                                                          | invite`                     |
+| `discoverability` | `listed                                                                                        | unlisted`; default `listed` |
+| `status`          | `draft                                                                                         | published                   | archived` |
+| `accent_hue`      | smallint 0–359                                                                                 |
+| `languages`       | non-null array of 1–8 unique lowercase tags; each ≤16 and matches `^[a-z]{2,3}(?:-[a-z]{2})?$` |
+| `published_at`    | nullable; present iff status is `published`                                                    |
+| timestamps        | database-set                                                                                   |
 
 Check: a private community must use `join_policy='invite'`. Publication/timestamp agreement is a
 biconditional. No catalogue writes are exposed.
@@ -130,37 +130,37 @@ biconditional. No catalogue writes are exposed.
 
 ### 3.7 `public.community_memberships`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
-| `community_id` | non-null FK, delete restricted |
-| `user_id` | non-null profile FK, delete restricted |
-| `role` | `member|moderator|manager`; default `member` |
-| `status` | `active|invited|paused|banned|left` |
-| `joined_at` | nullable only before first activation; database-authored |
-| timestamps | database-set |
+| Column         | Contract                                                 |
+| -------------- | -------------------------------------------------------- |
+| `id`           | UUID PK                                                  |
+| `community_id` | non-null FK, delete restricted                           |
+| `user_id`      | non-null profile FK, delete restricted                   |
+| `role`         | `member                                                  | moderator | manager`; default `member` |
+| `status`       | `active                                                  | invited   | paused                     | banned | left` |
+| `joined_at`    | nullable only before first activation; database-authored |
+| timestamps     | database-set                                             |
 
 Unique `(community_id, user_id)`. Index `(user_id, status, community_id)` supports own membership and
 RLS predicates. Learner RPCs may create/reactivate only `role='member'`.
 
 ### 3.8 `public.courses`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK; unique `(id, workspace_id)` |
-| `workspace_id` | non-null FK to workspaces, delete restricted |
-| `community_id` | non-null in Phase 3A; composite FK `(community_id, workspace_id)` → communities, update/delete restricted |
-| `category_id` | nullable category FK, delete restricted |
-| `instructor_id` | non-null profile FK, delete restricted; attribution only, never authority |
-| `slug` | lowercase 3–100 |
-| `title` | text 2–140 |
-| `subtitle` | text 1–220 |
-| `description` | text 1–5,000 |
-| `level` | `beginner|intermediate|advanced` |
-| `access` | `included|restricted` |
-| `status` | `draft|published|archived` |
-| `published_at` | nullable; present iff published |
-| timestamps | database-set |
+| Column          | Contract                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| `id`            | UUID PK; unique `(id, workspace_id)`                                                                      |
+| `workspace_id`  | non-null FK to workspaces, delete restricted                                                              |
+| `community_id`  | non-null in Phase 3A; composite FK `(community_id, workspace_id)` → communities, update/delete restricted |
+| `category_id`   | nullable category FK, delete restricted                                                                   |
+| `instructor_id` | non-null profile FK, delete restricted; attribution only, never authority                                 |
+| `slug`          | lowercase 3–100                                                                                           |
+| `title`         | text 2–140                                                                                                |
+| `subtitle`      | text 1–220                                                                                                |
+| `description`   | text 1–5,000                                                                                              |
+| `level`         | `beginner                                                                                                 | intermediate | advanced` |
+| `access`        | `included                                                                                                 | restricted`  |
+| `status`        | `draft                                                                                                    | published    | archived` |
+| `published_at`  | nullable; present iff published                                                                           |
+| timestamps      | database-set                                                                                              |
 
 Unique `(workspace_id, slug)`. Index `(community_id, status, published_at DESC, id DESC)` supports the
 community course list. Instructor attribution never substitutes for active workspace membership.
@@ -183,19 +183,19 @@ community course list. Instructor attribution never substitutes for active works
 
 ### 3.11 `public.lessons`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK; unique `(id, course_id)` |
-| `course_id` | non-null course FK, delete cascade |
-| `module_id` | non-null; composite FK `(course_id,module_id)` → course_modules, update restricted, delete cascade |
-| `slug` | lowercase 3–100 |
-| `title` | text 2–180 |
-| `summary` | text 1–500 |
-| `kind` | `video|reading|exercise` |
-| `duration_minutes` | smallint 1–600 |
-| `is_preview` | boolean not null default false |
-| `position` | smallint ≥1 |
-| timestamps | database-set |
+| Column             | Contract                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `id`               | UUID PK; unique `(id, course_id)`                                                                  |
+| `course_id`        | non-null course FK, delete cascade                                                                 |
+| `module_id`        | non-null; composite FK `(course_id,module_id)` → course_modules, update restricted, delete cascade |
+| `slug`             | lowercase 3–100                                                                                    |
+| `title`            | text 2–180                                                                                         |
+| `summary`          | text 1–500                                                                                         |
+| `kind`             | `video                                                                                             | reading | exercise` |
+| `duration_minutes` | smallint 1–600                                                                                     |
+| `is_preview`       | boolean not null default false                                                                     |
+| `position`         | smallint ≥1                                                                                        |
+| timestamps         | database-set                                                                                       |
 
 Unique `(course_id, slug)` and `(module_id, position)`. There is no synchronization trigger; composite
 keys structurally enforce module/course consistency.
@@ -213,7 +213,7 @@ Version 1 accepts only:
 type LessonBlockV1 =
   | { type: "paragraph"; text: string } // text 1–4,000
   | { type: "heading"; level: 2 | 3; text: string } // text 1–160
-  | { type: "callout"; tone: "info" | "tip" | "warning"; text: string } // 1–1,000
+  | { type: "callout"; tone: "info" | "tip" | "warning"; text: string }; // 1–1,000
 ```
 
 No HTML, script, style, iframe, arbitrary attributes, or executable URL block exists. SQL verifies the
@@ -221,30 +221,30 @@ top-level array/version; the shared Zod schema verifies every block before rende
 
 ### 3.13 `public.lesson_resources`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
-| `lesson_id` | non-null lesson FK `ON DELETE CASCADE` |
-| `label` | text 1–120 |
-| `kind` | `link|pdf|sheet|repo` |
-| `url` | text 1–2,048; `https:` only; no control characters or credentials |
-| `position` | smallint ≥1 |
-| timestamps | database-set |
+| Column      | Contract                                                          |
+| ----------- | ----------------------------------------------------------------- |
+| `id`        | UUID PK                                                           |
+| `lesson_id` | non-null lesson FK `ON DELETE CASCADE`                            |
+| `label`     | text 1–120                                                        |
+| `kind`      | `link                                                             | pdf | sheet | repo` |
+| `url`       | text 1–2,048; `https:` only; no control characters or credentials |
+| `position`  | smallint ≥1                                                       |
+| timestamps  | database-set                                                      |
 
 Unique `(lesson_id, position)`. The application URL parser additionally canonicalizes, rejects userinfo,
 tokens/signed-secret query names, and executable/invalid schemes. The server never fetches the URL.
 
 ### 3.14 `public.course_enrollments`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK; unique `(id, course_id)` |
-| `course_id` | non-null course FK, delete restricted |
-| `user_id` | non-null profile FK, delete restricted |
-| `status` | `active|cancelled`; default `active` |
-| `source` | `self|seed`; Phase 3A runtime creates only `self` |
-| `enrolled_at` | database-authored |
-| timestamps | database-set |
+| Column        | Contract                               |
+| ------------- | -------------------------------------- |
+| `id`          | UUID PK; unique `(id, course_id)`      |
+| `course_id`   | non-null course FK, delete restricted  |
+| `user_id`     | non-null profile FK, delete restricted |
+| `status`      | `active                                | cancelled`; default `active`                |
+| `source`      | `self                                  | seed`; Phase 3A runtime creates only `self` |
+| `enrolled_at` | database-authored                      |
+| timestamps    | database-set                           |
 
 Unique `(course_id, user_id)`. Index `(user_id, updated_at DESC, id DESC)` supports unfiltered My
 Learning; `(user_id, status, updated_at DESC, id DESC)` supports status-filtered pages. No
@@ -252,14 +252,14 @@ cancel/reactivate operation is exposed.
 
 ### 3.15 `public.lesson_completions`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
-| `enrollment_id` | non-null |
-| `lesson_id` | non-null |
-| `course_id` | non-null |
-| `completed_at` | database-authored |
-| `created_at` | database-authored |
+| Column          | Contract          |
+| --------------- | ----------------- |
+| `id`            | UUID PK           |
+| `enrollment_id` | non-null          |
+| `lesson_id`     | non-null          |
+| `course_id`     | non-null          |
+| `completed_at`  | database-authored |
+| `created_at`    | database-authored |
 
 Unique `(enrollment_id, lesson_id)`. Composite FKs:
 
@@ -273,16 +273,16 @@ exists. The unique index already serves enrollment lookups; do not add a redunda
 
 ### 3.16 `private.audit_events`
 
-| Column | Contract |
-|---|---|
-| `id` | UUID PK |
-| `actor_id` | nullable profile FK `ON DELETE SET NULL` |
-| `action` | `community.joined|community.left|course.enrolled|lesson.completed` |
-| `target_type` | `community|course|lesson` |
-| `target_id` | UUID |
-| `request_id` | UUID, validated/generated by server |
-| `metadata` | JSONB object ≤4 KiB, no sensitive values |
-| `created_at` | database-authored |
+| Column        | Contract                                 |
+| ------------- | ---------------------------------------- |
+| `id`          | UUID PK                                  |
+| `actor_id`    | nullable profile FK `ON DELETE SET NULL` |
+| `action`      | `community.joined                        | community.left | course.enrolled | lesson.completed` |
+| `target_type` | `community                               | course         | lesson`         |
+| `target_id`   | UUID                                     |
+| `request_id`  | UUID, validated/generated by server      |
+| `metadata`    | JSONB object ≤4 KiB, no sensitive values |
+| `created_at`  | database-authored                        |
 
 No client schema/table privilege exists. Command functions insert one event only when they win a real
 state transition. Denied attempts are redacted application security logs because transaction failure
@@ -350,22 +350,22 @@ winner audits. Losing concurrent requests re-read and return the resulting no-op
 
 ## 6. Table/operation/grant/RLS matrix
 
-| Object | `anon` SELECT | `authenticated` SELECT | Direct writes |
-|---|---|---|---|
-| profiles: `id,handle,display_name,headline,bio,location` | active rows | active rows | update own allowed columns only |
-| workspaces | none | own active membership scope | none |
-| workspace memberships | none | own row only | none |
-| active categories | allow | allow | none |
-| listed published communities | allow metadata | allow metadata + own membership state through service | none |
-| unlisted community metadata | none | active member or named workspace manager roles | none |
-| community categories | only when parent metadata visible | same | none |
-| community memberships | none | own row only | commands only |
-| published course/module/lesson outline | when parent metadata is visible | same, plus scoped manager access | none |
-| course outcomes | only when parent course outline is visible | same | none |
-| preview lesson content/resources | when parent metadata is visible | same | none |
-| non-preview lesson content/resources | none | active own enrolment + active course-community membership | none |
-| enrolments/completions | none | own rows only | commands only |
-| private audit events | none | none | controlled commands only |
+| Object                                                   | `anon` SELECT                              | `authenticated` SELECT                                    | Direct writes                   |
+| -------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- | ------------------------------- |
+| profiles: `id,handle,display_name,headline,bio,location` | active rows                                | active rows                                               | update own allowed columns only |
+| workspaces                                               | none                                       | own active membership scope                               | none                            |
+| workspace memberships                                    | none                                       | own row only                                              | none                            |
+| active categories                                        | allow                                      | allow                                                     | none                            |
+| listed published communities                             | allow metadata                             | allow metadata + own membership state through service     | none                            |
+| unlisted community metadata                              | none                                       | active member or named workspace manager roles            | none                            |
+| community categories                                     | only when parent metadata visible          | same                                                      | none                            |
+| community memberships                                    | none                                       | own row only                                              | commands only                   |
+| published course/module/lesson outline                   | when parent metadata is visible            | same, plus scoped manager access                          | none                            |
+| course outcomes                                          | only when parent course outline is visible | same                                                      | none                            |
+| preview lesson content/resources                         | when parent metadata is visible            | same                                                      | none                            |
+| non-preview lesson content/resources                     | none                                       | active own enrolment + active course-community membership | none                            |
+| enrolments/completions                                   | none                                       | own rows only                                             | commands only                   |
+| private audit events                                     | none                                       | none                                                      | controlled commands only        |
 
 Profile updates grant only `display_name`, `headline`, `bio`, and `location`; handle, ID, status, and
 timestamps are not writable. Both `USING` and `WITH CHECK` pin the row to `(select auth.uid())` and an
@@ -383,11 +383,11 @@ UX comes from the bounded session-profile service result, not a broad status-col
 
 Every growing list is bounded to default 24 / maximum 50 and uses an opaque, versioned cursor.
 
-| Query | Cursor tuple | Required index direction |
-|---|---|---|
+| Query               | Cursor tuple                   | Required index direction                                                                    |
+| ------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- |
 | community discovery | `(published_at DESC, id DESC)` | partial `(published_at DESC,id DESC) WHERE status='published' AND discoverability='listed'` |
-| community courses | `(published_at DESC, id DESC)` | `(community_id,status,published_at DESC,id DESC)` |
-| My Learning | `(updated_at DESC, id DESC)` | `(user_id,updated_at DESC,id DESC)` plus status-filtered companion index |
+| community courses   | `(published_at DESC, id DESC)` | `(community_id,status,published_at DESC,id DESC)`                                           |
+| My Learning         | `(updated_at DESC, id DESC)`   | `(user_id,updated_at DESC,id DESC)` plus status-filtered companion index                    |
 
 Cursors encode filter version + tuple, are authenticated only as input shape (not authority), and reject
 filter mismatch/tampering safely. Index hypotheses are retained only when representative plans justify
@@ -399,15 +399,15 @@ Route/server-function inputs remain shared Zod types and never expose provider t
 
 Shared output projections are exact:
 
-| Projection | Fields |
-|---|---|
-| `PublicProfile` | `id, handle, displayName, headline, bio, location` |
-| `ViewerDTO` | `null` or `id,displayName,handle,headline,bio,location,accountEmail,joinedCommunities[]` |
-| `CategorySummary` | `id, slug, name, blurb, accentHue` |
-| `OwnMembership` | `communityId, role, status, joinedAt` |
-| `CommunitySummary` | `id, slug, name, tagline, description, privacy, joinPolicy, discoverability, accentHue, languages, primaryCategory, ownMembership?` |
-| `CourseSummary` | `id, slug, communitySlug, title, subtitle, level, access, instructor: PublicProfile, category?, lessonCount, durationMinutes, ownEnrollment?, learningStatus?, progressPercent?` |
-| `LessonOutline` | `id, slug, title, summary, kind, durationMinutes, isPreview, position, completed?` |
+| Projection         | Fields                                                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PublicProfile`    | `id, handle, displayName, headline, bio, location`                                                                                                                               |
+| `ViewerDTO`        | `null` or `id,displayName,handle,headline,bio,location,accountEmail,joinedCommunities[]`                                                                                         |
+| `CategorySummary`  | `id, slug, name, blurb, accentHue`                                                                                                                                               |
+| `OwnMembership`    | `communityId, role, status, joinedAt`                                                                                                                                            |
+| `CommunitySummary` | `id, slug, name, tagline, description, privacy, joinPolicy, discoverability, accentHue, languages, primaryCategory, ownMembership?`                                              |
+| `CourseSummary`    | `id, slug, communitySlug, title, subtitle, level, access, instructor: PublicProfile, category?, lessonCount, durationMinutes, ownEnrollment?, learningStatus?, progressPercent?` |
+| `LessonOutline`    | `id, slug, title, summary, kind, durationMinutes, isPreview, position, completed?`                                                                                               |
 
 `memberCount`, `online`, `postsPerWeek`, ratings/reviews, pricing amounts, rules, highlights, followers,
 and student counts are not Phase 3A database fields. Fixture mode may render them. Local mode hides them
@@ -415,17 +415,17 @@ or labels a whole fixture-only section; it never presents them as live backend d
 
 Required reads:
 
-| Function | Input | Bounded result |
-|---|---|---|
-| `getSessionProfile` | none | `ViewerDTO | safe account-state error` |
-| `listCategories` | none | active `CategorySummary[]`, max 100 |
-| `listCommunities` | `{ cursor?, category?, limit? }` | visible `CommunitySummary[] + nextCursor` |
-| `listMyCommunities` | `{ cursor?, limit? }` | authenticated own active memberships, including unlisted communities, + summaries + cursor |
-| `getCommunityDetail` | `{ slug }` | one visible `CommunitySummary`; no feed/posts |
-| `listCommunityCourses` | `{ communitySlug, cursor?, level?, limit? }` | visible `CourseSummary[] + nextCursor` |
-| `getCourseOutline` | `{ communitySlug, courseSlug }` | course summary, description, outcomes, ordered modules/lesson outlines |
-| `getLessonDetail` | `{ communitySlug, courseSlug, lessonSlug }` | protected/preview lesson result described below |
-| `getMyLearning` | `{ cursor?, learningStatus?, limit? }` | own course items + cursor; status is `not-started|in-progress|completed` |
+| Function               | Input                                        | Bounded result                                                                             |
+| ---------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `getSessionProfile`    | none                                         | `ViewerDTO                                                                                 | safe account-state error` |
+| `listCategories`       | none                                         | active `CategorySummary[]`, max 100                                                        |
+| `listCommunities`      | `{ cursor?, category?, limit? }`             | visible `CommunitySummary[] + nextCursor`                                                  |
+| `listMyCommunities`    | `{ cursor?, limit? }`                        | authenticated own active memberships, including unlisted communities, + summaries + cursor |
+| `getCommunityDetail`   | `{ slug }`                                   | one visible `CommunitySummary`; no feed/posts                                              |
+| `listCommunityCourses` | `{ communitySlug, cursor?, level?, limit? }` | visible `CourseSummary[] + nextCursor`                                                     |
+| `getCourseOutline`     | `{ communitySlug, courseSlug }`              | course summary, description, outcomes, ordered modules/lesson outlines                     |
+| `getLessonDetail`      | `{ communitySlug, courseSlug, lessonSlug }`  | protected/preview lesson result described below                                            |
+| `getMyLearning`        | `{ cursor?, learningStatus?, limit? }`       | own course items + cursor; status is `not-started                                          | in-progress               | completed` |
 
 `getMyLearning.learningStatus` is derived from completion count, never the enrolment's
 `active|cancelled` state. Filtering happens in the server/database query before pagination. The initial
@@ -452,16 +452,16 @@ before `can_access_course_content` passes.
 
 Required writes and exact success shapes:
 
-| Function | Input | Success result | Invalidate |
-|---|---|---|---|
-| `signUpWithPassword` | `{displayName,handle,email,password}` | `{ changed:true, profile:PublicProfile }` | viewer/auth routes |
-| `signInWithPassword` | `{email,password}` | `{ changed:true, profile:PublicProfile }` | root viewer + private loaders |
-| `signOutCurrentSession` | none | `{ changed:true, signedOut:true }` | all viewer/private loaders |
-| `updateOwnProfile` | `{displayName,headline?,bio?,location?}` | `{ changed, profile:PublicProfile }` | viewer/profile |
-| `joinCommunity` | `{communityId}` | `{ changed, membership:{communityId,role:'member',status:'active'} }` | lists/detail/home |
-| `leaveCommunity` | `{communityId}` | `{ changed, membershipState:'left'|'not-member' }` | lists/detail/home/learning/course/lesson |
-| `enrolInCourse` | `{courseId}` | `{ changed, enrollment:{id,courseId,status:'active'} }` | course/lesson/learning/home |
-| `completeLesson` | `{lessonId}` | `{ changed, completion:{id,lessonId,completedAt}, learningStatus, completedLessons, totalLessons, progressPercent }` | lesson/course/learning/home |
+| Function                | Input                                    | Success result                                                                                                       | Invalidate                    |
+| ----------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `signUpWithPassword`    | `{displayName,handle,email,password}`    | `{ changed:true, profile:PublicProfile }`                                                                            | viewer/auth routes            |
+| `signInWithPassword`    | `{email,password}`                       | `{ changed:true, profile:PublicProfile }`                                                                            | root viewer + private loaders |
+| `signOutCurrentSession` | none                                     | `{ changed:true, signedOut:true }`                                                                                   | all viewer/private loaders    |
+| `updateOwnProfile`      | `{displayName,headline?,bio?,location?}` | `{ changed, profile:PublicProfile }`                                                                                 | viewer/profile                |
+| `joinCommunity`         | `{communityId}`                          | `{ changed, membership:{communityId,role:'member',status:'active'} }`                                                | lists/detail/home             |
+| `leaveCommunity`        | `{communityId}`                          | `{ changed, membershipState:'left'                                                                                   | 'not-member' }`               | lists/detail/home/learning/course/lesson |
+| `enrolInCourse`         | `{courseId}`                             | `{ changed, enrollment:{id,courseId,status:'active'} }`                                                              | course/lesson/learning/home   |
+| `completeLesson`        | `{lessonId}`                             | `{ changed, completion:{id,lessonId,completedAt}, learningStatus, completedLessons, totalLessons, progressPercent }` | lesson/course/learning/home   |
 
 Every function returns the common `{ ok:true,data,requestId } | { ok:false,error:{code,message,
 fieldErrors?,retryAfterSeconds?},requestId }` envelope. `changed=false` is a successful idempotent no-op,

@@ -36,36 +36,36 @@ FeedbackProvider (memory | notion)
 
 ## Files
 
-| File                                                   | Role                                                                 |
-| ------------------------------------------------------ | -------------------------------------------------------------------- |
-| `src/features/feedback/contracts.ts`                   | Categories, Notion category mapping, provider kinds, delivery types. |
-| `src/features/feedback/schemas.ts`                     | Zod validation, size limits, optional reply email, honeypot.         |
-| `src/features/feedback/feedback.functions.ts`          | `sendFeedback` and `getFeedbackProviderStatus` server functions.     |
-| `src/features/feedback/feedback-form.tsx`              | The form and honest success/preview/failure copy.                    |
-| `src/server/feedback/feedback-config.server.ts`        | Reads `FEEDBACK_PROVIDER` and the Notion variables; fail-closed.     |
-| `src/server/feedback/feedback-provider.server.ts`      | `FeedbackProvider` interface, message type, memory provider.         |
-| `src/server/feedback/notion.server.ts`                 | The Notion adapter: property mapping, dedupe, retries, errors.        |
-| `src/server/feedback/feedback.service.server.ts`       | Orchestration: rate limit, validation, provider selection, logging.  |
-| `src/server/feedback/sanitize-route.server.ts`         | Reduces the route to a same-origin pathname.                          |
-| `src/server/integrations/health.server.ts`             | Reports feedback state by name; lists missing variable names only.   |
+| File                                              | Role                                                                 |
+| ------------------------------------------------- | -------------------------------------------------------------------- |
+| `src/features/feedback/contracts.ts`              | Categories, Notion category mapping, provider kinds, delivery types. |
+| `src/features/feedback/schemas.ts`                | Zod validation, size limits, optional reply email, honeypot.         |
+| `src/features/feedback/feedback.functions.ts`     | `sendFeedback` and `getFeedbackProviderStatus` server functions.     |
+| `src/features/feedback/feedback-form.tsx`         | The form and honest success/preview/failure copy.                    |
+| `src/server/feedback/feedback-config.server.ts`   | Reads `FEEDBACK_PROVIDER` and the Notion variables; fail-closed.     |
+| `src/server/feedback/feedback-provider.server.ts` | `FeedbackProvider` interface, message type, memory provider.         |
+| `src/server/feedback/notion.server.ts`            | The Notion adapter: property mapping, dedupe, retries, errors.       |
+| `src/server/feedback/feedback.service.server.ts`  | Orchestration: rate limit, validation, provider selection, logging.  |
+| `src/server/feedback/sanitize-route.server.ts`    | Reduces the route to a same-origin pathname.                         |
+| `src/server/integrations/health.server.ts`        | Reports feedback state by name; lists missing variable names only.   |
 
 ## Capture model
 
 The adapter sends only this minimized field set:
 
-| Field                | Source                                   | Notes                                             |
-| -------------------- | ---------------------------------------- | ------------------------------------------------- |
-| category             | form                                     | mapped onto the Notion `Category` select          |
-| subject              | form                                     | page title                                        |
-| text                 | form                                     | page `Description`                                |
-| area                 | form (optional)                          | platform area label, written to Internal Notes    |
-| route                | form route, sanitized                    | pathname only; query and fragment dropped         |
-| email                | form (optional, user-typed)              | **never** read from the account automatically     |
-| pseudonymousUserId   | verified principal (signed-in only)      | not an authorization claim                        |
-| role                 | member or guest                          | coarse                                              |
-| occurredAt           | server clock                             | ISO timestamp                                     |
-| requestId            | generated per request                    | correlation id in Internal Notes                  |
-| submissionId         | client, stable across retries            | dedupe marker in Internal Notes                   |
+| Field              | Source                              | Notes                                          |
+| ------------------ | ----------------------------------- | ---------------------------------------------- |
+| category           | form                                | mapped onto the Notion `Category` select       |
+| subject            | form                                | page title                                     |
+| text               | form                                | page `Description`                             |
+| area               | form (optional)                     | platform area label, written to Internal Notes |
+| route              | form route, sanitized               | pathname only; query and fragment dropped      |
+| email              | form (optional, user-typed)         | **never** read from the account automatically  |
+| pseudonymousUserId | verified principal (signed-in only) | not an authorization claim                     |
+| role               | member or guest                     | coarse                                         |
+| occurredAt         | server clock                        | ISO timestamp                                  |
+| requestId          | generated per request               | correlation id in Internal Notes               |
+| submissionId       | client, stable across retries       | dedupe marker in Internal Notes                |
 
 Deliberately excluded: cookies, tokens, request headers, account email, browser storage, protected
 content, and anything the person did not type.
@@ -75,45 +75,45 @@ content, and anything the person did not type.
 The app collects nine categories; Notion exposes seven `Category` options. The original app category
 label is preserved in **Internal Notes** so nothing is lost when two source categories collapse.
 
-| App category      | Notion `Category` |
-| ----------------- | ----------------- |
-| general           | General           |
-| bug               | Bug               |
-| feature-request   | Feature           |
-| complaint         | General           |
-| payment           | Payments          |
-| course            | General           |
-| marketplace       | General           |
-| events            | General           |
-| community         | General           |
+| App category    | Notion `Category` |
+| --------------- | ----------------- |
+| general         | General           |
+| bug             | Bug               |
+| feature-request | Feature           |
+| complaint       | General           |
+| payment         | Payments          |
+| course          | General           |
+| marketplace     | General           |
+| events          | General           |
+| community       | General           |
 
 `Security` and `UI-UX` are available for manual triage; the public form has no dedicated channel for
 them, so an operator re-categorises when warranted.
 
 ### Database properties (single master database)
 
-| Property        | Type          | Notes                                                   |
-| --------------- | ------------- | ------------------------------------------------------- |
-| Feedback        | Title         | the submission subject                                  |
-| Feedback ID     | Unique ID     | prefix `TS-FB`                                          |
-| Description     | Rich text     | the submission message                                  |
-| Category        | Select        | Bug/Feature/UI-UX/General/Payments/Security/Other       |
-| Status          | Status        | New/Reviewing/Accepted/Planned/In Progress/Completed/Declined/Duplicate |
-| Priority        | Select        | Critical/High/Medium/Low                                |
-| Source          | Select        | `In-app form` for automatic submissions                 |
-| Submitted by    | Rich text     | `Signed-in member` or `Guest`                           |
-| Email           | Email         | optional, user-typed only; null when absent             |
-| User ID         | Rich text     | pseudonymous id, signed-in only                         |
-| Page URL        | URL           | absolute URL built from the approved origin + route    |
-| Submitted at    | Date          | ISO timestamp                                           |
-| Last reviewed   | Date          | set by the founder during triage                        |
-| GitHub Issue    | URL           | optional manual cross-reference (legacy field)          |
-| Resolution      | Rich text     | founder's resolution note                               |
-| Internal Notes  | Rich text     | route/area/category/role/request + dedupe marker        |
-| Attachments     | Files         | optional manual attachments                             |
-| Duplicate of    | URL           | link to the canonical page when marked Duplicate        |
-| Acknowledged    | Checkbox      | founder acknowledgement                                  |
-| Updated at      | Last edited   | automatic                                               |
+| Property       | Type        | Notes                                                                   |
+| -------------- | ----------- | ----------------------------------------------------------------------- |
+| Feedback       | Title       | the submission subject                                                  |
+| Feedback ID    | Unique ID   | prefix `TS-FB`                                                          |
+| Description    | Rich text   | the submission message                                                  |
+| Category       | Select      | Bug/Feature/UI-UX/General/Payments/Security/Other                       |
+| Status         | Status      | New/Reviewing/Accepted/Planned/In Progress/Completed/Declined/Duplicate |
+| Priority       | Select      | Critical/High/Medium/Low                                                |
+| Source         | Select      | `In-app form` for automatic submissions                                 |
+| Submitted by   | Rich text   | `Signed-in member` or `Guest`                                           |
+| Email          | Email       | optional, user-typed only; null when absent                             |
+| User ID        | Rich text   | pseudonymous id, signed-in only                                         |
+| Page URL       | URL         | absolute URL built from the approved origin + route                     |
+| Submitted at   | Date        | ISO timestamp                                                           |
+| Last reviewed  | Date        | set by the founder during triage                                        |
+| GitHub Issue   | URL         | optional manual cross-reference (legacy field)                          |
+| Resolution     | Rich text   | founder's resolution note                                               |
+| Internal Notes | Rich text   | route/area/category/role/request + dedupe marker                        |
+| Attachments    | Files       | optional manual attachments                                             |
+| Duplicate of   | URL         | link to the canonical page when marked Duplicate                        |
+| Acknowledged   | Checkbox    | founder acknowledgement                                                 |
+| Updated at     | Last edited | automatic                                                               |
 
 Notion adds `Status` as a `status` property (grouped to_do / in_progress / complete). The board view
 groups by `Status`.

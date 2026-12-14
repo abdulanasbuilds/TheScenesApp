@@ -23,6 +23,7 @@ Internal Notes, retries transient Notion failures a bounded number of times, cla
 leaking status codes, and reports success only after Notion confirms a page id.
 
 The workspace is provisioned for the founder (private, under his own account):
+
 - **Command center:** https://app.notion.com/p/43078319323c81c9a505ec990c28423d
 - **Master database:** https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e (data source
   `43078319-323c-81dc-b4d8-000b9600a641`) with all 20 properties, 13 saved views, 5 templates and a
@@ -46,8 +47,8 @@ branch and is deliberately not on `main`. See `docs/NOTION_FEEDBACK_SETUP.md`,
 
 ## Public catalogue outage and fix — 8 December 2026
 
-The live product (`thescenes.app`) showed *"Some content couldn't load — We couldn't reach the
-catalogue"* on every public page. Cause: commit `f910a32` made the public catalogue read the private
+The live product (`thescenes.app`) showed _"Some content couldn't load — We couldn't reach the
+catalogue"_ on every public page. Cause: commit `f910a32` made the public catalogue read the private
 `community_memberships` table to compute member counts; anonymous visitors have no read privilege,
 Postgres returned `42501`, and the throw aborted the whole catalogue read.
 
@@ -354,7 +355,7 @@ day are unused and pending deletion.
 
 1. Founder verifies the upload round-trip in the browser (avatar, cover, post image) and that the saved
    object loads from `media.thescenes.app`.
-2. Community and course *cover* pickers in the creator workspace remain preview-only (they predate this
+2. Community and course _cover_ pickers in the creator workspace remain preview-only (they predate this
    slice and have no persisted column); they are not claimed to upload.
 
 ## Community posts and comments - 4 December 2026

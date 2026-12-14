@@ -147,7 +147,6 @@ function MyLearningPage() {
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Stat label="Active courses" value={active} hint={`${completed} completed`} />
@@ -159,7 +158,6 @@ function MyLearningPage() {
           />
           <Stat label="Saved resources" value={state.saved.length} hint="Local bookmark list" />
         </div>
-
         <Tabs value={tab} onValueChange={setTab} className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <TabsList>
@@ -173,7 +171,6 @@ function MyLearningPage() {
                 : "Course progress is loaded from your account."}
             </p>
           </div>
-
           <TabsContent value="courses">
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <div className="relative min-w-56 flex-1">
@@ -263,9 +260,7 @@ function MyLearningPage() {
                               {item.progress}%
                             </p>
                           </div>
-
                           <Progress value={item.progress} className="mt-4" />
-
                           <div className="mt-4 flex flex-wrap items-center gap-3">
                             <div className="min-w-0 flex-1">
                               <p className="text-[10px] font-bold tracking-[0.12em] text-slate-600 uppercase">
@@ -320,7 +315,7 @@ function MyLearningPage() {
                     </Button>
                   ) : (
                     <a href="/explore" className={buttonClass("primary", "md")}>
-                      Explore courses <ArrowRight className="h-4 w-4" />
+                      Explore courses
                     </a>
                   )
                 }
@@ -372,7 +367,7 @@ function MyLearningPage() {
                               href={`/c/${course.communitySlug}/classroom/${course.slug}`}
                               className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700"
                             >
-                              View course <ArrowRight className="h-3.5 w-3.5" />
+                              View course
                             </a>
                           </div>
                         </div>
@@ -383,7 +378,6 @@ function MyLearningPage() {
               </section>
             ) : null}
           </TabsContent>
-
           <TabsContent value="saved">
             {savedProducts.length ? (
               <>
@@ -410,7 +404,6 @@ function MyLearningPage() {
               />
             )}
           </TabsContent>
-
           <TabsContent value="events">
             {rsvpEvents.length ? (
               <>
@@ -441,7 +434,6 @@ function MyLearningPage() {
             )}
           </TabsContent>
         </Tabs>
-
         <Card className="mt-8 grid gap-4 border-indigo-100 bg-indigo-50 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="flex gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-700">
@@ -464,7 +456,6 @@ function MyLearningPage() {
             {state.joined[0] ? "Open your community" : "Find a community"}
           </a>
         </Card>
-
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[11px] text-slate-600">
           <GraduationCap className="h-3.5 w-3.5" />
           {formatCompact(communities.length)} communities · {formatCompact(courses.length)} courses

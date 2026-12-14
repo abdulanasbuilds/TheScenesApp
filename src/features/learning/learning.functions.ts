@@ -17,12 +17,33 @@ const lessonIdSchema = z.object({
 
 const noInputSchema = z.object({});
 
+const communitySlugSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Community URL must be a valid slug."),
+});
+
 export const getConnectedCatalog = createServerFn({ method: "GET" })
   .validator(nonThrowingTypedPassthrough)
   .handler(
     withSafeHandler(noInputSchema, async () => {
       const { getVisibleCatalog } = await import("../../server/services/catalog.service.server");
       return getVisibleCatalog();
+    }),
+  );
+
+/**
+ * Public identity of one published community by slug, including unlisted and private communities
+ * reached through a direct link. Never carries member-only data.
+ */
+export const getPublicCommunityBySlug = createServerFn({ method: "GET" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(communitySlugSchema, async ({ data }) => {
+      const { getPublicCommunityBySlug: read } =
+        await import("../../server/services/catalog.service.server");
+      return read(data.slug);
     }),
   );
 

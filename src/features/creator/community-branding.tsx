@@ -13,6 +13,7 @@ import {
   deleteCommunityLink,
   deleteMembershipQuestion,
   updateCommunityProfile,
+  updateCommunityRules,
   upsertCommunityLink,
   setCommunityLevelReward,
 } from "@/features/community/community.functions";
@@ -37,6 +38,7 @@ export function CommunityBrandingPanel({ community }: { community: CreatorCommun
   const [keywords, setKeywords] = useState((community.keywords ?? []).join(", "));
   const [welcomeMessage, setWelcomeMessage] = useState(community.welcomeMessage ?? "");
   const [welcomeEnabled, setWelcomeEnabled] = useState(community.welcomeEnabled ?? false);
+  const [rules, setRules] = useState(community.rules ?? "");
   const [busy, setBusy] = useState<BrandingKey | "save" | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -97,9 +99,17 @@ export function CommunityBrandingPanel({ community }: { community: CreatorCommun
         welcomeEnabled,
       },
     });
-    setBusy(null);
     if (!result.ok) {
+      setBusy(null);
       setError(result.error.message);
+      return;
+    }
+    const rulesResult = await updateCommunityRules({
+      data: { communityId: community.id, rules },
+    });
+    setBusy(null);
+    if (!rulesResult.ok) {
+      setError(rulesResult.error.message);
       return;
     }
     setSaved(true);
@@ -140,7 +150,6 @@ export function CommunityBrandingPanel({ community }: { community: CreatorCommun
             onClear={() => setLogoUrl("")}
           />
         </div>
-
         <Field
           label="About page"
           htmlFor="community-about"
@@ -154,7 +163,6 @@ export function CommunityBrandingPanel({ community }: { community: CreatorCommun
             className="min-h-40"
           />
         </Field>
-
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Group colour"
@@ -191,7 +199,6 @@ export function CommunityBrandingPanel({ community }: { community: CreatorCommun
             />
           </Field>
         </div>
-
         <div className="rounded-xl border border-slate-200 p-4">
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
             <input
@@ -216,6 +223,19 @@ export function CommunityBrandingPanel({ community }: { community: CreatorCommun
             />
           </Field>
         </div>
+        <Field
+          label="Community rules and guidelines"
+          htmlFor="community-rules"
+          hint="One rule per line. Shown on your public community page before people join."
+        >
+          <Textarea
+            id="community-rules"
+            value={rules}
+            onChange={(event) => setRules(event.target.value)}
+            maxLength={4000}
+            className="min-h-32"
+          />
+        </Field>
 
         {error ? (
           <p role="alert" className="text-sm font-semibold text-rose-700">

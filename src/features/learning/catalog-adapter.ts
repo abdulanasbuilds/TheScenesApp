@@ -1,6 +1,49 @@
 import type { Category, Community, Course, Lesson } from "../../data/types";
 import type { LessonBlock } from "../../lib/rich-text";
-import type { ConnectedCatalog } from "./contracts";
+import type { ConnectedCatalog, PublicCommunity } from "./contracts";
+
+/** Split a community's rules text (one rule per line) into the list the public page renders. */
+export function splitRules(rules: string | undefined): string[] {
+  return (rules ?? "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Adapt the direct-link public community payload into the `Community` shape the storefront renders.
+ * Member counts and engagement numbers are honestly zero: this read carries no such data.
+ */
+export function publicCommunityToCommunity(
+  source: NonNullable<PublicCommunity["community"]>,
+): Community {
+  return {
+    id: source.id,
+    slug: source.slug,
+    name: source.name,
+    tagline: source.tagline,
+    description: source.description,
+    categorySlug: source.categorySlug,
+    members: 0,
+    online: 0,
+    postsPerWeek: 0,
+    rating: 0,
+    reviews: 0,
+    pricing: { type: "free" },
+    privacy: source.privacy,
+    joinPolicy: source.joinPolicy,
+    languages: source.languages,
+    founded: source.publishedAt ?? "",
+    rules: splitRules(source.rules),
+    highlights: [],
+    accentHue: source.accentHue,
+    coverUrl: source.coverUrl ?? undefined,
+    iconUrl: source.iconUrl ?? undefined,
+    logoUrl: source.logoUrl ?? undefined,
+    aboutBody: source.aboutBody ?? undefined,
+    keywords: source.keywords ?? undefined,
+  };
+}
 
 function blockText(
   block: ConnectedCatalog["courses"][number]["modules"][number]["lessons"][number]["body"][number],
@@ -67,11 +110,12 @@ export function adaptConnectedCatalog(catalog: ConnectedCatalog): {
     reviews: 0,
     pricing: { type: "free" },
     privacy: community.privacy,
+    joinPolicy: community.joinPolicy,
     languages: community.languages,
     // The real publish time. Empty when the catalogue has not exposed it, so the UI hides the row
     // instead of inventing a founding date.
     founded: community.publishedAt ?? "",
-    rules: [],
+    rules: splitRules(community.rules),
     highlights: [],
     accentHue: community.accentHue,
     coverUrl: community.coverUrl ?? undefined,

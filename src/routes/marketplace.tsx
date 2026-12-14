@@ -35,7 +35,7 @@ function MarketplacePage() {
             delivery, checkout, refunds and creator payouts are ready to work together.
           </p>
           <a href="/explore" className={buttonClass("primary", "lg", "mt-7")}>
-            Explore communities <ArrowRight className="h-4 w-4" />
+            Explore communities
           </a>
           <p className="mx-auto mt-3 max-w-2xl text-xs leading-5 text-slate-500">
             Nothing is listed or sold here yet, and no products are fabricated in the meantime.

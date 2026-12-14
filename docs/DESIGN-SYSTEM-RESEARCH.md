@@ -1,6 +1,7 @@
 # THE SCENES — Frontend Design System Research
 
 ## Research Completion Date
+
 November 2, 2026
 
 ## Executive Summary
@@ -12,11 +13,13 @@ This document captures the visual design research from Starter Story and the app
 ## PART 1: STARTER STORY VISUAL RESEARCH
 
 ### Overview
+
 Starter Story (starterstory.com) is a database platform showcasing revenue-generating businesses and founder stories. It serves as the primary visual design reference for THE SCENES.
 
 ### Visual Characteristics Observed
 
 #### A. Layout & Structure
+
 - **Content-First Design**: Clean, editorial layout prioritizing readability
 - **Data Tables**: Structured presentation of business information (Revenue, Founder, Cost to start, Time to start, Type, Built with, Growth)
 - **Card-Based UI**: Business/project cards with clear hierarchy
@@ -26,12 +29,14 @@ Starter Story (starterstory.com) is a database platform showcasing revenue-gener
 - **Filter System**: Tag-based filtering (Micro-SaaS, No-code, $10K–$50K/mo, Solopreneur)
 
 #### B. Typography (Inferred from Content)
+
 - **Hierarchy**: Clear distinction between headings, body text, and metadata
 - **Data Display**: Monospaced or tabular numerals for revenue figures
 - **Readable Body Text**: Comfortable reading experience for case studies
 - **Metadata Styling**: Smaller, muted text for supporting information
 
 #### C. Color System (Inferred)
+
 - **Data-Driven Aesthetic**: Professional, trustworthy color palette
 - **Neutral Foundation**: Likely gray-scale base for readability
 - **Accent Colors**: Used sparingly for CTAs and status indicators
@@ -39,11 +44,12 @@ Starter Story (starterstory.com) is a database platform showcasing revenue-gener
 - **Category Tags**: Colored or badged filtering elements
 
 #### D. Components Identified
+
 1. **Data Tables**
    - Multi-column layouts
    - Sortable columns
    - Expandable rows ("+ more" indicators)
-   
+
 2. **Business Cards**
    - Title/Idea
    - Revenue metrics
@@ -67,6 +73,7 @@ Starter Story (starterstory.com) is a database platform showcasing revenue-gener
    - Email signup forms
 
 #### E. Interaction Patterns
+
 - **Hover States**: Likely on cards and table rows
 - **Expandable Content**: "+ more" expansion patterns
 - **Filter Toggling**: Interactive tag selection
@@ -74,11 +81,13 @@ Starter Story (starterstory.com) is a database platform showcasing revenue-gener
 - **Data Updates**: Live or periodic refresh indicators
 
 ### Pages Investigated
+
 1. Homepage (starterstory.com)
 2. Data/Database page (starterstory.com/data)
 3. Individual business pages (referenced but not fully accessible)
 
 ### Key Takeaways for THE SCENES
+
 - **Clean, Editorial Feel**: Content and data should breathe
 - **Information Hierarchy**: Clear visual organization of complex information
 - **Scannable Layouts**: Easy to browse and discover
@@ -90,11 +99,13 @@ Starter Story (starterstory.com) is a database platform showcasing revenue-gener
 ## PART 2: SKOOL APPLICATION ARCHITECTURE RESEARCH
 
 ### Overview
+
 Skool is an all-in-one community and learning platform combining discussion, courses, events, gamification, and payments.
 
 ### Application Structure
 
 #### A. Core Surfaces
+
 1. **Community Feed**
    - Chronological post feed
    - Categories/channels for organization
@@ -141,6 +152,7 @@ Skool is an all-in-one community and learning platform combining discussion, cou
 #### B. Navigation Architecture
 
 **Primary Navigation** (likely sidebar or top nav):
+
 - Community (feed)
 - Classroom
 - Calendar
@@ -149,11 +161,13 @@ Skool is an all-in-one community and learning platform combining discussion, cou
 - Members
 
 **User Navigation**:
+
 - Profile
 - Settings
 - Notifications
 
 **Admin/Creator Navigation** (additional):
+
 - Analytics
 - Member management
 - Course builder
@@ -165,6 +179,7 @@ Skool is an all-in-one community and learning platform combining discussion, cou
 #### C. Information Architecture Patterns
 
 **Three-Level Hierarchy**:
+
 ```
 Community
   ├── Category 1
@@ -192,6 +207,7 @@ Events
 #### D. Key User Journeys
 
 **Learner Journey**:
+
 1. Discover community (public preview or discovery page)
 2. Request to join / Sign up
 3. Complete onboarding (intro, profile setup, "Start Here" content)
@@ -204,6 +220,7 @@ Events
 10. Earn points, climb leaderboard
 
 **Creator Journey**:
+
 1. Create group
 2. Set branding
 3. Build first course (modules/lessons)
@@ -216,6 +233,7 @@ Events
 10. Send email broadcasts
 
 #### E. Monetization Models Supported
+
 1. **Paid Subscriptions**: Monthly/yearly recurring
 2. **One-Time Course Purchases**: "Buy Now" courses
 3. **Freemium Tiers**: Free + paid tiers in same group
@@ -225,6 +243,7 @@ Events
 #### F. Component Inventory
 
 **Content Components**:
+
 - Post cards
 - Comment threads
 - Lesson cards
@@ -233,18 +252,21 @@ Events
 - Member cards
 
 **Navigation Components**:
+
 - Sidebar navigation
 - Tab navigation
 - Breadcrumbs
 - Search bar
 
 **Input Components**:
+
 - Post composer (text, images, video embeds, polls)
 - Comment input
 - Message composer
 - Search input
 
 **Feedback Components**:
+
 - Like/reaction buttons
 - Points display
 - Level badges
@@ -252,6 +274,7 @@ Events
 - Completion checkmarks
 
 **Admin Components**:
+
 - Analytics dashboards
 - Member management tables
 - Course builder interface
@@ -259,6 +282,7 @@ Events
 - Email broadcast composer
 
 #### G. Mobile Experience
+
 - Native iOS and Android apps
 - Mobile-responsive web app
 - Push notifications
@@ -271,6 +295,7 @@ Events
 ### Design Philosophy Integration
 
 **From Starter Story** (Visual Language):
+
 - Clean, editorial layouts
 - Data-driven, scannable interfaces
 - Professional, trustworthy aesthetic
@@ -278,6 +303,7 @@ Events
 - Search and filter-first discovery
 
 **From Skool** (Application Architecture):
+
 - Unified community + learning experience
 - Simple, focused navigation
 - Gamification for engagement
@@ -285,6 +311,7 @@ Events
 - Mobile-first experience
 
 **THE SCENES Original** (Product Identity):
+
 - African-first, globally expandable
 - Broader than AI (multiple categories)
 - Practical, application-focused learning
@@ -294,6 +321,7 @@ Events
 ### Visual Design Direction
 
 #### Color Strategy
+
 - **Primary**: Trustworthy, professional (blues, grays)
 - **Secondary**: Warm, inviting (for community aspects)
 - **Accent**: Energetic, action-oriented (for CTAs, points, progress)
@@ -301,6 +329,7 @@ Events
 - **Semantic**: Success (green), warning (amber), error (red), info (blue)
 
 #### Typography Strategy
+
 - **Display**: Bold, confident for headings
 - **Body**: Readable, comfortable for long-form content
 - **UI**: Clear, functional for buttons, labels, navigation
@@ -308,6 +337,7 @@ Events
 - **Code**: Monospace for technical content (rephrased from competitive intelligence)
 
 #### Component System Priorities
+
 1. **Discovery Components** (Starter Story influence)
    - Community cards
    - Course cards
@@ -340,6 +370,7 @@ Events
    - Progress tracking
 
 ### Responsive Strategy
+
 - **Mobile-First**: Design for mobile, enhance for desktop
 - **Breakpoints**: 390px (mobile), 768px (tablet), 1440px (desktop)
 - **Navigation**: Hamburger → sidebar → persistent sidebar
@@ -353,6 +384,7 @@ Events
 ### Public Website (Starter Story Visual Language)
 
 **01. Landing Page**
+
 - Hero: Clear value proposition
 - Preview: Community/course samples
 - Discovery: Featured categories
@@ -360,17 +392,20 @@ Events
 - CTA: Sign up, explore
 
 **02. Explore/Discovery**
+
 - Search: Prominent
 - Filters: Category, type, level, price
 - Results: Card grid
 - Sorting: Relevance, popularity, new
 
 **03. Search Results**
+
 - Multi-type results (communities, courses, creators)
 - Filters
 - Empty states
 
 **04. Public Community Page**
+
 - Community header
 - Description
 - Member count
@@ -379,6 +414,7 @@ Events
 - Join CTA
 
 **05. Public Creator Profile**
+
 - Profile header
 - Bio
 - Communities
@@ -387,17 +423,20 @@ Events
 - Follow/connect CTA
 
 **06. Pricing**
+
 - Plan comparison (if applicable)
 - Feature breakdown
 - FAQ
 - CTA
 
 **07-08. Auth (Registration/Login)**
+
 - Clean, focused forms
 - Social login options (if supported)
 - Clear error states
 
 **09. Onboarding**
+
 - Profile setup
 - Interest selection
 - Community recommendations
@@ -406,6 +445,7 @@ Events
 ### Member Experience (Skool Application Architecture)
 
 **10. Member Home/Dashboard**
+
 - Recent activity feed
 - Joined communities
 - Continue learning
@@ -413,48 +453,56 @@ Events
 - Quick actions
 
 **11. Community Feed**
+
 - Post stream
 - Category filters
 - Post creation
 - Engagement
 
 **12. Individual Post**
+
 - Post content
 - Comments
 - Reactions
 - Related posts
 
 **13. Create/Edit Post**
+
 - Rich text editor
 - Media upload
 - Category selection
 - Publish options
 
 **14. Notifications**
+
 - Activity list
 - Read/unread
 - Types: comments, mentions, events
 - Quick actions
 
 **15. Community Members**
+
 - Member list
 - Search/filter
 - Member cards
 - Quick message
 
 **16. Member Profile**
+
 - Profile info
 - Activity
 - Contributions
 - Achievements
 
 **17. Community Calendar**
+
 - Month/week/list views
 - Event cards
 - RSVP status
 - Filters
 
 **18. Event Details**
+
 - Event info
 - Description
 - Host
@@ -464,12 +512,14 @@ Events
 ### Classroom/Learning (Skool Classroom)
 
 **19. Course Library**
+
 - Course grid
 - Progress indicators
 - Continue learning
 - Browse by category
 
 **20. Course Overview**
+
 - Course header
 - Curriculum outline
 - Instructor info
@@ -477,6 +527,7 @@ Events
 - Enroll CTA
 
 **21. Lesson Viewer**
+
 - Video player
 - Lesson content
 - Curriculum sidebar
@@ -485,6 +536,7 @@ Events
 - Resources
 
 **22. Leaderboard**
+
 - Rankings table
 - User position
 - Points/level
@@ -493,6 +545,7 @@ Events
 ### Creator/Admin (Skool Creator Tools)
 
 **23. Creator Dashboard**
+
 - Overview metrics
 - Recent activity
 - Member growth
@@ -500,24 +553,28 @@ Events
 - Quick actions
 
 **24. Community Settings**
+
 - General settings
 - Branding
 - Access control
 - Features
 
 **25. Member Management**
+
 - Member list
 - Roles
 - Actions
 - Invitations
 
 **26. Course Builder**
+
 - Course library
 - Module editor
 - Lesson editor
 - Publishing
 
 **27. Event Management**
+
 - Event list
 - Create/edit
 - Scheduling
@@ -526,18 +583,21 @@ Events
 ### Commerce (Phase 7-8, Design Now)
 
 **28. Marketplace**
+
 - Product grid
 - Search/filter
 - Product cards
 - Categories
 
 **29. Product Details**
+
 - Product info
 - Creator
 - Reviews
 - Purchase CTA
 
 **30. Commerce Dashboard**
+
 - Revenue overview
 - Transaction history
 - Payout status
@@ -550,18 +610,23 @@ Events
 ### Color Palette (To be refined in OpenPencil)
 
 **Neutral Scale** (Starter Story influence):
+
 - Gray 50 - 950 (backgrounds, text, borders)
 
 **Primary** (Brand, CTAs):
+
 - Blue scale (trust, action)
 
 **Secondary** (Community, warmth):
+
 - Teal or warm gray
 
 **Accent** (Gamification, progress):
+
 - Vibrant (orange, green, or purple)
 
 **Semantic**:
+
 - Success: Green
 - Warning: Amber
 - Error: Red
@@ -570,12 +635,14 @@ Events
 ### Typography Scale
 
 **Font Stack** (To be determined):
+
 - System fonts or web fonts
 - Sans-serif for UI
 - Serif for editorial content (optional)
 - Monospace for code
 
 **Scale**:
+
 - Display: 48-72px
 - H1: 36-48px
 - H2: 30-36px
@@ -588,10 +655,12 @@ Events
 - XSmall: 12px
 
 ### Spacing Scale
+
 - 4px base unit
 - Scale: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128
 
 ### Border Radius
+
 - None: 0
 - SM: 4px
 - MD: 8px
@@ -601,6 +670,7 @@ Events
 - Full: 9999px
 
 ### Shadows
+
 - SM: Subtle elevation
 - MD: Card elevation
 - LG: Modal/dropdown elevation
@@ -611,6 +681,7 @@ Events
 ## PART 6: RESEARCH LIMITATIONS
 
 ### What Could Not Be Verified
+
 1. **Starter Story**:
    - Exact HEX color values (requires browser DevTools)
    - Exact font families and weights
@@ -624,6 +695,7 @@ Events
    - Mobile app specifics beyond reviews
 
 ### Research Sources
+
 - Starter Story homepage: https://www.starterstory.com/
 - Starter Story data page: https://www.starterstory.com/data
 - Skool website: https://www.skool.com/ (limited access)
@@ -647,6 +719,6 @@ Events
 
 ---
 
-*Research compiled by: Kiro Design Agent*
-*Date: November 2, 2026*
-*Status: Research phase complete, ready for design execution*
+_Research compiled by: Kiro Design Agent_
+_Date: November 2, 2026_
+_Status: Research phase complete, ready for design execution_

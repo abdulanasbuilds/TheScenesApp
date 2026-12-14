@@ -22,15 +22,15 @@ long the memory lasts**, and **what happens if the counter service is down**.
 - **If the counter service is down** — safety-first rules (`fail-closed`) stop the action; learner-first
   rules (`fail-open`) let it through so a Redis outage never blocks learning.
 
-| Rule | Plain meaning | Who it protects |
-| --- | --- | --- |
-| `signup` | 10 new accounts per email per 15 min | Stops mass account creation |
-| `login` | 20 sign-in attempts per email per 15 min | Stops password guessing |
-| `password-reset` | 5 reset emails per address per 15 min | Stops inbox bombing and email cost |
-| `community-join` | 30 joins per account per 5 min | Stops scripted join spam |
-| `course-enrol` | 30 enrolments per account per 5 min | Stops scripted enrolment spam |
-| `lesson-complete` | 120 completions per account per 5 min | Stops fake progress farming |
-| `feedback` | 5 messages per account per hour | Stops feedback spam and Telegram noise |
+| Rule              | Plain meaning                            | Who it protects                        |
+| ----------------- | ---------------------------------------- | -------------------------------------- |
+| `signup`          | 10 new accounts per email per 15 min     | Stops mass account creation            |
+| `login`           | 20 sign-in attempts per email per 15 min | Stops password guessing                |
+| `password-reset`  | 5 reset emails per address per 15 min    | Stops inbox bombing and email cost     |
+| `community-join`  | 30 joins per account per 5 min           | Stops scripted join spam               |
+| `course-enrol`    | 30 enrolments per account per 5 min      | Stops scripted enrolment spam          |
+| `lesson-complete` | 120 completions per account per 5 min    | Stops fake progress farming            |
+| `feedback`        | 5 messages per account per hour          | Stops feedback spam and Telegram noise |
 
 To change a limit, edit `limit` or `windowMs` for that rule in `RATE_LIMIT_POLICIES`
 (`src/server/security/rate-limit.server.ts`) and re-run the unit tests. The numbers are deliberately
@@ -113,15 +113,15 @@ after the emergency allowance) rather than silently falling back to memory — t
 
 ### Measured behaviour of the connected path
 
-| Signal                       | Result                                                    |
-| ---------------------------- | --------------------------------------------------------- |
-| Two-process shared limit     | 24 concurrent `login` attempts → 20 allowed, 4 blocked     |
-| Cold start (new process)     | immediately limited, no local state                        |
-| Memory control (same test)   | 24/24 allowed → the 20/24 result is genuinely shared        |
-| Provider counter after run   | `24`, TTL ≈ 15 min                                          |
-| Latency, `af-south-1`        | `p50 77.7 ms` / `p95 85.6 ms`, equal to a bare `PING`       |
-| Latency, default region      | `p50 239 ms` (why Cape Town was chosen)                     |
-| Client bundle                | no host, token, secret or `upstash.io` string in 119 files  |
+| Signal                     | Result                                                     |
+| -------------------------- | ---------------------------------------------------------- |
+| Two-process shared limit   | 24 concurrent `login` attempts → 20 allowed, 4 blocked     |
+| Cold start (new process)   | immediately limited, no local state                        |
+| Memory control (same test) | 24/24 allowed → the 20/24 result is genuinely shared       |
+| Provider counter after run | `24`, TTL ≈ 15 min                                         |
+| Latency, `af-south-1`      | `p50 77.7 ms` / `p95 85.6 ms`, equal to a bare `PING`      |
+| Latency, default region    | `p50 239 ms` (why Cape Town was chosen)                    |
+| Client bundle              | no host, token, secret or `upstash.io` string in 119 files |
 
 The latency figure is the public-internet round trip from one development machine in Ghana to Cape
 Town. It is **not** a production latency claim: measure again with the Worker deployed near the
@@ -145,12 +145,12 @@ raw subject, keys or provider response bodies.
 Upstash bills `EVAL` as one command plus one per `redis.call`, so the Lua script is written to make as
 few calls as possible:
 
-| Path | Before | Now |
-| --- | --- | --- |
-| Allowed request, first in a window | 4 (EVAL + INCR + PEXPIRE + PTTL) | 3 (EVAL + INCR + PEXPIRE) |
-| Allowed request, later in the window | 3 (EVAL + INCR + PTTL) | **2** (EVAL + INCR) |
-| Rejected request, first time | 3 (EVAL + INCR + PTTL) | 3 (unchanged — `Retry-After` needs the real TTL) |
-| Rejected request, repeated in the same window | 3 | **0** (answered from a local, provider-confirmed block cache) |
+| Path                                          | Before                           | Now                                                           |
+| --------------------------------------------- | -------------------------------- | ------------------------------------------------------------- |
+| Allowed request, first in a window            | 4 (EVAL + INCR + PEXPIRE + PTTL) | 3 (EVAL + INCR + PEXPIRE)                                     |
+| Allowed request, later in the window          | 3 (EVAL + INCR + PTTL)           | **2** (EVAL + INCR)                                           |
+| Rejected request, first time                  | 3 (EVAL + INCR + PTTL)           | 3 (unchanged — `Retry-After` needs the real TTL)              |
+| Rejected request, repeated in the same window | 3                                | **0** (answered from a local, provider-confirmed block cache) |
 
 Two deliberate choices:
 

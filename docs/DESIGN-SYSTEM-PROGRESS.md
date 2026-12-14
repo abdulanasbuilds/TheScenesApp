@@ -16,6 +16,7 @@
 ## PHASE COMPLETION STATUS
 
 ### ✅ PHASE 1: PROJECT INVESTIGATION
+
 - [x] Read AGENTS.md and project documentation
 - [x] Reviewed PRODUCT-REQUIREMENTS.md
 - [x] Reviewed SKOOL-CIRCLE-ANALYSIS.md
@@ -24,11 +25,12 @@
 - [x] Verified product scope and constraints
 
 ### ✅ PHASE 2: REFERENCE WEBSITE RESEARCH
+
 - [x] Researched Starter Story visual design
   - Homepage: https://www.starterstory.com/
   - Data page: https://www.starterstory.com/data
   - Captured: Layout patterns, card systems, data tables, search/filter UI
-  
+
 - [x] Researched Skool application architecture
   - Limited direct access due to JS-heavy app
   - Comprehensive review documentation analyzed
@@ -42,12 +44,14 @@
   - Component inventory documented
 
 ### ✅ PHASE 3: RESEARCH SYNTHESIS
+
 - [x] Design philosophy integrated (Starter Story visual + Skool structure + THE SCENES identity)
 - [x] Visual design direction established
 - [x] Responsive strategy defined
 - [x] Page-by-page requirements documented
 
 ### ⏳ PHASE 4: FIGMA FILE AND FOUNDATIONS (IN PROGRESS)
+
 - [x] Created new OpenPencil design file
 - [x] Established page structure (12 pages)
   - 00 — Project Overview & Research
@@ -98,9 +102,11 @@
 - [ ] Establish layout system
 
 ### ⏭️ PHASE 5: COMPLETE FRONTEND DESIGN (PENDING)
+
 30 primary page types to design:
 
 **Public Website (9 pages):**
+
 - [ ] 01 - Main Landing Page
 - [ ] 02 - Explore Communities
 - [ ] 03 - Search Results
@@ -112,6 +118,7 @@
 - [ ] 09 - Onboarding
 
 **Member Experience (9 pages):**
+
 - [ ] 10 - Member Home/Dashboard
 - [ ] 11 - Community Feed
 - [ ] 12 - Individual Post/Discussion
@@ -123,12 +130,14 @@
 - [ ] 18 - Event Details
 
 **Classroom/Learning (4 pages):**
+
 - [ ] 19 - Classroom/Course Library
 - [ ] 20 - Individual Course Overview
 - [ ] 21 - Lesson Viewer
 - [ ] 22 - Leaderboard
 
 **Creator/Admin (5 pages):**
+
 - [ ] 23 - Creator/Organisation Dashboard
 - [ ] 24 - Community Settings and Management
 - [ ] 25 - Member Management and Moderation
@@ -136,12 +145,15 @@
 - [ ] 27 - Event Management
 
 **Commerce/Enterprise (3 pages):**
+
 - [ ] 28 - Marketplace Discovery
 - [ ] 29 - Marketplace Product Details and Purchase
 - [ ] 30 - Commerce, Monetisation and Enterprise Management
 
 ### ⏭️ PHASE 6: RESPONSIVE IMPLEMENTATION (PENDING)
+
 Breakpoints defined:
+
 - Desktop: 1440×900
 - Tablet: 768×1024
 - Mobile: 390×844
@@ -149,7 +161,9 @@ Breakpoints defined:
 Responsive coverage needed for all 30 pages.
 
 ### ⏭️ PHASE 7: PROTOTYPING (PENDING)
+
 Key user journeys to connect:
+
 - Member journey
 - Discovery journey
 - Creator journey
@@ -157,6 +171,7 @@ Key user journeys to connect:
 - Events journey
 
 ### ⏭️ PHASE 8: QUALITY ASSURANCE (PENDING)
+
 - [ ] Visual consistency check
 - [ ] Component reuse verification
 - [ ] Responsive layout validation
@@ -165,6 +180,7 @@ Key user journeys to connect:
 - [ ] Content realism check
 
 ### ⏭️ PHASE 9: DEVELOPER HANDOFF (PENDING)
+
 - [ ] Page and route mapping
 - [ ] Component documentation
 - [ ] Design token documentation
@@ -178,51 +194,55 @@ Key user journeys to connect:
 ## DESIGN TOKENS ESTABLISHED
 
 ### Color System
+
 **Foundation:** Blue primary (trust, professional) + Purple accent (energy, engagement)
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| Gray/50 | #f9fafb | Background - lightest |
-| Gray/100 | #f3f4f6 | Background - elevated |
-| Gray/200 | #e5e7eb | Borders - subtle |
-| Gray/300 | #d1d5db | Borders - default |
-| Gray/600 | #4b5563 | Text - muted |
-| Gray/700 | #374151 | Text - body |
-| Gray/800 | #1f2937 | Text - headings |
-| Gray/900 | #111827 | Text - primary |
-| Primary/400 | #60a5fa | Hover states |
-| Primary/500 | #3b82f6 | Primary actions |
-| Primary/600 | #2563eb | Active states |
-| Primary/700 | #1d4ed8 | Pressed states |
-| Accent/500 | #8b5cf6 | Gamification, points |
-| Success/500 | #10b981 | Success states |
-| Warning/500 | #f59e0b | Warning states |
-| Error/500 | #ef4444 | Error states |
+| Token       | Value   | Usage                 |
+| ----------- | ------- | --------------------- |
+| Gray/50     | #f9fafb | Background - lightest |
+| Gray/100    | #f3f4f6 | Background - elevated |
+| Gray/200    | #e5e7eb | Borders - subtle      |
+| Gray/300    | #d1d5db | Borders - default     |
+| Gray/600    | #4b5563 | Text - muted          |
+| Gray/700    | #374151 | Text - body           |
+| Gray/800    | #1f2937 | Text - headings       |
+| Gray/900    | #111827 | Text - primary        |
+| Primary/400 | #60a5fa | Hover states          |
+| Primary/500 | #3b82f6 | Primary actions       |
+| Primary/600 | #2563eb | Active states         |
+| Primary/700 | #1d4ed8 | Pressed states        |
+| Accent/500  | #8b5cf6 | Gamification, points  |
+| Success/500 | #10b981 | Success states        |
+| Warning/500 | #f59e0b | Warning states        |
+| Error/500   | #ef4444 | Error states          |
 
 ### Spacing System
-| Token | Value | Usage |
-|-------|-------|-------|
-| xs | 4px | Tight spacing, icon gaps |
-| sm | 8px | Component internal spacing |
-| md | 16px | Default spacing |
-| lg | 24px | Section spacing |
-| xl | 32px | Large section spacing |
-| 2xl | 48px | Page section spacing |
+
+| Token | Value | Usage                      |
+| ----- | ----- | -------------------------- |
+| xs    | 4px   | Tight spacing, icon gaps   |
+| sm    | 8px   | Component internal spacing |
+| md    | 16px  | Default spacing            |
+| lg    | 24px  | Section spacing            |
+| xl    | 32px  | Large section spacing      |
+| 2xl   | 48px  | Page section spacing       |
 
 ### Border Radius System
-| Token | Value | Usage |
-|-------|-------|-------|
-| none | 0 | Sharp corners |
-| sm | 4px | Buttons, inputs |
-| md | 8px | Cards - subtle |
-| lg | 12px | Cards - pronounced |
-| full | 9999px | Pills, avatars |
+
+| Token | Value  | Usage              |
+| ----- | ------ | ------------------ |
+| none  | 0      | Sharp corners      |
+| sm    | 4px    | Buttons, inputs    |
+| md    | 8px    | Cards - subtle     |
+| lg    | 12px   | Cards - pronounced |
+| full  | 9999px | Pills, avatars     |
 
 ---
 
 ## COMPONENT LIBRARY PLAN
 
 ### Navigation Components
+
 - [ ] Public website navigation (desktop)
 - [ ] Public website navigation (mobile)
 - [ ] Application sidebar navigation
@@ -233,6 +253,7 @@ Key user journeys to connect:
 - [ ] Mobile hamburger menu
 
 ### Input Components
+
 - [ ] Text input
 - [ ] Search input
 - [ ] Textarea
@@ -243,6 +264,7 @@ Key user journeys to connect:
 - [ ] Date picker
 
 ### Button Components
+
 - [ ] Primary button (+ states)
 - [ ] Secondary button (+ states)
 - [ ] Tertiary/ghost button (+ states)
@@ -251,6 +273,7 @@ Key user journeys to connect:
 - [ ] Loading button
 
 ### Content Cards
+
 - [ ] Community card
 - [ ] Course card
 - [ ] Creator card
@@ -260,6 +283,7 @@ Key user journeys to connect:
 - [ ] Member card
 
 ### Application Components
+
 - [ ] Avatar (with sizes)
 - [ ] Badge (with variants)
 - [ ] Tag
@@ -276,6 +300,7 @@ Key user journeys to connect:
 - [ ] Dropdown menu
 
 ### Gamification Components
+
 - [ ] Leaderboard row
 - [ ] Points display
 - [ ] Level badge
@@ -286,6 +311,7 @@ Key user journeys to connect:
 ## KEY DESIGN DECISIONS
 
 ### Visual Language
+
 1. **Starter Story Influence:**
    - Clean, editorial layouts
    - Data-driven presentation
@@ -308,6 +334,7 @@ Key user journeys to connect:
    - Multi-category support (not AI-only)
 
 ### Typography Direction
+
 - System fonts for performance
 - Sans-serif for UI clarity
 - Clear hierarchy (Display > H1 > H2 > H3 > Body > Small)
@@ -315,6 +342,7 @@ Key user journeys to connect:
 - 16px base body size for readability
 
 ### Layout Philosophy
+
 - Max content width: 1280px
 - Generous white space
 - Card-based content presentation
@@ -326,18 +354,21 @@ Key user journeys to connect:
 ## TOOLS AND CONSTRAINTS
 
 ### Design Tool
+
 - OpenPencil MCP (Figma-compatible format)
 - Local file: THE-SCENES-Complete-Frontend-Design-System.pen
 - Native editable components required
 - No flattened screenshots
 
 ### Technical Constraints
+
 - No production backend integration (Phase 1-2)
 - Fixture/mock data for all content
 - Design-first before implementation
 - Must pass to OpenCode for frontend build
 
 ### Project Constraints
+
 - Current phase: Phase 1-2 (Design + Frontend with fixtures)
 - No real authentication
 - No real database
@@ -412,6 +443,6 @@ Given the scope (30 pages × 3 breakpoints + components + prototyping + document
 
 ---
 
-*Last updated: November 2, 2026 at session checkpoint*
-*Design Agent: Kiro*
-*Status: Foundation established, ready to continue design execution*
+_Last updated: November 2, 2026 at session checkpoint_
+_Design Agent: Kiro_
+_Status: Foundation established, ready to continue design execution_

@@ -17,17 +17,17 @@ reads as a broken product and loses activation and trust. Each state answers thr
 
 All live under `src/components/feedback/`.
 
-| Export | File | Purpose |
-| --- | --- | --- |
-| `StateView` | `state-view.tsx` | The single primitive for blocking states (empty, no-results, filtered, loading, error, offline, permission, success, partial, setup, preview). |
-| `StateIllustration` | `state-view.tsx` | Tone-tinted icon ring; decorative only (`aria-hidden`). |
-| `SetupChecklist` | `state-view.tsx` | Compact static checklist for setup/permission states. |
-| `InlineBanner` | `banner.tsx` | Non-blocking banners (degraded, offline, partial, preview, success). |
-| `PreviewNotice` | `banner.tsx` | Calm, consistent preview-boundary notice. |
-| `RoutePending` | `route-states.tsx` | Skeleton layout shown during slow navigation (`defaultPendingComponent`). |
-| `RouteError` | `route-states.tsx` | Friendly recovery panel with retry + home + short non-secret reference (`defaultErrorComponent`). |
-| `DegradedNotice` | `route-states.tsx` | One banner when a connected request fails, instead of a silent empty catalogue. |
-| `ConnectivityBanner` | `route-states.tsx` | Offline notice with retry, driven by `navigator.onLine`. |
+| Export               | File               | Purpose                                                                                                                                        |
+| -------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StateView`          | `state-view.tsx`   | The single primitive for blocking states (empty, no-results, filtered, loading, error, offline, permission, success, partial, setup, preview). |
+| `StateIllustration`  | `state-view.tsx`   | Tone-tinted icon ring; decorative only (`aria-hidden`).                                                                                        |
+| `SetupChecklist`     | `state-view.tsx`   | Compact static checklist for setup/permission states.                                                                                          |
+| `InlineBanner`       | `banner.tsx`       | Non-blocking banners (degraded, offline, partial, preview, success).                                                                           |
+| `PreviewNotice`      | `banner.tsx`       | Calm, consistent preview-boundary notice.                                                                                                      |
+| `RoutePending`       | `route-states.tsx` | Skeleton layout shown during slow navigation (`defaultPendingComponent`).                                                                      |
+| `RouteError`         | `route-states.tsx` | Friendly recovery panel with retry + home + short non-secret reference (`defaultErrorComponent`).                                              |
+| `DegradedNotice`     | `route-states.tsx` | One banner when a connected request fails, instead of a silent empty catalogue.                                                                |
+| `ConnectivityBanner` | `route-states.tsx` | Offline notice with retry, driven by `navigator.onLine`.                                                                                       |
 
 `EmptyState` in `src/components/ui/index.tsx` now delegates to `StateView`, so every existing
 call site shares the same visual + accessibility language. It accepts the new optional props

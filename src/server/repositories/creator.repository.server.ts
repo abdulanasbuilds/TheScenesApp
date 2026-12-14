@@ -512,7 +512,7 @@ export class CreatorRepository {
       this.client
         .from("communities")
         .select(
-          "id, slug, name, tagline, description, privacy, join_policy, status, accent_hue, languages, cover_url, icon_url, logo_url, about_body, group_color, keywords, welcome_message, welcome_enabled",
+          "id, slug, name, tagline, description, privacy, join_policy, status, accent_hue, languages, cover_url, icon_url, logo_url, about_body, group_color, keywords, welcome_message, welcome_enabled, rules",
         )
         .eq("workspace_id", workspaceRow.id)
         .order("created_at")
@@ -558,6 +558,7 @@ export class CreatorRepository {
         keywords: communityRow.keywords ?? [],
         welcomeMessage: communityRow.welcome_message ?? "",
         welcomeEnabled: communityRow.welcome_enabled ?? false,
+        rules: communityRow.rules ?? "",
       };
     }
 

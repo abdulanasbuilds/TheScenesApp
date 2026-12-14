@@ -31,16 +31,16 @@ deployment. No hosted project mutated.
 
 ## Verification
 
-| Check | Result |
-| --- | --- |
-| `bun test tests/unit/runtime-env.test.ts` | 4 passed, 0 failed |
-| `bun run test:unit` | 264 passed, 0 failed (23 files) |
-| `bun run typecheck` | clean (app + scripts) |
-| `bun run lint` | clean |
-| `bun run verify:client-boundary` | pass |
-| `bun run build` | success; built Worker reads `globalThis.__env__` |
-| `bun run test:fixture` | 32 passed, 16 skipped, 0 failed (same final tree/run as P4-S5) |
-| `git diff --check` | clean |
+| Check                                     | Result                                                         |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `bun test tests/unit/runtime-env.test.ts` | 4 passed, 0 failed                                             |
+| `bun run test:unit`                       | 264 passed, 0 failed (23 files)                                |
+| `bun run typecheck`                       | clean (app + scripts)                                          |
+| `bun run lint`                            | clean                                                          |
+| `bun run verify:client-boundary`          | pass                                                           |
+| `bun run build`                           | success; built Worker reads `globalThis.__env__`               |
+| `bun run test:fixture`                    | 32 passed, 16 skipped, 0 failed (same final tree/run as P4-S5) |
+| `git diff --check`                        | clean                                                          |
 
 Manual browser check: `VITE_DATA_MODE=supabase-staging` with empty URL/key returned HTTP 200, rendered
 the configuration notice, showed no fixture identity and did not leak the configured mode.

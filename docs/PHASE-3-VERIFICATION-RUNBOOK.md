@@ -208,7 +208,7 @@ Required evidence:
   ```ts
   createCsrfMiddleware({
     filter: (ctx) => ctx.handlerType === "serverFn",
-  })
+  });
   ```
 
 - request ID handling wraps CSRF so rejections receive a safe correlation ID;
@@ -318,8 +318,7 @@ never contacts Cloudflare.
 
 The harness uses 25 isolated browser contexts authenticated normally. A local-only
 `src/routes/phase3-load.tsx` driver imports the transformed `*.functions.ts` wrappers and is available
-only when `supabase-local`, `PHASE3_LOAD_DRIVER=1`, and the request is loopback; otherwise it returns
-404. The final client/release boundary check proves the flag is absent. No public test API is invented.
+only when `supabase-local`, `PHASE3_LOAD_DRIVER=1`, and the request is loopback; otherwise it returns 404. The final client/release boundary check proves the flag is absent. No public test API is invented.
 
 The filename deliberately has no leading underscore. In the installed router generator an unescaped
 `_` prefix marks a pathless layout, and a pathless node without children is omitted from the generated

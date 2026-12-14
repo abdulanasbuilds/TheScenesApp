@@ -8,6 +8,8 @@ import {
   type CommunityPostThread,
   type LevelReward,
   type MembershipQuestion,
+  type MembershipRequest,
+  type MyMembership,
 } from "../repositories/community-content.repository.server";
 import {
   CommunityCommandRepository,
@@ -304,6 +306,92 @@ export async function updateCommunityProfile(
     requestId,
   });
   if (!result.ok) mapFailure(result, "Could not save the community profile. Please try again.");
+  return success(result);
+}
+
+export async function updateCommunityRules(
+  input: { communityId: string; rules: string },
+  requestId: string,
+): Promise<MutationResult> {
+  applyPrivateNoStoreResponse();
+  await withCreatorLimit("Please wait before saving rules.");
+  const client = createRequestSupabaseClient();
+  const result = await new CommunityCommandRepository(client).updateRules({
+    ...input,
+    requestId,
+  });
+  if (!result.ok) mapFailure(result, "Could not save the rules. Please try again.");
+  return success(result);
+}
+
+/** The caller's own membership state for a public community page. Never throws for signed-out users. */
+export async function getMyMembership(communityId: string): Promise<MyMembership> {
+  applyPrivateNoStoreResponse();
+  const principal = await getVerifiedPrincipal();
+  if (!principal) return { status: null, role: null };
+  try {
+    return await new CommunityContentRepository(createRequestSupabaseClient()).getMyMembership(
+      communityId,
+    );
+  } catch {
+    return { status: null, role: null };
+  }
+}
+
+export async function listMembershipRequests(communityId: string): Promise<MembershipRequest[]> {
+  applyPrivateNoStoreResponse();
+  await requirePrincipal();
+  return new CommunityContentRepository(createRequestSupabaseClient()).listMembershipRequests(
+    communityId,
+  );
+}
+
+export async function requestMembership(
+  input: { communityId: string; answers: Record<string, string>; message: string },
+  requestId: string,
+): Promise<{ changed: boolean; status: string }> {
+  applyPrivateNoStoreResponse();
+  const principal = await requirePrincipal();
+  assertRateLimit(
+    await consumeRateLimit("community-join", principal.userId),
+    "Please wait before requesting to join another community.",
+  );
+  const client = createRequestSupabaseClient();
+  const result = await new CommunityCommandRepository(client).requestMembership({
+    communityId: input.communityId,
+    answers: input.answers,
+    message: input.message || null,
+    requestId,
+  });
+  if (!result.ok) {
+    if (result.code === "not_authenticated") {
+      throw new PublicAppError("UNAUTHENTICATED", "Sign in to request membership.");
+    }
+    if (result.code === "answers_required" || result.code === "invalid") {
+      throw new PublicAppError("VALIDATION", "Answer the required questions before requesting.");
+    }
+    if (result.code === "forbidden") {
+      throw new PublicAppError("FORBIDDEN", "You cannot request membership in this community.");
+    }
+    throw new PublicAppError("NOT_FOUND", "Community not found or not open to requests.");
+  }
+  return { changed: result.changed, status: result.status ?? "pending" };
+}
+
+export async function decideMembershipRequest(
+  membershipId: string,
+  approve: boolean,
+  requestId: string,
+): Promise<MutationResult> {
+  applyPrivateNoStoreResponse();
+  await withCreatorLimit("Please wait before deciding another request.");
+  const client = createRequestSupabaseClient();
+  const result = await new CommunityCommandRepository(client).decideMembershipRequest(
+    membershipId,
+    approve,
+    requestId,
+  );
+  if (!result.ok) mapFailure(result, "Could not save the decision. Please try again.");
   return success(result);
 }
 

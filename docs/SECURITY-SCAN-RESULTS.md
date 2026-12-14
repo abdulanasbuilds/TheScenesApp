@@ -15,11 +15,11 @@
 
 ## Results
 
-| Scope | Evidence | Result |
-|---|---|---|
-| Full Git history | 278 commits; approximately 5.20 MB scanned | **13 redacted findings** |
-| Current working tree | approximately 10.94 MB scanned | **0 findings** |
-| Tracked secret-like files (`.env*`, key/certificate patterns) | `git ls-files` check | none currently tracked |
+| Scope                                                         | Evidence                                   | Result                   |
+| ------------------------------------------------------------- | ------------------------------------------ | ------------------------ |
+| Full Git history                                              | 278 commits; approximately 5.20 MB scanned | **13 redacted findings** |
+| Current working tree                                          | approximately 10.94 MB scanned             | **0 findings**           |
+| Tracked secret-like files (`.env*`, key/certificate patterns) | `git ls-files` check                       | none currently tracked   |
 
 Historical finding classes:
 

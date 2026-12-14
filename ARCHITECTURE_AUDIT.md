@@ -20,24 +20,24 @@ The project is in Phase 0 — Governance + project foundation — per `docs/PHAS
 
 ## 2. Technology Stack Verification
 
-| Layer | Documented Choice | Verified in package.json? | Status |
-|---|---|---|---|
-| Framework | TanStack Start + React | Yes (`@tanstack/react-start`, `react`) | Verified |
-| Router | TanStack Router | Yes (`@tanstack/react-router`) | Verified |
-| Styling | Tailwind CSS | Yes (`tailwindcss`, `@tailwindcss/vite`) | Verified |
-| Components | Radix/shadcn-style primitives | Yes (`@radix-ui/*`) | Verified |
-| Language | TypeScript | Yes (`typescript`, `@types/*`) | Verified |
-| Build tool | Vite | Yes (`vite`) | Verified |
-| Runtime | Bun (lockfile present) | `bun.lock` present, but `package-lock.json` also present | Mixed signals — see Finding ARCH-005 |
-| Auth | Supabase | Not yet implemented (Phase 3+) | Direction only |
-| Database | Supabase Postgres | Not yet implemented | Direction only |
-| Storage | Cloudflare R2 | Not yet implemented | Direction only |
-| Email | Resend | Not yet implemented | Direction only |
-| Rate limiting | Redis-compatible | Not yet implemented | Direction only |
-| Video/Live | Bunny.net / LiveKit / Daily / Agora | Not yet implemented | Direction only |
-| Payments | TBD (HOLD) | Not implemented | Deferred |
-| Search | Postgres first | Not implemented | Deferred |
-| Testing | Playwright E2E | Yes (`@playwright/test`) | Verified |
+| Layer         | Documented Choice                   | Verified in package.json?                                | Status                               |
+| ------------- | ----------------------------------- | -------------------------------------------------------- | ------------------------------------ |
+| Framework     | TanStack Start + React              | Yes (`@tanstack/react-start`, `react`)                   | Verified                             |
+| Router        | TanStack Router                     | Yes (`@tanstack/react-router`)                           | Verified                             |
+| Styling       | Tailwind CSS                        | Yes (`tailwindcss`, `@tailwindcss/vite`)                 | Verified                             |
+| Components    | Radix/shadcn-style primitives       | Yes (`@radix-ui/*`)                                      | Verified                             |
+| Language      | TypeScript                          | Yes (`typescript`, `@types/*`)                           | Verified                             |
+| Build tool    | Vite                                | Yes (`vite`)                                             | Verified                             |
+| Runtime       | Bun (lockfile present)              | `bun.lock` present, but `package-lock.json` also present | Mixed signals — see Finding ARCH-005 |
+| Auth          | Supabase                            | Not yet implemented (Phase 3+)                           | Direction only                       |
+| Database      | Supabase Postgres                   | Not yet implemented                                      | Direction only                       |
+| Storage       | Cloudflare R2                       | Not yet implemented                                      | Direction only                       |
+| Email         | Resend                              | Not yet implemented                                      | Direction only                       |
+| Rate limiting | Redis-compatible                    | Not yet implemented                                      | Direction only                       |
+| Video/Live    | Bunny.net / LiveKit / Daily / Agora | Not yet implemented                                      | Direction only                       |
+| Payments      | TBD (HOLD)                          | Not implemented                                          | Deferred                             |
+| Search        | Postgres first                      | Not implemented                                          | Deferred                             |
+| Testing       | Playwright E2E                      | Yes (`@playwright/test`)                                 | Verified                             |
 
 **Observation:** The frontend stack is modern, appropriate, and internally consistent. The backend stack choices (Supabase, R2, Resend) are reasonable for the documented scale and cost-conscious posture.
 
@@ -76,6 +76,7 @@ The `FOLDER-STRUCTURE.md` defines explicit import rules:
 **Status:** No database schema exists in the working tree. The documentation describes planned tables in `docs/REFERRAL-QUOTA-ARCHITECTURE.md` and `docs/REWARD-INFRASTRUCTURE.md`, but these are not yet migrations.
 
 **Assessment:** The documented data model shows good relational design:
+
 - UUID primary keys with `gen_random_uuid()`
 - Foreign key constraints to `users(id)`
 - CHECK constraints on status enums
@@ -90,6 +91,7 @@ However, there is **no actual schema file** (no `src/server/db/schema.ts`, no mi
 **Status:** Deferred to Phase 3. Supabase Auth is the documented direction.
 
 **Assessment:**
+
 - `TS-SEC-001` through `TS-SEC-011` define security requirements clearly.
 - Role-based access (learner, creator, admin) is `TS-AUTH-008`, Phase 3.
 - Object-level authorization is `TS-SEC-002`, Phase 3.
@@ -108,6 +110,7 @@ No auth code exists yet. The security baseline in `docs/SECURITY-RULES.md` is co
 **Frontend:** `TS-OPS-001` through `TS-OPS-003` define error/loading/empty states as CORE NOW design requirements. These are UI-level concerns for Phase 2.
 
 **Backend:** No server-side error handling exists yet. The documentation mentions:
+
 - Webhook verification and idempotency (SECURITY-RULES.md)
 - Rate limiting (ENVIRONMENT-AND-COST-GUARDRAILS.md)
 - Graceful failure when reward capacity is exhausted (REFERRAL-QUOTA-ARCHITECTURE.md)
@@ -117,6 +120,7 @@ No auth code exists yet. The security baseline in `docs/SECURITY-RULES.md` is co
 ### 3.7 Security and Privacy — DOCUMENTED, NOT IMPLEMENTED
 
 **Strengths:**
+
 - `docs/SECURITY-RULES.md` is comprehensive
 - No hardcoded secrets rule is explicit
 - Server-side authorization mandated before backend work
@@ -126,6 +130,7 @@ No auth code exists yet. The security baseline in `docs/SECURITY-RULES.md` is co
 - ADR-017 prohibits storing raw secrets in `api_credentials JSONB`
 
 **Gaps:**
+
 - No actual security implementation exists yet
 - No CSP headers configured
 - No rate limiting implementation
@@ -135,6 +140,7 @@ No auth code exists yet. The security baseline in `docs/SECURITY-RULES.md` is co
 ### 3.8 Scalability and Performance — REASONABLE ASSUMPTIONS
 
 The architecture is designed for modest scale initially:
+
 - Cloudflare hosting/edge for global CDN
 - Supabase for auth/database (scales to Pro tier)
 - R2 for object storage (cost-effective, free tier available)
@@ -145,12 +151,14 @@ The architecture is designed for modest scale initially:
 ### 3.9 Deployment and Infrastructure — PARTIAL
 
 **Configuration:**
+
 - `vite.config.ts` configured for TanStack Start with Nitro Cloudflare module preset
 - Server port 5000, host 0.0.0.0
 - Playwright configured for desktop + mobile (Pixel 7)
 - ESLint and Prettier configured
 
 **Gaps:**
+
 - No CI/CD workflow file visible in `.github/` (referenced in docs but not verified)
 - No environment variable templates (`.env.example`)
 - No Docker configuration
@@ -170,11 +178,13 @@ The architecture is designed for modest scale initially:
 ### 3.11 Testing and Observability — PARTIAL
 
 **Testing:**
+
 - Playwright E2E configured with desktop + mobile projects
 - Testing strategy documented in `TESTING-AND-QUALITY.md`
 - Vitest planned for Phase 3+
 
 **Observability:**
+
 - `TS-OPS-006` (observability/monitoring) is Phase 3+, CORE LATER
 - `TS-OPS-007` (backup/recovery) is Phase 3+, CORE LATER
 - Cost guardrails and alert thresholds documented in `ENVIRONMENT-AND-COST-GUARDRAILS.md`

@@ -320,7 +320,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
         value={(step / TOTAL_STEPS) * 100}
         label={`Onboarding step ${step} of ${TOTAL_STEPS}`}
       />
-
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Brand />
@@ -329,13 +328,11 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
           </span>
         </div>
       </header>
-
       <main
         id="main-content"
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-10"
       >
         <Stepper step={step} />
-
         <div key={step} className="mt-6 animate-[onboarding-step-in_160ms_ease-out]">
           {step === STEP_GOAL ? (
             <div>
@@ -354,7 +351,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   Pick the one that fits. You can change it later.
                 </p>
               </div>
-
               <fieldset className="mt-6">
                 <legend className="sr-only">Your goal</legend>
                 <div role="radiogroup" aria-label="Your goal" className="grid gap-3 sm:grid-cols-2">
@@ -420,7 +416,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   Pick any that fit. We use this to choose your first course.
                 </p>
               </div>
-
               <fieldset className="mt-6">
                 <legend className="sr-only">What do you want to learn?</legend>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -465,7 +460,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   })}
                 </div>
               </fieldset>
-
               <p className="mt-3 text-xs text-slate-500">
                 {focusAreas.length
                   ? `${focusAreas.length} selected · free to change later`
@@ -512,7 +506,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   Generated avatar. Photo upload activates when storage is connected.
                 </p>
               </Card>
-
               <Card className="p-5 sm:p-6">
                 <h1
                   ref={headingRef}
@@ -581,7 +574,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   workspace — you can skip it.
                 </p>
               </div>
-
               <fieldset className="mt-6">
                 <legend className="sr-only">Where you create or work today</legend>
                 <div className="flex flex-wrap gap-2">
@@ -601,7 +593,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   })}
                 </div>
               </fieldset>
-
               <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center">
                 <ComingSoonBadge className="self-start">Connections coming soon</ComingSoonBadge>
                 <p className="text-xs leading-5 text-slate-600">
@@ -631,7 +622,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                   Pick one — it will be waiting on your home page.
                 </p>
               </div>
-
               <div className="mt-6 space-y-3">
                 {recommendations.map((course) => {
                   const active = selectedCourse?.id === course.id;
@@ -733,7 +723,6 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                     : "We will set up your workspace and point you at the first lesson to draft."}
                 </p>
               </div>
-
               <Card className="mt-6 p-5 sm:p-6">
                 <div className="flex items-center gap-2">
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-700 text-white">
@@ -795,7 +784,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
           </div>
           {step < TOTAL_STEPS ? (
             <Button onClick={next} className="w-full sm:w-auto">
-              Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Continue
             </Button>
           ) : (
             <Button
@@ -808,11 +797,9 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
                 : role === "creator"
                   ? "Open creator workspace"
                   : "Enter The Scenes"}{" "}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
         </div>
-
         <p className="mt-4 text-center text-[11px] text-slate-500">
           About a minute · everything can change later
         </p>

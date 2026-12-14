@@ -14,12 +14,12 @@
 
 The plan is divided into four priority tiers:
 
-| Tier | When | What |
-|---|---|---|
-| **Must fix before implementation** | Before Phase 1 design work | Resolve contradictions, create missing docs, close blocking OPDs |
-| **Must fix before production** | Before Phase 3 backend work | Implement auth, RLS, rate limiting, CI/CD, migrations |
-| **Should improve** | During Phases 2-4 | Developer experience, observability, caching, deployment docs |
-| **Optional future improvements** | Phase 5+ | Multi-tenancy prep, visual regression, advanced monitoring |
+| Tier                               | When                        | What                                                             |
+| ---------------------------------- | --------------------------- | ---------------------------------------------------------------- |
+| **Must fix before implementation** | Before Phase 1 design work  | Resolve contradictions, create missing docs, close blocking OPDs |
+| **Must fix before production**     | Before Phase 3 backend work | Implement auth, RLS, rate limiting, CI/CD, migrations            |
+| **Should improve**                 | During Phases 2-4           | Developer experience, observability, caching, deployment docs    |
+| **Optional future improvements**   | Phase 5+                    | Multi-tenancy prep, visual regression, advanced monitoring       |
 
 **Preserved decisions:** All ADRs are valid and should be preserved. No technology stack changes are recommended. The provider abstraction pattern, phase-gated implementation, referral/reward separation, and zero-cost defaults are all correct and should be maintained.
 
@@ -382,64 +382,64 @@ These items must be complete before Phase 3 backend foundation or production dep
 
 The following decisions are **sound and should be preserved**. No changes recommended:
 
-| Decision | Rationale |
-|---|---|
-| ADR-001 (Project identity: The Scenes) | Clear branding, no conflict |
-| ADR-002 (Broader than AI) | Correct product positioning |
-| ADR-003 (Competitor reference, not clone) | Avoids derivative design |
-| ADR-004 (Separate landing page) | Correct separation of marketing vs product |
-| ADR-005 (Frontend first) | Reduces rework risk |
-| ADR-006 (Provider abstraction) | Prevents vendor lock-in |
-| ADR-007 (Payments deferred) | Correct gating |
-| ADR-008 (Mobile first) | Matches African-first requirement |
-| ADR-009 (R2 storage) | Cost-effective, appropriate |
-| ADR-010 (Resend email) | Appropriate for transactional email |
-| ADR-011 (Postgres search first) | Start simple, scale when justified |
-| ADR-012 (PWA) | Appropriate for mobile-first |
-| ADR-013 (AGENTS.md as contract) | Strong governance |
-| ADR-014 (Referral rewards = entitlements) | Correct financial boundary |
-| ADR-015 (No account farming) | Prevents terms-of-service violations |
-| ADR-016 (Separate quota ledgers) | Correct entitlement vs capacity separation |
-| ADR-017 (No secrets in JSONB) | Prevents credential leakage |
-| ADR-018 (Session-level failover) | Realistic about SDK incompatibility |
-| ADR-019 (Requirements registry) | Good traceability |
-| ADR-020 (Feature matrix) | Good tracking |
-| ADR-021 (Open decisions register) | Correct practice |
-| ADR-022 (Legacy isolation) | Prevents technical debt |
-| ADR-023 (Documentation gate) | Correct sequencing |
-| ADR-024 (Broad category taxonomy) | Supports expansion |
-| ADR-025 (Gamification purpose) | Prevents decorative gamification |
-| ADR-026 (Code syntax highlighting layer) | Good reuse pattern |
-| ADR-027 (Private messaging security) | Correct security posture |
-| ADR-028 (Multi-tenancy preparedness) | Forward-looking without overengineering |
+| Decision                                  | Rationale                                  |
+| ----------------------------------------- | ------------------------------------------ |
+| ADR-001 (Project identity: The Scenes)    | Clear branding, no conflict                |
+| ADR-002 (Broader than AI)                 | Correct product positioning                |
+| ADR-003 (Competitor reference, not clone) | Avoids derivative design                   |
+| ADR-004 (Separate landing page)           | Correct separation of marketing vs product |
+| ADR-005 (Frontend first)                  | Reduces rework risk                        |
+| ADR-006 (Provider abstraction)            | Prevents vendor lock-in                    |
+| ADR-007 (Payments deferred)               | Correct gating                             |
+| ADR-008 (Mobile first)                    | Matches African-first requirement          |
+| ADR-009 (R2 storage)                      | Cost-effective, appropriate                |
+| ADR-010 (Resend email)                    | Appropriate for transactional email        |
+| ADR-011 (Postgres search first)           | Start simple, scale when justified         |
+| ADR-012 (PWA)                             | Appropriate for mobile-first               |
+| ADR-013 (AGENTS.md as contract)           | Strong governance                          |
+| ADR-014 (Referral rewards = entitlements) | Correct financial boundary                 |
+| ADR-015 (No account farming)              | Prevents terms-of-service violations       |
+| ADR-016 (Separate quota ledgers)          | Correct entitlement vs capacity separation |
+| ADR-017 (No secrets in JSONB)             | Prevents credential leakage                |
+| ADR-018 (Session-level failover)          | Realistic about SDK incompatibility        |
+| ADR-019 (Requirements registry)           | Good traceability                          |
+| ADR-020 (Feature matrix)                  | Good tracking                              |
+| ADR-021 (Open decisions register)         | Correct practice                           |
+| ADR-022 (Legacy isolation)                | Prevents technical debt                    |
+| ADR-023 (Documentation gate)              | Correct sequencing                         |
+| ADR-024 (Broad category taxonomy)         | Supports expansion                         |
+| ADR-025 (Gamification purpose)            | Prevents decorative gamification           |
+| ADR-026 (Code syntax highlighting layer)  | Good reuse pattern                         |
+| ADR-027 (Private messaging security)      | Correct security posture                   |
+| ADR-028 (Multi-tenancy preparedness)      | Forward-looking without overengineering    |
 
 ---
 
 ## 7. Changes That Require Coordination
 
-| Change | Affected Areas | Coordination Needed |
-|---|---|---|
-| MC-003 (R2 position) | Pricing, Integrations, Decisions, Reward infra | Founder + architect |
-| MC-004 (Free plan fee) | Pricing, Payments, Payouts | Founder |
-| MC-005 (Community interaction) | Community data model, UI, notifications | Founder |
-| MC-006 (Instant payouts) | Payments, Payouts | Founder |
-| MC-007 (OPD-005 to 014) | All features | Founder |
-| MP-001 (Schema migrations) | Database, all backend features | Backend lead |
-| MP-002 (Auth + RLS) | All authenticated features | Security + backend |
-| MP-004 (CI/CD) | All code changes | DevOps |
-| SI-005 (Video provider) | Live sessions, events, creator workspace | Integration lead |
-| SI-006 (Payment provider) | Payments, payouts, marketplace | Founder + integration |
+| Change                         | Affected Areas                                 | Coordination Needed   |
+| ------------------------------ | ---------------------------------------------- | --------------------- |
+| MC-003 (R2 position)           | Pricing, Integrations, Decisions, Reward infra | Founder + architect   |
+| MC-004 (Free plan fee)         | Pricing, Payments, Payouts                     | Founder               |
+| MC-005 (Community interaction) | Community data model, UI, notifications        | Founder               |
+| MC-006 (Instant payouts)       | Payments, Payouts                              | Founder               |
+| MC-007 (OPD-005 to 014)        | All features                                   | Founder               |
+| MP-001 (Schema migrations)     | Database, all backend features                 | Backend lead          |
+| MP-002 (Auth + RLS)            | All authenticated features                     | Security + backend    |
+| MP-004 (CI/CD)                 | All code changes                               | DevOps                |
+| SI-005 (Video provider)        | Live sessions, events, creator workspace       | Integration lead      |
+| SI-006 (Payment provider)      | Payments, payouts, marketplace                 | Founder + integration |
 
 ---
 
 ## 8. Estimated Effort
 
-| Tier | Item Count | Estimated Effort |
-|---|---|---|
-| Must fix before implementation | 12 items | 1-2 weeks |
-| Must fix before production | 10 items | 4-6 weeks |
-| Should improve | 10 items | 2-3 weeks |
-| Optional future | 5 items | 1-2 weeks |
+| Tier                           | Item Count | Estimated Effort |
+| ------------------------------ | ---------- | ---------------- |
+| Must fix before implementation | 12 items   | 1-2 weeks        |
+| Must fix before production     | 10 items   | 4-6 weeks        |
+| Should improve                 | 10 items   | 2-3 weeks        |
+| Optional future                | 5 items    | 1-2 weeks        |
 
 **Total:** ~8-13 weeks of work before production readiness, spread across Phases 0-4.
 

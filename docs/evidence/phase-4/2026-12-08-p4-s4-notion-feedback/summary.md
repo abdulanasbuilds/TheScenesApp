@@ -37,13 +37,13 @@ with it). The committed default stays `FEEDBACK_PROVIDER=memory`.
 
 ## Verification
 
-| Check                          | Command                | Result                            |
-| ------------------------------ | ---------------------- | --------------------------------- |
-| Types (app + scripts)          | `bun run typecheck`    | pass                              |
-| Lint                           | `bun run lint`         | pass                              |
-| Feedback unit tests            | `bun test tests/unit/p4-s4-feedback.test.ts` | 30 pass |
-| Full unit suite                | `bun run test:unit`    | 419 pass / 0 fail                 |
-| Workspace provisioning         | Notion MCP fetch       | database + views + templates present |
+| Check                  | Command                                      | Result                               |
+| ---------------------- | -------------------------------------------- | ------------------------------------ |
+| Types (app + scripts)  | `bun run typecheck`                          | pass                                 |
+| Lint                   | `bun run lint`                               | pass                                 |
+| Feedback unit tests    | `bun test tests/unit/p4-s4-feedback.test.ts` | 30 pass                              |
+| Full unit suite        | `bun run test:unit`                          | 419 pass / 0 fail                    |
+| Workspace provisioning | Notion MCP fetch                             | database + views + templates present |
 
 Live submission (form → Notion page) is **not** verified: it needs `NOTION_API_KEY`, a shared database,
 and `FEEDBACK_PROVIDER=notion` on the deployment. The adapter's contract is covered by unit tests with a

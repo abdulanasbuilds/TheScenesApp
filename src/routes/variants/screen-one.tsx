@@ -128,14 +128,13 @@ function ScreenOne() {
                   />
                 </div>
                 <button type="submit" className={buttonClass("clay", "md", "h-11 sm:px-5")}>
-                  Explore The Scenes <ArrowRight className="h-4 w-4" />
+                  Explore The Scenes
                 </button>
               </div>
             </form>
-
             <div className="mt-5 flex flex-wrap gap-3">
               <a href="/register" className={buttonClass("clay", "lg")}>
-                Get started free <ArrowRight className="h-4 w-4" />
+                Get started free
               </a>
               <a
                 href="/explore"
@@ -238,7 +237,7 @@ function ScreenOne() {
                 href="/register?role=creator"
                 className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-white underline decoration-white/50 underline-offset-4"
               >
-                Build your first scene <ArrowRight className="h-3.5 w-3.5" />
+                Build your first scene
               </a>
             </div>
           </div>
@@ -378,7 +377,7 @@ function ScreenOne() {
               concrete lesson.
             </p>
             <a href="/explore" className={buttonClass("primary", "lg", "mt-7")}>
-              Explore The Scenes <ArrowRight className="h-4 w-4" />
+              Explore The Scenes
             </a>
           </div>
           {nextRoom ? (
@@ -390,7 +389,7 @@ function ScreenOne() {
               description="There are no public communities yet. Create the first one and give people a place to learn together."
               action={
                 <a href="/register?role=creator" className={buttonClass("primary", "md")}>
-                  Create the first community <ArrowRight className="h-4 w-4" />
+                  Create the first community
                 </a>
               }
             />
@@ -413,7 +412,7 @@ function ScreenOne() {
               </p>
             </div>
             <a href="/explore" className={buttonClass("secondary", "md")}>
-              Explore all <ArrowRight className="h-4 w-4" />
+              Explore all
             </a>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -429,7 +428,7 @@ function ScreenOne() {
                 description="There are no public communities yet. Create the first one and give people a place to learn together."
                 action={
                   <a href="/register?role=creator" className={buttonClass("primary", "md")}>
-                    Create the first community <ArrowRight className="h-4 w-4" />
+                    Create the first community
                   </a>
                 }
               />
@@ -469,7 +468,7 @@ function ScreenOne() {
               description="No courses have been published yet. Create your first course and make your knowledge easier to follow."
               action={
                 <a href="/register?role=creator" className={buttonClass("primary", "md")}>
-                  Create the first course <ArrowRight className="h-4 w-4" />
+                  Create the first course
                 </a>
               }
             />
@@ -492,7 +491,7 @@ function ScreenOne() {
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="/register?role=creator" className={buttonClass("clay", "lg")}>
-                  Start your scene <ArrowRight className="h-4 w-4" />
+                  Start your scene
                 </a>
                 <a
                   href="/dashboard/creator"

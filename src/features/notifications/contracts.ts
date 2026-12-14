@@ -12,13 +12,81 @@ export const NOTIFICATION_TYPES = [
   "course_enrolled",
   "lesson_completed",
   "system",
+  "community_invitation",
+  "membership_request",
+  "membership_approved",
+  "membership_rejected",
+  "new_member",
+  "new_post",
+  "new_comment",
+  "new_reply",
+  "mention",
+  "reaction",
+  "course_published",
+  "lesson_published",
+  "course_update",
+  "learning_reminder",
+  "course_completed",
+  "session_scheduled",
+  "session_reminder",
+  "session_rescheduled",
+  "session_cancelled",
+  "event_update",
+  "announcement",
+  "account_security",
+  "account_change",
+  "platform_announcement",
 ] as const;
+
+/** The coarse app category each notification type belongs to (mirrors the preference columns). */
+export const NOTIFICATION_CATEGORY_BY_TYPE: Record<
+  (typeof NOTIFICATION_TYPES)[number],
+  "community" | "learning" | "product" | "account"
+> = Object.freeze({
+  community_joined: "community",
+  community_invitation: "community",
+  membership_request: "community",
+  membership_approved: "community",
+  membership_rejected: "community",
+  new_member: "community",
+  new_post: "community",
+  new_comment: "community",
+  new_reply: "community",
+  mention: "community",
+  reaction: "community",
+  session_scheduled: "community",
+  session_reminder: "community",
+  session_rescheduled: "community",
+  session_cancelled: "community",
+  event_update: "community",
+  announcement: "community",
+  course_enrolled: "learning",
+  lesson_completed: "learning",
+  course_published: "learning",
+  lesson_published: "learning",
+  course_update: "learning",
+  learning_reminder: "learning",
+  course_completed: "learning",
+  system: "product",
+  platform_announcement: "product",
+  account_security: "account",
+  account_change: "account",
+});
+
+/** Notification types that are operational/account critical and shown regardless of category filter. */
+export const NOTIFICATION_CATEGORY_FILTERS = Object.freeze([
+  { id: "all", label: "All" },
+  { id: "unread", label: "Unread" },
+  { id: "community", label: "Community" },
+  { id: "learning", label: "Learning" },
+  { id: "product", label: "Product" },
+] as const);
 
 export const notificationHrefSchema = z
   .string()
-  .max(200)
+  .max(220)
   .regex(
-    /^\/(?:home|my-learning|notifications|settings|c\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/classroom\/[a-z0-9]+(?:-[a-z0-9]+)*)?)$/,
+    /^\/(?:home|my-learning|notifications|settings|explore|dashboard\/community|c\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/(?:classroom\/[a-z0-9]+(?:-[a-z0-9]+)*|calendar|members|events\/[a-z0-9]+(?:-[a-z0-9]+)*))?)$/,
     "Notification links must be an approved internal path.",
   );
 

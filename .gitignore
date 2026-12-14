@@ -52,3 +52,5 @@ dist-ssr
 
 # Internal audit artifacts kept local (business-sensitive analysis, public repo)
 docs/FRONTEND-COMPETITOR-AUDIT-2026-11-14.docx
+# Temporary preview captures
+public/media/shots/_pv_*.png

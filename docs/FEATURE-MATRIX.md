@@ -78,7 +78,7 @@ Cross-reference: All requirement IDs are defined in `docs/PRODUCT-REQUIREMENTS.m
 | TS-PAY-001     | Customer checkout               | S1     | P1       | 7                       | Auth           | Payment provider  | PCI, fraud               | NOT STARTED        |
 | TS-PAY-002     | Subscriptions                   | S1     | P1       | 7                       | Auth           | Payment provider  | Recurring billing        | NOT STARTED        |
 | TS-PAY-006     | Creator payouts                 | S1     | P1       | 8                       | Creator        | TS-PAY-001        | Financial accuracy       | NOT STARTED        |
-| TS-PAY-013     | Instant payout fee rule          | S1     | P2       | 7                       | Creator payout | Payment provider  | Fee clarity, audit trail | DEFERRED (ADR-034) |
+| TS-PAY-013     | Instant payout fee rule         | S1     | P2       | 7                       | Creator payout | Payment provider  | Fee clarity, audit trail | DEFERRED (ADR-034) |
 | **TS-FILE**    | **File Hosting**                |        |          |                         |                |                   |                          |                    |
 | TS-FILE-001    | PDF hosting                     | S1     | —        | Conditional / later     | Auth, Creator  | New decision      | Access control           | DEFERRED (ADR-029) |
 | TS-FILE-007    | Private/public classification   | S2     | —        | Conditional / later     | All            | New decision      | Link leaks               | DEFERRED (ADR-029) |
@@ -148,19 +148,19 @@ Cross-reference: All requirement IDs are defined in `docs/PRODUCT-REQUIREMENTS.m
 
 ## Phase summary
 
-| Phase                            | Status                        | Key deliverables                                    |
-| -------------------------------- | ----------------------------- | --------------------------------------------------- |
-| 0 — Governance                   | **BUILT / ONGOING**           | Agent contract, docs, CI, architecture decisions    |
-| 1 — Design exploration           | **DESIGNED**                  | Reference-informed direction implemented in code    |
-| 2 — Frontend with fixtures       | **BUILT — ACCEPTED**          | 30 primary pages, responsive shells and local flows |
-| 3A — Backend learning slice      | **WAVES 1–4 ACCEPTED; WAVE 5 DEFERRED (ADR-041)** | Learning journey, Auth/RLS gates, hosted pre-production slice |
+| Phase                            | Status                                                                      | Key deliverables                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 0 — Governance                   | **BUILT / ONGOING**                                                         | Agent contract, docs, CI, architecture decisions                                                                   |
+| 1 — Design exploration           | **DESIGNED**                                                                | Reference-informed direction implemented in code                                                                   |
+| 2 — Frontend with fixtures       | **BUILT — ACCEPTED**                                                        | 30 primary pages, responsive shells and local flows                                                                |
+| 3A — Backend learning slice      | **WAVES 1–4 ACCEPTED; WAVE 5 DEFERRED (ADR-041)**                           | Learning journey, Auth/RLS gates, hosted pre-production slice                                                      |
 | 4 — Email/files/notifications    | **P4-S1 ... P4-S6 IMPLEMENTED; P4-S6 SCHEMA APPLIED (ADR-042 ... ADR-051)** | Account email, rate limiting, notifications, feedback, PWA, consented Web Push (delivery disabled); P4-S7 deferred |
-| 5 — Creator operations           | NOT STARTED                   | Teacher flows, referrals, messaging, moderation     |
-| 6 — Live/media/storage providers | DEFERRED (ADR-029)            | Conditional adapters; new decision required         |
-| 7 — Payments                     | NOT STARTED                   | Checkout, subscriptions, webhooks                   |
-| 8 — Marketplace                  | NOT STARTED                   | Digital products, splits, creator economy           |
-| 9 — Search + AI                  | NOT STARTED                   | Intelligent search, AI assistant                    |
-| 10 — Scale                       | NOT STARTED                   | Organizations, multi-tenancy                        |
+| 5 — Creator operations           | NOT STARTED                                                                 | Teacher flows, referrals, messaging, moderation                                                                    |
+| 6 — Live/media/storage providers | DEFERRED (ADR-029)                                                          | Conditional adapters; new decision required                                                                        |
+| 7 — Payments                     | NOT STARTED                                                                 | Checkout, subscriptions, webhooks                                                                                  |
+| 8 — Marketplace                  | NOT STARTED                                                                 | Digital products, splits, creator economy                                                                          |
+| 9 — Search + AI                  | NOT STARTED                                                                 | Intelligent search, AI assistant                                                                                   |
+| 10 — Scale                       | NOT STARTED                                                                 | Organizations, multi-tenancy                                                                                       |
 
 > **Checkpoint update (13 November 2026):** Phase 3A Waves 1–4 are accepted and the Wave 5
 > capacity/recovery rehearsal is deferred under ADR-041. Phase 4 P4-S1 ... P4-S5 are implemented

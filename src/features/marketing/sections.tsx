@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, Circle as CircleIcon, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   ClassroomPreview,
@@ -16,7 +16,6 @@ export const marketingContainer = "mx-auto w-full max-w-[1200px] px-5 sm:px-8";
 /* ------------------------------------------------------------------ heroes */
 
 export function StageHero({
-  eyebrow,
   title,
   description,
   actions,
@@ -24,7 +23,6 @@ export function StageHero({
   children,
   compact = false,
 }: {
-  eyebrow?: ReactNode;
   title: ReactNode;
   description: ReactNode;
   actions?: ReactNode;
@@ -42,14 +40,9 @@ export function StageHero({
         )}
       >
         <div className="mx-auto max-w-3xl text-center">
-          {eyebrow ? (
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] text-indigo-50 uppercase ring-1 ring-white/20 sm:text-[11px] sm:tracking-[0.14em]">
-              {eyebrow}
-            </p>
-          ) : null}
           <h1
             className={cn(
-              "mt-6 font-display font-extrabold tracking-[-0.045em] text-balance",
+              "font-display font-extrabold tracking-[-0.045em] text-balance",
               compact
                 ? "text-[clamp(2.35rem,5vw,4.4rem)] leading-[0.98]"
                 : "text-[clamp(2.75rem,6.2vw,5.25rem)] leading-[0.94]",
@@ -86,7 +79,7 @@ export function StageAction({
     return (
       <a
         href={href}
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/30 px-6 text-[15px] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/30 px-6 text-[15px] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10"
       >
         {children}
       </a>
@@ -95,7 +88,7 @@ export function StageAction({
   return (
     <a
       href={href}
-      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-clay-600 px-6 text-[15px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(180,85,45,0.9)] transition-colors hover:bg-clay-700"
+      className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-clay-600 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-clay-700"
     >
       {children}
     </a>
@@ -104,19 +97,15 @@ export function StageAction({
 
 /**
  * Light hero for the inner public pages. The live site keeps the indigo stage for the home
- * page only; About, For creators and Help open on a white band with a clay or indigo pill.
+ * page only; About, For creators and Help open on a white band.
  */
 export function LightHero({
-  eyebrow,
-  pill = "clay",
   title,
   description,
   actions,
   footnote,
   children,
 }: {
-  eyebrow: ReactNode;
-  pill?: "clay" | "indigo";
   title: ReactNode;
   description: ReactNode;
   actions?: ReactNode;
@@ -127,17 +116,7 @@ export function LightHero({
     <section className="border-b border-rule bg-cotton">
       <div className={cn("py-12 sm:py-16", marketingContainer)}>
         <div className="max-w-3xl">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-              pill === "indigo"
-                ? "bg-indigo-600 text-white"
-                : "bg-clay-50 text-clay-700 ring-1 ring-clay-200",
-            )}
-          >
-            {eyebrow}
-          </span>
-          <h1 className="mt-5 max-w-[18ch] font-display text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.98] font-extrabold tracking-[-0.045em] text-ink text-balance">
+          <h1 className="max-w-[18ch] font-display text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.98] font-extrabold tracking-[-0.045em] text-ink text-balance">
             {title}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
@@ -167,7 +146,7 @@ export function LightAction({
     <a
       href={href}
       className={cn(
-        "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-colors",
+        "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-[14px] font-semibold transition-colors",
         variant === "primary"
           ? "bg-indigo-700 text-white hover:bg-indigo-800"
           : "border border-rule-2 bg-white text-ink hover:border-indigo-200 hover:text-indigo-700",
@@ -181,7 +160,7 @@ export function LightAction({
 export function CategoryStrip({ categories }: { categories: readonly string[] }) {
   return (
     <div className="mx-auto mt-14 max-w-4xl border-t border-white/15 pt-6">
-      <p className="text-center text-[10px] font-semibold tracking-[0.18em] text-indigo-200/80 uppercase">
+      <p className="text-center text-[12px] text-indigo-200/80">
         Learn across the work that is changing
       </p>
       <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
@@ -261,17 +240,13 @@ export function ProductShowcase() {
       />
       <div className={marketingContainer}>
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-indigo-700 uppercase">
-            The platform
-          </p>
-          <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
+          <h2 className="font-display text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
             One place for the whole class.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-ink-2">
             One working home for the discussion, the lessons and the people learning with you.
           </p>
         </div>
-
         <div
           className="mx-auto mt-10 grid max-w-md grid-cols-2 gap-2 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center"
           role="group"
@@ -294,7 +269,6 @@ export function ProductShowcase() {
             </button>
           ))}
         </div>
-
         <div id={"showcase-" + tab.id} className="mt-8" aria-live="polite">
           {/*
             Full container width on purpose: a screenshot of a 1280px screen only stays readable
@@ -304,16 +278,11 @@ export function ProductShowcase() {
             <div aria-hidden="true">
               <Preview />
             </div>
-            <figcaption className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-muted">
-              <span
-                className="mt-1.5 size-1.5 shrink-0 rounded-full bg-indigo-700"
-                aria-hidden="true"
-              />
-              Real screenshot of The Scenes, captured from the running app with example content. Not
-              a customer account or a testimonial.
+            <figcaption className="mt-4 text-[11px] leading-5 text-muted">
+              Screenshot of The Scenes, captured from the running app with example content. Not a
+              customer account or a testimonial.
             </figcaption>
           </figure>
-
           <div className="mx-auto mt-10 grid max-w-[1120px] gap-x-10 gap-y-6 border-t border-rule pt-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
             <div>
               <h3 className="font-display text-[clamp(1.5rem,2.4vw,2rem)] leading-[1.1] font-bold tracking-[-0.03em]">
@@ -344,13 +313,11 @@ export function ProductShowcase() {
 /* --------------------------------------------------------------- sections */
 
 export function SectionIntro({
-  eyebrow,
   title,
   description,
   align = "center",
   className,
 }: {
-  eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   align?: "center" | "left";
@@ -360,17 +327,7 @@ export function SectionIntro({
     <div
       className={cn(align === "center" ? "mx-auto max-w-3xl text-center" : "max-w-3xl", className)}
     >
-      {eyebrow ? (
-        <p
-          className={cn(
-            "text-[11px] font-semibold tracking-[0.18em] text-indigo-700 uppercase",
-            align === "center" && "text-center",
-          )}
-        >
-          {eyebrow}
-        </p>
-      ) : null}
-      <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.5rem)] leading-[1.02] font-bold tracking-[-0.04em] text-ink text-balance">
+      <h2 className="font-display text-[clamp(2rem,4vw,3.5rem)] leading-[1.02] font-bold tracking-[-0.04em] text-ink text-balance">
         {title}
       </h2>
       {description ? (
@@ -388,12 +345,10 @@ export function SectionIntro({
 }
 
 export function EditorialTiles({
-  eyebrow,
   title,
   description,
   items,
 }: {
-  eyebrow: string;
   title: ReactNode;
   description?: ReactNode;
   items: readonly { title: string; body: string; href: string; link: string }[];
@@ -402,28 +357,25 @@ export function EditorialTiles({
     <section className="border-y border-rule bg-paper py-20 sm:py-28">
       <div className={marketingContainer}>
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-          <SectionIntro eyebrow={eyebrow} title={title} align="left" />
+          <SectionIntro title={title} align="left" />
           {description ? (
             <p className="max-w-md text-sm leading-6 text-ink-2 lg:justify-self-end">
               {description}
             </p>
           ) : null}
         </div>
-        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule md:grid-cols-3">
-          {items.map((item, index) => (
-            <article key={item.title} className="flex flex-col bg-white p-7 sm:p-8">
-              <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-indigo-700">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.02em] text-ink">
+        <div className="mt-12 grid gap-x-10 gap-y-8 border-t border-rule pt-8 md:grid-cols-3">
+          {items.map((item) => (
+            <article key={item.title} className="flex flex-col">
+              <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-ink">
                 {item.title}
               </h3>
               <p className="mt-2 flex-1 text-sm leading-6 text-ink-2">{item.body}</p>
               <a
                 href={item.href}
-                className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900"
+                className="mt-6 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900"
               >
-                {item.link} <ArrowUpRight className="h-3.5 w-3.5" />
+                {item.link}
               </a>
             </article>
           ))}
@@ -440,7 +392,6 @@ export function EditorialTiles({
  * half-width column: a 1280px interface squeezed into 560px is unreadable at any size.
  */
 export function FeatureSplit({
-  eyebrow,
   title,
   body,
   bullets,
@@ -449,7 +400,6 @@ export function FeatureSplit({
   tone = "white",
   note,
 }: {
-  eyebrow: string;
   title: ReactNode;
   body: ReactNode;
   bullets: readonly string[];
@@ -469,10 +419,7 @@ export function FeatureSplit({
       <div className={marketingContainer}>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-end lg:gap-16">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-indigo-700 uppercase">
-              {eyebrow}
-            </p>
-            <h2 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,3rem)] leading-[1.04] font-extrabold tracking-[-0.04em] text-ink text-balance">
+            <h2 className="font-display text-[clamp(1.9rem,3.4vw,3rem)] leading-[1.04] font-extrabold tracking-[-0.04em] text-ink text-balance">
               {title}
             </h2>
             <div className="mt-4 max-w-lg text-[15px] leading-7 text-ink-2">{body}</div>
@@ -491,14 +438,13 @@ export function FeatureSplit({
             {link ? (
               <a
                 href={link.href}
-                className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                className="mt-6 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
               >
-                {link.label} <ArrowRight className="h-4 w-4" />
+                {link.label}
               </a>
             ) : null}
           </div>
         </div>
-
         <div className="mx-auto mt-12 max-w-[1040px]">{visual}</div>
         {note ? (
           <p className="mx-auto mt-4 max-w-[1040px] text-[11px] leading-5 text-muted">{note}</p>
@@ -553,7 +499,7 @@ export function FaqSection({
   return (
     <section className="bg-white py-20 sm:py-28">
       <div className={marketingContainer}>
-        <SectionIntro eyebrow="FAQ" title={title} description={description} />
+        <SectionIntro title={title} description={description} />
         <div className="mx-auto mt-10 max-w-3xl border-t border-rule">
           {items.map((item) => (
             <details key={item.question} className="group border-b border-rule">
@@ -576,13 +522,11 @@ export function FaqSection({
 }
 
 export function FinalCTA({
-  eyebrow = "Start here",
   title = "Start with one useful lesson.",
   body = "Open a scene, publish the first lesson and invite the people who already ask you questions.",
   primary = { href: "/register?role=creator", label: "Create your scene" },
   secondary = { href: "/explore", label: "Explore communities" },
 }: {
-  eyebrow?: string;
   title?: string;
   body?: string;
   primary?: { href: string; label: string };
@@ -591,25 +535,22 @@ export function FinalCTA({
   return (
     <section className="border-t border-rule bg-indigo-50 px-5 py-16 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-4xl text-center">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-700 uppercase">
-          {eyebrow}
-        </p>
-        <h2 className="mt-3 font-display text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-ink text-balance">
+        <h2 className="font-display text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-ink text-balance">
           {title}
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-[15px] leading-7 text-ink-2">{body}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
             href={primary.href}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-indigo-700 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-indigo-800"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-indigo-700 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-indigo-800"
           >
-            {primary.label} <ArrowRight className="h-4 w-4" />
+            {primary.label}
           </a>
           <a
             href={secondary.href}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-rule-2 bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:border-indigo-200 hover:text-indigo-700"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-rule-2 bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:border-indigo-200 hover:text-indigo-700"
           >
-            {secondary.label} <ArrowUpRight className="h-4 w-4" />
+            {secondary.label}
           </a>
         </div>
       </div>
@@ -620,16 +561,13 @@ export function FinalCTA({
 export function PrincipleGrid({
   items,
 }: {
-  items: ReadonlyArray<{ index: string; title: string; body: string }>;
+  items: ReadonlyArray<{ title: string; body: string }>;
 }) {
   return (
-    <div className="grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2">
+    <div className="grid gap-x-10 gap-y-8 border-t border-rule pt-8 sm:grid-cols-2">
       {items.map((item) => (
-        <article key={item.title} className="bg-white p-7 sm:p-8">
-          <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-indigo-700">
-            {item.index}
-          </span>
-          <h3 className="mt-4 font-display text-lg font-bold tracking-[-0.02em] text-ink">
+        <article key={item.title}>
+          <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
             {item.title}
           </h3>
           <p className="mt-2 text-sm leading-6 text-ink-2">{item.body}</p>
@@ -647,28 +585,24 @@ export function StatusLedger({
   notLive: { title: string; items: readonly string[] };
 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 sm:p-8">
-        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-emerald-800 uppercase">
-          <CircleIcon className="h-3 w-3 fill-emerald-600 text-emerald-600" /> {live.title}
-        </p>
-        <ul className="mt-4 space-y-2.5">
+    <div className="grid gap-x-10 gap-y-8 border-t border-rule pt-8 md:grid-cols-2">
+      <div>
+        <p className="text-sm font-semibold text-ink">{live.title}</p>
+        <ul className="mt-3 space-y-2.5">
           {live.items.map((item) => (
             <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-ink-2">
-              <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+              <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-indigo-700" />
               {item}
             </li>
           ))}
         </ul>
       </div>
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-6 sm:p-8">
-        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-amber-900 uppercase">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-600" /> {notLive.title}
-        </p>
-        <ul className="mt-4 space-y-2.5">
+      <div>
+        <p className="text-sm font-semibold text-ink">{notLive.title}</p>
+        <ul className="mt-3 space-y-2.5">
           {notLive.items.map((item) => (
             <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-ink-2">
-              <Minus className="mt-1 h-3.5 w-3.5 shrink-0 text-amber-700" />
+              <Minus className="mt-1 h-3.5 w-3.5 shrink-0 text-muted" />
               {item}
             </li>
           ))}
@@ -685,14 +619,11 @@ export function WorkflowSteps({
 }) {
   return (
     <ol className="border-t border-rule">
-      {steps.map((step, index) => (
+      {steps.map((step) => (
         <li
           key={step.title}
-          className="grid gap-4 border-b border-rule py-6 sm:grid-cols-[4rem_1fr_1.1fr] sm:items-baseline sm:gap-8 sm:py-8"
+          className="grid gap-2 border-b border-rule py-6 sm:grid-cols-[1fr_1.1fr] sm:items-baseline sm:gap-8 sm:py-8"
         >
-          <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-indigo-700">
-            {String(index + 1).padStart(2, "0")}
-          </span>
           <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
             {step.title}
           </h3>
@@ -704,12 +635,10 @@ export function WorkflowSteps({
 }
 
 export function DarkStatement({
-  eyebrow,
   title,
   body,
   children,
 }: {
-  eyebrow?: string;
   title: ReactNode;
   body?: ReactNode;
   children?: ReactNode;
@@ -718,12 +647,7 @@ export function DarkStatement({
     <section className="bg-slate-950 py-20 text-white sm:py-24">
       <div className={marketingContainer}>
         <div className="mx-auto max-w-3xl text-center">
-          {eyebrow ? (
-            <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-300 uppercase">
-              {eyebrow}
-            </p>
-          ) : null}
-          <h2 className="mt-3 font-display text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.04] font-extrabold tracking-[-0.04em]">
+          <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.04] font-extrabold tracking-[-0.04em]">
             {title}
           </h2>
           {body ? <p className="mt-4 text-sm leading-7 text-indigo-100/75">{body}</p> : null}
@@ -738,17 +662,10 @@ export function CreatorBand() {
   return (
     <section className="border-b border-rule bg-cotton py-16 sm:py-24">
       <div className={marketingContainer}>
-        <div className="relative isolate overflow-hidden rounded-[28px] bg-slate-950 p-7 pb-10 text-white sm:p-12 sm:pb-12 lg:p-14 lg:pb-0">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -right-24 h-[380px] w-[380px] rounded-full bg-indigo-500/20 blur-[120px]"
-          />
+        <div className="relative isolate overflow-hidden rounded-2xl bg-slate-950 p-7 pb-10 text-white sm:p-12 sm:pb-12 lg:p-14 lg:pb-0">
           <div className="relative">
             <div className="max-w-3xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-clay-600 px-2.5 py-1 text-[11px] font-semibold text-white">
-                For creators and organisations
-              </span>
-              <h2 className="mt-4 font-display text-[clamp(2rem,4vw,3.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
+              <h2 className="font-display text-[clamp(2rem,4vw,3.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
                 Teach with the room you already have.
               </h2>
               <p className="mt-4 max-w-lg text-[15px] leading-7 text-indigo-100/75">
@@ -767,7 +684,7 @@ export function CreatorBand() {
                     key={bullet}
                     className="flex items-start gap-2.5 text-[13px] leading-5 text-indigo-100/85"
                   >
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/10 text-indigo-200">
                       <Check className="h-2.5 w-2.5" />
                     </span>
                     {bullet}
@@ -775,9 +692,7 @@ export function CreatorBand() {
                 ))}
               </ul>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <StageAction href="/register?role=creator">
-                  Open a creator workspace <ArrowRight className="h-4 w-4" />
-                </StageAction>
+                <StageAction href="/register?role=creator">Open a creator workspace</StageAction>
                 <StageAction href="/become-a-teacher" variant="ghost">
                   How creators use The Scenes
                 </StageAction>
@@ -811,13 +726,7 @@ export function PreviewFrame({ children, caption }: { children: ReactNode; capti
     <figure>
       <div aria-hidden="true">{children}</div>
       {caption ? (
-        <figcaption className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-muted">
-          <span
-            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-indigo-700"
-            aria-hidden="true"
-          />
-          {caption}
-        </figcaption>
+        <figcaption className="mt-4 text-[11px] leading-5 text-muted">{caption}</figcaption>
       ) : null}
     </figure>
   );

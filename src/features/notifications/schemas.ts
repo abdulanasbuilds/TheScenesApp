@@ -36,6 +36,8 @@ export const notificationListSchema = z
 
 export const markNotificationReadSchema = z.object({ id: z.string().uuid() }).strict();
 
+export const dismissNotificationSchema = z.object({ id: z.string().uuid() }).strict();
+
 export const markAllNotificationsReadSchema = z.object({}).strict();
 
 export const notificationPreferencesUpdateSchema = notificationPreferencesSchema.strict();

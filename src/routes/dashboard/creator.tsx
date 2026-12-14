@@ -116,12 +116,11 @@ function CreatorDashboardLocalDashboard() {
               </div>
             </div>
             <a href="/dashboard/community" className={buttonClass("secondary", "md")}>
-              Community settings <ArrowRight className="h-4 w-4" />
+              Community settings
             </a>
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         {communities.length ? null : (
           <EmptyState
@@ -130,7 +129,7 @@ function CreatorDashboardLocalDashboard() {
             description="You have not created a community. Analytics, a member directory and earnings all stay empty until one exists."
             action={
               <a href="/dashboard/community" className={buttonClass("primary", "md")}>
-                Set up your community <ArrowRight className="h-4 w-4" />
+                Set up your community
               </a>
             }
           />
@@ -139,7 +138,6 @@ function CreatorDashboardLocalDashboard() {
         <div className="mt-6 empty:hidden">
           <CreatorFirstCourseChecklist />
         </div>
-
         <section className="mt-6 border-t border-slate-200 pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -204,7 +202,7 @@ function CreatorDashboardLocalDashboard() {
                       href={step.href}
                       className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-indigo-700"
                     >
-                      Open <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      Open
                     </a>
                   </span>
                 </li>
@@ -212,7 +210,6 @@ function CreatorDashboardLocalDashboard() {
             })}
           </ol>
         </section>
-
         <p className="mt-6 text-center text-[11px] text-slate-500">
           Live analytics, payments and payouts are coming soon. This workspace never shows
           fabricated numbers.

@@ -10,12 +10,12 @@ the provisioned workspace.
 
 ## What already exists
 
-| Thing              | Where                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| Command center     | https://app.notion.com/p/43078319323c81c9a505ec990c28423d                                       |
-| Master database    | https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e                                       |
-| Data source id     | `43078319-323c-81dc-b4d8-000b9600a641`                                                          |
-| Dashboard page     | https://app.notion.com/p/43078319323c810b8538e67834034b02                                       |
+| Thing           | Where                                                     |
+| --------------- | --------------------------------------------------------- |
+| Command center  | https://app.notion.com/p/43078319323c81c9a505ec990c28423d |
+| Master database | https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e |
+| Data source id  | `43078319-323c-81dc-b4d8-000b9600a641`                    |
+| Dashboard page  | https://app.notion.com/p/43078319323c810b8538e67834034b02 |
 
 The database has all 20 properties, 13 saved views, 5 templates and a dashboard. It is intentionally
 empty until real submissions arrive.
@@ -98,14 +98,14 @@ To turn delivery off without removing the integration, set `"FEEDBACK_PROVIDER":
 
 ## Troubleshooting
 
-| Symptom                                            | Likely cause / fix                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `misconfigured`, missing `NOTION_API_KEY`          | Secret not set on the Worker, or set on the wrong environment.                   |
-| `misconfigured`, missing `NOTION_DATABASE_ID`      | Wrong id, or a data-source id pasted instead of the database id.                 |
-| Health `Ready` but submissions fail `UNAVAILABLE`  | Database not shared with the integration (Step 2), or capabilities not enabled. |
-| `401/403` in logs (`cause: rejected`)              | Token revoked/invalid, or the integration lacks access to the database.          |
-| `404` (`cause: configuration`)                     | `NOTION_DATABASE_ID` points at a page the integration cannot see.                |
-| `400 validation_error` (`cause: configuration`)    | The database schema drifted from the expected property names/options.            |
+| Symptom                                           | Likely cause / fix                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `misconfigured`, missing `NOTION_API_KEY`         | Secret not set on the Worker, or set on the wrong environment.                  |
+| `misconfigured`, missing `NOTION_DATABASE_ID`     | Wrong id, or a data-source id pasted instead of the database id.                |
+| Health `Ready` but submissions fail `UNAVAILABLE` | Database not shared with the integration (Step 2), or capabilities not enabled. |
+| `401/403` in logs (`cause: rejected`)             | Token revoked/invalid, or the integration lacks access to the database.         |
+| `404` (`cause: configuration`)                    | `NOTION_DATABASE_ID` points at a page the integration cannot see.               |
+| `400 validation_error` (`cause: configuration`)   | The database schema drifted from the expected property names/options.           |
 
 The adapter retries network failures, `429` and `5xx` a small bounded number of times. It never retries
 `400/401/403/404`. A failed submission returns the safe `UNAVAILABLE` message and the note stays in the

@@ -136,6 +136,18 @@ export class NotificationRepository {
     return (data ?? []).length;
   }
 
+  /** Dismiss (delete) one of the caller's own notifications. RLS restricts this to their rows. */
+  async dismiss(userId: string, id: string): Promise<number> {
+    const { data, error } = await this.client
+      .from("notifications")
+      .delete()
+      .eq("user_id", userId)
+      .eq("id", id)
+      .select("id");
+    if (error) throw error;
+    return (data ?? []).length;
+  }
+
   /** Returns the number of rows this call marked read. */
   async markAllRead(userId: string, now: string): Promise<number> {
     const { data, error } = await this.client

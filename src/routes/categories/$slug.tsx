@@ -75,7 +75,7 @@ function CategoryPage() {
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href={`/explore?category=${category.slug}`} className={buttonClass("primary", "md")}>
-              Explore this category <ArrowRight className="h-4 w-4" />
+              Explore this category
             </a>
             <a href="/explore" className={buttonClass("secondary", "md")}>
               All categories
@@ -83,7 +83,6 @@ function CategoryPage() {
           </div>
         </div>
       </section>
-
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <h2 className="text-xs font-bold tracking-[0.14em] text-slate-500 uppercase">
           {scoped.length === 1 ? "Community" : "Communities"}
@@ -104,7 +103,7 @@ function CategoryPage() {
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <a href="/register?role=creator" className={buttonClass("primary", "md")}>
-                  Create the first community <ArrowRight className="h-4 w-4" />
+                  Create the first community
                 </a>
                 <Button variant="secondary" onClick={() => window.location.assign("/explore")}>
                   Back to Explore
@@ -114,7 +113,6 @@ function CategoryPage() {
           />
         )}
       </section>
-
       <section className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <h2 className="text-xs font-bold tracking-[0.14em] text-slate-500 uppercase">
@@ -135,7 +133,6 @@ function CategoryPage() {
                   />
                   <span className="truncate text-sm font-semibold text-slate-800">{item.name}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
               </a>
             ))}
           </div>

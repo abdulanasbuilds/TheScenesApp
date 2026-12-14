@@ -16,12 +16,12 @@ under ADR-040. Preserve unrelated work and never use a broad reset/revert.
 
 The Phase 3A packages are **installed and locked at these approved versions**:
 
-| Package | Locked version | Purpose |
-|---|---:|---|
-| `@supabase/supabase-js` | `2.119.0` | user-scoped server Data API/Auth client |
-| `@supabase/ssr` | `0.12.7` | current cookie `getAll/setAll` contract |
-| `supabase` | `3.0.0` dev dependency | pinned local stack/migrations/tests/types |
-| `wrangler` | `4.157.0` dev dependency | newest stable release outside Bun's 24-hour minimum-release-age guard; local `workerd` runtime |
+| Package                 |           Locked version | Purpose                                                                                        |
+| ----------------------- | -----------------------: | ---------------------------------------------------------------------------------------------- |
+| `@supabase/supabase-js` |                `2.119.0` | user-scoped server Data API/Auth client                                                        |
+| `@supabase/ssr`         |                 `0.12.7` | current cookie `getAll/setAll` contract                                                        |
+| `supabase`              |   `3.0.0` dev dependency | pinned local stack/migrations/tests/types                                                      |
+| `wrangler`              | `4.157.0` dev dependency | newest stable release outside Bun's 24-hour minimum-release-age guard; local `workerd` runtime |
 
 No ORM, SQL driver, second validation library, test framework, logging package, HTTP client, Redis, or
 browser Supabase client is added in this slice. Wrangler is local execution tooling only and does not
@@ -186,7 +186,11 @@ import { createServerFn } from "@tanstack/react-start";
 
 export const signUp = createServerFn({ method: "POST" })
   .validator(nonThrowingTypedPassthrough)
-  .handler(withSafeHandler(signUpSchema, async ({ data }) => { /* ... */ }));
+  .handler(
+    withSafeHandler(signUpSchema, async ({ data }) => {
+      /* ... */
+    }),
+  );
 ```
 
 - `nonThrowingTypedPassthrough` only types and forwards the raw input; it never throws.
@@ -338,21 +342,21 @@ preserve redacted summaries.
 
 ### 6.1 Local-mode page/data matrix
 
-| Surface | Real in `supabase-local` | Fixture-labelled / disabled / hidden |
-|---|---|---|
-| public header/root | session viewer | notification count remains fixture-labelled or hidden |
-| Explore | categories, community list, connected course summaries | creators/resources/ranking decorations labelled fixture |
-| public community detail | listed metadata, own membership, join/leave | counts, rating, reviews, rules/highlights hidden unless fixture-labelled |
-| Home | viewer, own communities (including unlisted), My Learning summary | posts/events blocks carry one visible fixture label or are hidden |
-| community shell/index | real metadata/membership; private lock before child content | feed/posts/members/events/leaderboard shown only to allowed members and labelled fixture |
-| classroom/course | real course list, outline, enrolment, progress | ratings/student counts/pricing amounts hidden |
-| lesson | real outline, protected blocks, resources, completion | simulated video remains explicitly simulated |
-| My Learning | real Courses tab and membership-required lock state | Saved and Events tabs labelled not connected |
-| Settings | real mutable profile, read-only handle/email, real logout | email/password change inputs absent/disabled; notifications/privacy/danger labelled local fixture |
-| Onboarding | real viewer and explicit join actions | interests and creator intent explicitly ephemeral |
-| Auth shell/Help | mode-accurate local Auth and service status copy | no claim that all Auth is simulated in local mode |
-| Search | fixture-only in Phase 3A | whole result surface labelled fixture; no live-search claim |
-| Notifications/marketplace/creator profile/dashboard | none beyond root viewer/logout where present | whole feature labelled fixture/not connected; no production claim |
+| Surface                                             | Real in `supabase-local`                                          | Fixture-labelled / disabled / hidden                                                              |
+| --------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| public header/root                                  | session viewer                                                    | notification count remains fixture-labelled or hidden                                             |
+| Explore                                             | categories, community list, connected course summaries            | creators/resources/ranking decorations labelled fixture                                           |
+| public community detail                             | listed metadata, own membership, join/leave                       | counts, rating, reviews, rules/highlights hidden unless fixture-labelled                          |
+| Home                                                | viewer, own communities (including unlisted), My Learning summary | posts/events blocks carry one visible fixture label or are hidden                                 |
+| community shell/index                               | real metadata/membership; private lock before child content       | feed/posts/members/events/leaderboard shown only to allowed members and labelled fixture          |
+| classroom/course                                    | real course list, outline, enrolment, progress                    | ratings/student counts/pricing amounts hidden                                                     |
+| lesson                                              | real outline, protected blocks, resources, completion             | simulated video remains explicitly simulated                                                      |
+| My Learning                                         | real Courses tab and membership-required lock state               | Saved and Events tabs labelled not connected                                                      |
+| Settings                                            | real mutable profile, read-only handle/email, real logout         | email/password change inputs absent/disabled; notifications/privacy/danger labelled local fixture |
+| Onboarding                                          | real viewer and explicit join actions                             | interests and creator intent explicitly ephemeral                                                 |
+| Auth shell/Help                                     | mode-accurate local Auth and service status copy                  | no claim that all Auth is simulated in local mode                                                 |
+| Search                                              | fixture-only in Phase 3A                                          | whole result surface labelled fixture; no live-search claim                                       |
+| Notifications/marketplace/creator profile/dashboard | none beyond root viewer/logout where present                      | whole feature labelled fixture/not connected; no production claim                                 |
 
 An unauthorized visitor to a private/unlisted community child route never receives fixture feed,
 member, event, leaderboard or lesson content. The route renders the approved concealed/locked state

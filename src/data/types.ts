@@ -62,6 +62,7 @@ export type Community = {
   reviews: number;
   pricing: PricingModel;
   privacy: "public" | "private";
+  joinPolicy?: "open" | "invite";
   languages: string[];
   founded: string;
   rules: string[];

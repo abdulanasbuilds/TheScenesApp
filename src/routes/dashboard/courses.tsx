@@ -179,7 +179,6 @@ function CourseManagementLocalEditor() {
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Stat label="Courses" value={courseList.length} hint={`${published} published`} />
@@ -195,7 +194,6 @@ function CourseManagementLocalEditor() {
             hint="Not visible to members"
           />
         </div>
-
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -281,7 +279,7 @@ function CourseManagementLocalEditor() {
                         href={`/c/${course.communitySlug}/classroom/${course.slug}`}
                         className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
                       >
-                        Public page <ArrowUpRight className="h-3.5 w-3.5" />
+                        Public page
                       </a>
                     ) : (
                       <span className="ml-auto text-[10px] font-semibold text-slate-600">
@@ -340,7 +338,6 @@ function CourseManagementLocalEditor() {
           </div>
         </Card>
       </div>
-
       <Modal
         open={importOpen}
         onOpenChange={(open) => {
@@ -385,14 +382,12 @@ function CourseManagementLocalEditor() {
           </div>
         </form>
       </Modal>
-
       <CourseModal
         open={Boolean(editing)}
         onOpenChange={(open) => (!open ? setEditing(null) : undefined)}
         course={editing}
         onSave={saveCourse}
       />
-
       <CreateCourseModal
         open={creating}
         onOpenChange={setCreating}
@@ -572,7 +567,6 @@ function CourseModal({
           />
         </Field>
       </form>
-
       <div className="mt-6 border-t border-slate-200 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -599,7 +593,6 @@ function CourseModal({
             </Button>
           </div>
         </div>
-
         <div className="mt-4 space-y-3">
           {active.modules.map((module, index) => (
             <div key={module.id} className="rounded-xl border border-slate-200">

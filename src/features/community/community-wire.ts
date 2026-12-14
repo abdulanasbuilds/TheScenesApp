@@ -77,6 +77,22 @@ export type MembershipQuestion = Readonly<{
   required: boolean;
 }>;
 
+export type MembershipRequest = Readonly<{
+  id: string;
+  userId: string;
+  displayName: string;
+  handle: string;
+  avatarUrl: string | null;
+  message: string | null;
+  requestedAt: string | null;
+  answers: ReadonlyArray<{ questionId: string; prompt: string; answer: string }>;
+}>;
+
+export type MyMembership = Readonly<{
+  status: "active" | "invited" | "pending" | "paused" | "banned" | "left" | null;
+  role: string | null;
+}>;
+
 export type CommunityLink = Readonly<{
   id: string;
   label: string;

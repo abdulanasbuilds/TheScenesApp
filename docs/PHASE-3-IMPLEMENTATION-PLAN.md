@@ -32,35 +32,35 @@ Rules:
 
 Evidence was gathered from the working tree on 5 November 2026.
 
-| Area | Current reality | Consequence for this plan |
-|---|---|---|
-| Framework | TanStack Start `1.168.27`, React 19, Vite 8, Tailwind 4 | Use the native `createServerFn` / `createStart` APIs, no new framework |
-| Server functions | `createServerFn`, `createMiddleware`, `createStart` all exported by the installed package | No extra server framework needed |
-| Cookie/request helpers | `getCookie`, `setCookie`, `deleteCookie`, `getRequest`, `getRequestHeader`, `setResponseHeader`, `setResponseStatus` exported from `@tanstack/react-start/server` | SSR session cookies are supported natively |
-| Start instance | **Absent.** `src/routeTree.gen.ts` still imports the bare `createStart` type, which confirms no start file is registered | Create `src/start.ts`; explicitly include CSRF because a custom Start instance disables the automatic fallback |
-| Server entry | `src/server.ts` — 5 lines, bare `createStartHandler` | Keep it unchanged; global middleware belongs in `src/start.ts` |
-| Server-only boundary | `vite.config.ts` `importProtection.client.files = ["**/server/**"]` | Provider code under `src/server/**` is already blocked from the client bundle |
-| Path alias | `@/*` → `./src/*` (`tsconfig.json`, `vite.config.ts`) | Keep the alias; no alias changes |
-| Validation library | `zod` **already installed** | No new validation dependency |
-| Database packages | **None.** No `@supabase/*`, `pg`, Drizzle, Prisma, or Kysely anywhere | Add only what the proof needs |
-| Session state | `src/store/app-store.tsx` — in-memory React reducer; resets on reload | Must be split into UI-only state plus server reads |
-| Login | `src/routes/login.tsx` calls `signInDemo(email)` after a 500 ms timer | Replaced by a real server call |
-| Register | `src/routes/register.tsx` calls `signInDemo(values.email)` | Replaced by signup + profile creation |
-| Join/leave | `src/store/app-store.tsx` (`joinCommunity`/`leaveCommunity`) called from `cards.tsx`, `communities/$communityId.tsx`, `community-shell.tsx` | Replaced by one idempotent server command |
-| Enrol | `classroom/$courseId.tsx` → `enroll(course.id)` | Replaced by server command |
-| Lesson complete | `classroom/$courseId/$lessonId.tsx` → `completeLesson(lesson.id)` | Replaced by server command with idempotency |
-| Progress display | `my-learning.tsx` derives progress from client arrays | Replaced by server-derived progress |
-| Local tooling | Docker `29.9.2`, Docker Compose `v5.6.1`, Bun `1.4.4`, Node `26.12.1` present. Docker Desktop engine was **not running** during review. `supabase` CLI and `psql` are not on PATH | Start/verify Docker; pin CLI as a dev dependency; run it with `bunx`; run `psql` inside the DB container |
-| Playwright | 3 viewports (1440×900, 768×1024, 390×844), `waitForApp` hydration gate | Extend existing suites, do not replace them |
-| Baseline verification | Lint, typecheck and build pass. Parallel browser run produced external-font connection errors/timeouts | Remove Google Fonts as a runtime dependency and require a deterministic green baseline before backend wiring |
+| Area                   | Current reality                                                                                                                                                                   | Consequence for this plan                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Framework              | TanStack Start `1.168.27`, React 19, Vite 8, Tailwind 4                                                                                                                           | Use the native `createServerFn` / `createStart` APIs, no new framework                                         |
+| Server functions       | `createServerFn`, `createMiddleware`, `createStart` all exported by the installed package                                                                                         | No extra server framework needed                                                                               |
+| Cookie/request helpers | `getCookie`, `setCookie`, `deleteCookie`, `getRequest`, `getRequestHeader`, `setResponseHeader`, `setResponseStatus` exported from `@tanstack/react-start/server`                 | SSR session cookies are supported natively                                                                     |
+| Start instance         | **Absent.** `src/routeTree.gen.ts` still imports the bare `createStart` type, which confirms no start file is registered                                                          | Create `src/start.ts`; explicitly include CSRF because a custom Start instance disables the automatic fallback |
+| Server entry           | `src/server.ts` — 5 lines, bare `createStartHandler`                                                                                                                              | Keep it unchanged; global middleware belongs in `src/start.ts`                                                 |
+| Server-only boundary   | `vite.config.ts` `importProtection.client.files = ["**/server/**"]`                                                                                                               | Provider code under `src/server/**` is already blocked from the client bundle                                  |
+| Path alias             | `@/*` → `./src/*` (`tsconfig.json`, `vite.config.ts`)                                                                                                                             | Keep the alias; no alias changes                                                                               |
+| Validation library     | `zod` **already installed**                                                                                                                                                       | No new validation dependency                                                                                   |
+| Database packages      | **None.** No `@supabase/*`, `pg`, Drizzle, Prisma, or Kysely anywhere                                                                                                             | Add only what the proof needs                                                                                  |
+| Session state          | `src/store/app-store.tsx` — in-memory React reducer; resets on reload                                                                                                             | Must be split into UI-only state plus server reads                                                             |
+| Login                  | `src/routes/login.tsx` calls `signInDemo(email)` after a 500 ms timer                                                                                                             | Replaced by a real server call                                                                                 |
+| Register               | `src/routes/register.tsx` calls `signInDemo(values.email)`                                                                                                                        | Replaced by signup + profile creation                                                                          |
+| Join/leave             | `src/store/app-store.tsx` (`joinCommunity`/`leaveCommunity`) called from `cards.tsx`, `communities/$communityId.tsx`, `community-shell.tsx`                                       | Replaced by one idempotent server command                                                                      |
+| Enrol                  | `classroom/$courseId.tsx` → `enroll(course.id)`                                                                                                                                   | Replaced by server command                                                                                     |
+| Lesson complete        | `classroom/$courseId/$lessonId.tsx` → `completeLesson(lesson.id)`                                                                                                                 | Replaced by server command with idempotency                                                                    |
+| Progress display       | `my-learning.tsx` derives progress from client arrays                                                                                                                             | Replaced by server-derived progress                                                                            |
+| Local tooling          | Docker `29.9.2`, Docker Compose `v5.6.1`, Bun `1.4.4`, Node `26.12.1` present. Docker Desktop engine was **not running** during review. `supabase` CLI and `psql` are not on PATH | Start/verify Docker; pin CLI as a dev dependency; run it with `bunx`; run `psql` inside the DB container       |
+| Playwright             | 3 viewports (1440×900, 768×1024, 390×844), `waitForApp` hydration gate                                                                                                            | Extend existing suites, do not replace them                                                                    |
+| Baseline verification  | Lint, typecheck and build pass. Parallel browser run produced external-font connection errors/timeouts                                                                            | Remove Google Fonts as a runtime dependency and require a deterministic green baseline before backend wiring   |
 
 ## 2. Dependencies to add
 
-| Package | Type | Why it is required | Rejected alternative |
-|---|---|---|---|
-| `@supabase/supabase-js@2.119.0` | runtime | Official client used server-side with the user's session | Hand-rolled PostgREST calls (fragile, unsupported) |
-| `@supabase/ssr@0.12.7` | runtime | Current `getAll`/`setAll` cookie contract for SSR | `auth-helpers` (superseded), manual cookie forging (insecure) |
-| `supabase@3.0.0` | dev | Local stack, migrations, generated types, pgTAP runner | Global install (unpinned, machine-dependent) |
+| Package                         | Type    | Why it is required                                       | Rejected alternative                                          |
+| ------------------------------- | ------- | -------------------------------------------------------- | ------------------------------------------------------------- |
+| `@supabase/supabase-js@2.119.0` | runtime | Official client used server-side with the user's session | Hand-rolled PostgREST calls (fragile, unsupported)            |
+| `@supabase/ssr@0.12.7`          | runtime | Current `getAll`/`setAll` cookie contract for SSR        | `auth-helpers` (superseded), manual cookie forging (insecure) |
+| `supabase@3.0.0`                | dev     | Local stack, migrations, generated types, pgTAP runner   | Global install (unpinned, machine-dependent)                  |
 
 Versions above were checked against the official npm registry on 5 November 2026. The packages are
 official Supabase packages, MIT licensed, publish npm provenance attestations, and support the current
@@ -155,17 +155,17 @@ environment/CLI setting; the repository is never linked with `supabase link`.
 
 ### 4.3 `supabase/migrations/<timestamp>_profiles.sql`
 
-| Column | Type / constraint |
-|---|---|
-| `id` | `uuid` PK, `references auth.users(id) on delete cascade` |
-| `handle` | `text not null`, unique, lowercase-only, `^[a-z0-9][a-z0-9_-]{2,29}$` |
-| `display_name` | `text not null`, length 2–80 |
-| `headline` | `text`, ≤ 140 |
-| `bio` | `text`, ≤ 2000 |
-| `location` | `text`, ≤ 80 |
-| `avatar_url` | `text`, must match `^https://` when present |
-| `status` | `text not null default 'active'`, in `('active','suspended','deleted')` |
-| timestamps | database-set `created_at`, `updated_at` |
+| Column         | Type / constraint                                                       |
+| -------------- | ----------------------------------------------------------------------- |
+| `id`           | `uuid` PK, `references auth.users(id) on delete cascade`                |
+| `handle`       | `text not null`, unique, lowercase-only, `^[a-z0-9][a-z0-9_-]{2,29}$`   |
+| `display_name` | `text not null`, length 2–80                                            |
+| `headline`     | `text`, ≤ 140                                                           |
+| `bio`          | `text`, ≤ 2000                                                          |
+| `location`     | `text`, ≤ 80                                                            |
+| `avatar_url`   | `text`, must match `^https://` when present                             |
+| `status`       | `text not null default 'active'`, in `('active','suspended','deleted')` |
+| timestamps     | database-set `created_at`, `updated_at`                                 |
 
 Also in this file:
 
@@ -261,6 +261,7 @@ The server does not fetch user URLs in this phase.
 
   Together these make it **structurally impossible** to record progress for a lesson that does not
   belong to the enrolled course — enforced by the database, not by application code;
+
 - `private.has_active_enrollment(uuid)` helper.
 
 RLS: users may read only their own enrolments/progress (progress ownership is derived by joining its
@@ -315,22 +316,22 @@ internal seed schema. Larger synthetic load data is generated separately and nev
 
 ## 5. Server layer (file by file)
 
-| File | Contains | Rule it satisfies |
-|---|---|---|
-| `src/start.ts` | `createStart(...)` with `createCsrfMiddleware({ filter: serverFn })` plus `requestIdMiddleware` as global request middleware | Preserve same-origin protection and per-request correlation |
-| `src/server/env.ts` | Zod-validates `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; URL must be local HTTP (`127.0.0.1`/`localhost`); it has no service/secret-key variable | No silent env invention or accidental hosted target |
-| `src/server/supabase/server-client.ts` | Request-scoped client using current `getCookies()` + `cookies.getAll/setAll`; applies every returned cookie and cache header; no privileged client | Correct SSR refresh/caching and user-scoped RLS |
-| `src/server/supabase/auth.ts` | `getVerifiedClaims()`, `requireUser()`, `signOutCurrentSession()`; identity is verified with `auth.getClaims()`, never authorized from `getSession()` | One trusted authentication decision |
-| `src/server/http/errors.ts` | Internal `AppError` plus a serializable `{ ok, data/error }` result mapper with stable codes (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL`) | No class-serialization assumption or provider detail leak |
-| `src/server/http/request-context.ts` | Request id, correlation, per-request logger bound to the id | Structured logging |
-| `src/server/http/logger.ts` | Structured JSON logs; redaction of emails, tokens and bodies | Privacy-safe observability |
-| `src/server/middleware/request-id.ts` | Generates/accepts `x-request-id`, sets the response header | Traceability |
-| `src/server/middleware/auth.ts` | `createMiddleware({ type: 'function' })` injecting `{ supabase, user }`; every private server function attaches it even when its route has `beforeLoad` | Endpoint authentication boundary |
-| `src/server/db/database.types.ts` | Generated from the local database and committed | Schema/types cannot drift |
-| `src/server/repositories/*.ts` | Thin data access (`profiles`, `communities`, `courses`, `learning`) — the only files that touch Supabase tables | Provider code stays in one layer |
-| `src/server/services/*.ts` | Use-case authorization and invariants (`profile-service`, `community-service`, `course-service`, `learning-service`) | UI never holds authority |
-| `src/features/*/*.schemas.ts` | Client-safe bounded Zod inputs and serializable result DTOs; no provider types | One explicit contract |
-| `src/features/*/*.functions.ts` | Route-importable `createServerFn` wrappers; handlers call server-only services | Validated RPC boundary without importing blocked provider modules into UI |
+| File                                   | Contains                                                                                                                                                                                         | Rule it satisfies                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `src/start.ts`                         | `createStart(...)` with `createCsrfMiddleware({ filter: serverFn })` plus `requestIdMiddleware` as global request middleware                                                                     | Preserve same-origin protection and per-request correlation               |
+| `src/server/env.ts`                    | Zod-validates `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; URL must be local HTTP (`127.0.0.1`/`localhost`); it has no service/secret-key variable                                   | No silent env invention or accidental hosted target                       |
+| `src/server/supabase/server-client.ts` | Request-scoped client using current `getCookies()` + `cookies.getAll/setAll`; applies every returned cookie and cache header; no privileged client                                               | Correct SSR refresh/caching and user-scoped RLS                           |
+| `src/server/supabase/auth.ts`          | `getVerifiedClaims()`, `requireUser()`, `signOutCurrentSession()`; identity is verified with `auth.getClaims()`, never authorized from `getSession()`                                            | One trusted authentication decision                                       |
+| `src/server/http/errors.ts`            | Internal `AppError` plus a serializable `{ ok, data/error }` result mapper with stable codes (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL`) | No class-serialization assumption or provider detail leak                 |
+| `src/server/http/request-context.ts`   | Request id, correlation, per-request logger bound to the id                                                                                                                                      | Structured logging                                                        |
+| `src/server/http/logger.ts`            | Structured JSON logs; redaction of emails, tokens and bodies                                                                                                                                     | Privacy-safe observability                                                |
+| `src/server/middleware/request-id.ts`  | Generates/accepts `x-request-id`, sets the response header                                                                                                                                       | Traceability                                                              |
+| `src/server/middleware/auth.ts`        | `createMiddleware({ type: 'function' })` injecting `{ supabase, user }`; every private server function attaches it even when its route has `beforeLoad`                                          | Endpoint authentication boundary                                          |
+| `src/server/db/database.types.ts`      | Generated from the local database and committed                                                                                                                                                  | Schema/types cannot drift                                                 |
+| `src/server/repositories/*.ts`         | Thin data access (`profiles`, `communities`, `courses`, `learning`) — the only files that touch Supabase tables                                                                                  | Provider code stays in one layer                                          |
+| `src/server/services/*.ts`             | Use-case authorization and invariants (`profile-service`, `community-service`, `course-service`, `learning-service`)                                                                             | UI never holds authority                                                  |
+| `src/features/*/*.schemas.ts`          | Client-safe bounded Zod inputs and serializable result DTOs; no provider types                                                                                                                   | One explicit contract                                                     |
+| `src/features/*/*.functions.ts`        | Route-importable `createServerFn` wrappers; handlers call server-only services                                                                                                                   | Validated RPC boundary without importing blocked provider modules into UI |
 
 ## 6. Server function contracts
 
@@ -338,21 +339,21 @@ Every mutation uses `createServerFn({ method: 'POST' })`; reads use `GET` only w
 Each uses a bounded Zod `validator`, the function-type auth middleware where required, `no-store` for
 private/session results, and the serializable result envelope. Route guards are UX only.
 
-| File | Export | Input (Zod) | Output | Must fail safely when |
-|---|---|---|---|---|
-| `features/auth/auth.functions.ts` | `signUpWithPassword` | bounded email, password, handle, displayName | safe profile; session remains only in cookies | invalid/duplicate identity or handle, weak password |
-| | `signInWithPassword` | bounded email, password | safe profile; session remains only in cookies | bad credentials (identical public message either way) |
-| | `signOutCurrentSession` | — | ok + cleared cookies | invalid/expired session remains signed out |
-| | `getSessionProfile` | — | profile + capabilities or `null` | expired/invalid session |
-| `features/auth/profile.functions.ts` | `updateOwnProfile` | displayName, headline, bio, location, avatarUrl | updated public profile | invalid field or forbidden immutable-field attempt |
-| `features/community/community.functions.ts` | `listCommunities` | opaque cursor, category, visibility-safe filters, limit ≤ 50 | bounded page + next cursor | invalid cursor/filter |
-| | `getCommunityDetail` | slug | community + membership state | not found or not visible (no existence leak) |
-| | `joinCommunity` | slug or id | membership + `created: boolean` | unauthenticated, invite-only, banned |
-| | `leaveCommunity` | slug or id | left state | not a member |
-| `features/learning/course.functions.ts` | `getCourseOutline` | community slug + course slug | accessible outline + enrolment state | not found / not authorized |
-| | `enrolInCourse` | course id | enrolment + `created: boolean` | inaccessible/unpublished |
-| `features/learning/learning.functions.ts` | `completeLesson` | lesson id | authoritative lesson + course progress | no own active enrolment or inaccessible lesson |
-| | `getMyLearning` | cursor, status | bounded enrolment/progress projection | unauthenticated, invalid cursor |
+| File                                        | Export                  | Input (Zod)                                                  | Output                                        | Must fail safely when                                 |
+| ------------------------------------------- | ----------------------- | ------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
+| `features/auth/auth.functions.ts`           | `signUpWithPassword`    | bounded email, password, handle, displayName                 | safe profile; session remains only in cookies | invalid/duplicate identity or handle, weak password   |
+|                                             | `signInWithPassword`    | bounded email, password                                      | safe profile; session remains only in cookies | bad credentials (identical public message either way) |
+|                                             | `signOutCurrentSession` | —                                                            | ok + cleared cookies                          | invalid/expired session remains signed out            |
+|                                             | `getSessionProfile`     | —                                                            | profile + capabilities or `null`              | expired/invalid session                               |
+| `features/auth/profile.functions.ts`        | `updateOwnProfile`      | displayName, headline, bio, location, avatarUrl              | updated public profile                        | invalid field or forbidden immutable-field attempt    |
+| `features/community/community.functions.ts` | `listCommunities`       | opaque cursor, category, visibility-safe filters, limit ≤ 50 | bounded page + next cursor                    | invalid cursor/filter                                 |
+|                                             | `getCommunityDetail`    | slug                                                         | community + membership state                  | not found or not visible (no existence leak)          |
+|                                             | `joinCommunity`         | slug or id                                                   | membership + `created: boolean`               | unauthenticated, invite-only, banned                  |
+|                                             | `leaveCommunity`        | slug or id                                                   | left state                                    | not a member                                          |
+| `features/learning/course.functions.ts`     | `getCourseOutline`      | community slug + course slug                                 | accessible outline + enrolment state          | not found / not authorized                            |
+|                                             | `enrolInCourse`         | course id                                                    | enrolment + `created: boolean`                | inaccessible/unpublished                              |
+| `features/learning/learning.functions.ts`   | `completeLesson`        | lesson id                                                    | authoritative lesson + course progress        | no own active enrolment or inaccessible lesson        |
+|                                             | `getMyLearning`         | cursor, status                                               | bounded enrolment/progress projection         | unauthenticated, invalid cursor                       |
 
 Contract rules: authoritative `user_id`, role, workspace, price and ownership are **never** accepted
 from the client; mutations are idempotent by natural unique key; all lists are cursor-paginated and
@@ -361,20 +362,20 @@ return an access token, refresh token, raw provider session or password field.
 
 ## 7. Client integration (existing files to modify)
 
-| File | Change |
-|---|---|
-| `src/routes/login.tsx` | Replace `signInDemo` with `signInWithPassword`; real pending/error states; remove fake/demo success and use accounts created through signup |
-| `src/routes/register.tsx` | Replace `signInDemo` with `signUpWithPassword`; surface duplicate-email/handle errors; hand off to onboarding |
-| `src/routes/forgot-password.tsx` | Keep local-only, but state honestly that reset email is **not sent** in the proof; never show a fake "email sent" success |
-| `src/routes/onboarding.tsx` | Join recommended communities through `joinCommunity` instead of the synchronous local `joinCommunity` |
-| `src/routes/settings.tsx` | Read profile via `getSessionProfile`; save via `updateOwnProfile`; sign out via `signOutCurrentSession` |
-| `src/components/domain/cards.tsx` | Join/leave through server functions with optimistic UI and rollback on failure |
-| `src/routes/communities/$communityId.tsx` | Same join/leave change |
-| `src/components/layout/community-shell.tsx` | Same join/leave change; sign out via server function |
-| `src/routes/c/$communityId/classroom/$courseId.tsx` | Loader reads outline + enrolment from the server; `enrolInCourse` replaces local `enroll` |
-| `src/routes/c/$communityId/classroom/$courseId/$lessonId.tsx` | Loader reads the signed-in user's progress; `completeLesson` replaces local completion; derived percentage comes from the server |
-| `src/routes/my-learning.tsx` | Replace client-derived progress with `getMyLearning`; keep non-slice tabs (saved resources, events) on fixtures with an explicit "not connected yet" label |
-| `src/store/app-store.tsx` | Reduce to UI-only state (toasts, filters, ephemeral drafts). Remove `signInDemo`, `joinCommunity`, `leaveCommunity`, `enroll`, `completeLesson` mutations. Add a header comment listing what remains fixture-only |
+| File                                                          | Change                                                                                                                                                                                                            |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/routes/login.tsx`                                        | Replace `signInDemo` with `signInWithPassword`; real pending/error states; remove fake/demo success and use accounts created through signup                                                                       |
+| `src/routes/register.tsx`                                     | Replace `signInDemo` with `signUpWithPassword`; surface duplicate-email/handle errors; hand off to onboarding                                                                                                     |
+| `src/routes/forgot-password.tsx`                              | Keep local-only, but state honestly that reset email is **not sent** in the proof; never show a fake "email sent" success                                                                                         |
+| `src/routes/onboarding.tsx`                                   | Join recommended communities through `joinCommunity` instead of the synchronous local `joinCommunity`                                                                                                             |
+| `src/routes/settings.tsx`                                     | Read profile via `getSessionProfile`; save via `updateOwnProfile`; sign out via `signOutCurrentSession`                                                                                                           |
+| `src/components/domain/cards.tsx`                             | Join/leave through server functions with optimistic UI and rollback on failure                                                                                                                                    |
+| `src/routes/communities/$communityId.tsx`                     | Same join/leave change                                                                                                                                                                                            |
+| `src/components/layout/community-shell.tsx`                   | Same join/leave change; sign out via server function                                                                                                                                                              |
+| `src/routes/c/$communityId/classroom/$courseId.tsx`           | Loader reads outline + enrolment from the server; `enrolInCourse` replaces local `enroll`                                                                                                                         |
+| `src/routes/c/$communityId/classroom/$courseId/$lessonId.tsx` | Loader reads the signed-in user's progress; `completeLesson` replaces local completion; derived percentage comes from the server                                                                                  |
+| `src/routes/my-learning.tsx`                                  | Replace client-derived progress with `getMyLearning`; keep non-slice tabs (saved resources, events) on fixtures with an explicit "not connected yet" label                                                        |
+| `src/store/app-store.tsx`                                     | Reduce to UI-only state (toasts, filters, ephemeral drafts). Remove `signInDemo`, `joinCommunity`, `leaveCommunity`, `enroll`, `completeLesson` mutations. Add a header comment listing what remains fixture-only |
 
 Auth/private routes add `beforeLoad`/loader UX guards backed by `getSessionProfile`, but every private
 server function independently attaches auth middleware. `VITE_DATA_MODE` is validated as either
@@ -385,15 +386,15 @@ table re-checks in RLS.
 
 ## 8. Test layer
 
-| File | Purpose |
-|---|---|
-| `supabase/tests/database/*.sql` | Grants, constraints, definer-function direct calls, invariants, and the RLS deny matrix per table/command |
-| `src/features/**/*.test.ts` | Bun unit tests for Zod bounds, cursor codec, URL policy and error mapping |
-| `e2e/auth-flow.spec.ts` | New signup, existing login, logout, expired/invalid session, duplicate-email error |
-| `e2e/learning-flow.spec.ts` | Create account → join → enrol → complete → **reload and new login** → progress persists; second-account direct-call/URL isolation checks |
-| `e2e/route-contract.spec.ts` (existing) | Still must pass; private data must not appear for anonymous visitors |
-| `e2e/visual-contract.spec.ts` (existing) | Unchanged |
-| `e2e/helpers.ts` | Add unique local signup/login helpers; never use a service key or direct Auth-database insert |
+| File                                     | Purpose                                                                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/tests/database/*.sql`          | Grants, constraints, definer-function direct calls, invariants, and the RLS deny matrix per table/command                                |
+| `src/features/**/*.test.ts`              | Bun unit tests for Zod bounds, cursor codec, URL policy and error mapping                                                                |
+| `e2e/auth-flow.spec.ts`                  | New signup, existing login, logout, expired/invalid session, duplicate-email error                                                       |
+| `e2e/learning-flow.spec.ts`              | Create account → join → enrol → complete → **reload and new login** → progress persists; second-account direct-call/URL isolation checks |
+| `e2e/route-contract.spec.ts` (existing)  | Still must pass; private data must not appear for anonymous visitors                                                                     |
+| `e2e/visual-contract.spec.ts` (existing) | Unchanged                                                                                                                                |
+| `e2e/helpers.ts`                         | Add unique local signup/login helpers; never use a service key or direct Auth-database insert                                            |
 
 Security tests also cover forged/expired cookie behavior, CSRF rejection for cross-site server-function
 requests, `Cache-Control: no-store`, direct Data API/RPC calls, column grants, and absence of tokens or
@@ -401,14 +402,14 @@ secret keys in browser bundles/log captures.
 
 ## 9. Build order in waves (each wave gated)
 
-| Wave | Deliverable | Gate command | Rollback |
-|---|---|---|---|
-| 0 | Expanded security policy; checksum-verified full-history/working-tree secret scan; external-font baseline fixed; exact dependencies; `.env.example`; local config; Docker/stack capability | redacted scan report; deterministic existing Playwright suite; `bunx supabase start`; local-only URL check | Remove only newly added local config/dependencies if the stack gate fails; fixture app remains usable |
-| 1 | Timestamped security/schema/command migrations + pgTAP + catalogue seed | `bunx supabase db reset` and `bunx supabase test db` green; direct Data API/RPC deny tests | Reset disposable local DB; no remote migration exists |
-| 2 | Env, SSR client, result mapping, logging, auth/function middleware, CSRF/request ID, generated types | Bun unit tests; typecheck; lint; build; server-only import and CSRF/cache tests | Remove only Wave 2 wiring; fixture data mode remains explicit |
-| 3 | Auth/profile functions + login/register/settings/onboarding wiring | `auth-flow.spec.ts` green on all 3 viewports, including invalid/expired/cross-site cases | Set explicit fixture mode and revert only Wave 3 route calls |
-| 4 | Community + enrolment + lesson-progress functions and route wiring | `learning-flow.spec.ts` and existing regression suites green on all 3 viewports; second-account isolation passes | Set explicit fixture mode and revert only affected route calls |
-| 5 | Representative data/query/load evidence; dump/restore rehearsal; unresolved-functionality register | Section 5 numeric targets, `EXPLAIN (ANALYZE, BUFFERS)`, restore reconciliation, full quality suite | Delete disposable synthetic/restore DB data and evidence containing local identifiers; code remains unchanged |
+| Wave | Deliverable                                                                                                                                                                                | Gate command                                                                                                     | Rollback                                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 0    | Expanded security policy; checksum-verified full-history/working-tree secret scan; external-font baseline fixed; exact dependencies; `.env.example`; local config; Docker/stack capability | redacted scan report; deterministic existing Playwright suite; `bunx supabase start`; local-only URL check       | Remove only newly added local config/dependencies if the stack gate fails; fixture app remains usable         |
+| 1    | Timestamped security/schema/command migrations + pgTAP + catalogue seed                                                                                                                    | `bunx supabase db reset` and `bunx supabase test db` green; direct Data API/RPC deny tests                       | Reset disposable local DB; no remote migration exists                                                         |
+| 2    | Env, SSR client, result mapping, logging, auth/function middleware, CSRF/request ID, generated types                                                                                       | Bun unit tests; typecheck; lint; build; server-only import and CSRF/cache tests                                  | Remove only Wave 2 wiring; fixture data mode remains explicit                                                 |
+| 3    | Auth/profile functions + login/register/settings/onboarding wiring                                                                                                                         | `auth-flow.spec.ts` green on all 3 viewports, including invalid/expired/cross-site cases                         | Set explicit fixture mode and revert only Wave 3 route calls                                                  |
+| 4    | Community + enrolment + lesson-progress functions and route wiring                                                                                                                         | `learning-flow.spec.ts` and existing regression suites green on all 3 viewports; second-account isolation passes | Set explicit fixture mode and revert only affected route calls                                                |
+| 5    | Representative data/query/load evidence; dump/restore rehearsal; unresolved-functionality register                                                                                         | Section 5 numeric targets, `EXPLAIN (ANALYZE, BUFFERS)`, restore reconciliation, full quality suite              | Delete disposable synthetic/restore DB data and evidence containing local identifiers; code remains unchanged |
 
 Each wave ends with `bun test`, `bun run typecheck`, `bun run lint`, `bun run build`,
 `git diff --check`, and a changed-path review before the next wave starts. Database waves additionally

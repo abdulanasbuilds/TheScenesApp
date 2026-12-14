@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Compass } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import {
   DarkStatement,
@@ -35,22 +34,18 @@ export const Route = createFileRoute("/about")({
 
 const principles = [
   {
-    index: "01",
     title: "Practical before polished",
     body: "A lesson earns its place by helping someone do the work. Production quality matters, but it is not the point.",
   },
   {
-    index: "02",
     title: "Mobile is the first screen",
     body: "The classroom has to work on an ordinary phone, on an ordinary connection, without an app store detour.",
   },
   {
-    index: "03",
     title: "African first, not African only",
     body: "We design from the context we know: local trust, direct channels and variable bandwidth. The same rooms are open to the world.",
   },
   {
-    index: "04",
     title: "Honest about the unfinished",
     body: "Payments, the marketplace and push delivery are not live. We would rather say so than dress a roadmap up as a release.",
   },
@@ -75,34 +70,26 @@ function AboutPage() {
   return (
     <PublicShell active="/about">
       <LightHero
-        eyebrow="About The Scenes"
         title={
           <>
             Useful knowledge
-            <br className="hidden sm:block" /> deserves a real room.
+            <br className="hidden sm:block" /> deserves a room of its own.
           </>
         }
         description="The Scenes is an African-first platform for learning, teaching and focused communities. It exists so practitioners can teach what they actually do — and learners can apply it."
         actions={
           <>
-            <LightAction href="/explore">
-              Explore The Scenes <Compass className="h-4 w-4" />
-            </LightAction>
+            <LightAction href="/explore">Explore The Scenes</LightAction>
             <LightAction href="/become-a-teacher" variant="secondary">
-              For creators <ArrowRight className="h-4 w-4" />
+              For creators
             </LightAction>
           </>
         }
       />
-
       <section className="bg-paper py-20 sm:py-28">
         <div className={marketingContainer}>
           <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-            <SectionIntro
-              align="left"
-              eyebrow="Why we exist"
-              title="Built for the people doing the work."
-            />
+            <SectionIntro align="left" title="Built for the people doing the work." />
             <div className="max-w-2xl space-y-4 text-[15px] leading-7 text-ink-2">
               <p className="text-lg leading-8 text-ink">
                 Most online learning is built around watching. You watch a video, a launch, someone
@@ -127,21 +114,14 @@ function AboutPage() {
           </div>
         </div>
       </section>
-
       <DarkStatement
-        eyebrow="The standard"
         title="If it does not help someone do the work, it is decoration."
         body="We use the same test for every screen: does this make the next useful action clearer? That is why the classroom has a next lesson, the community has a member list and the event has a registration — not just a countdown."
       />
-
       <section className="bg-cotton py-20 sm:py-28">
         <div className={marketingContainer}>
           <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-            <SectionIntro
-              align="left"
-              eyebrow="How we build"
-              title="Four rules we keep coming back to."
-            />
+            <SectionIntro align="left" title="Four rules we keep coming back to." />
             <p className="max-w-md text-sm leading-6 text-ink-2 lg:justify-self-end">
               These are constraints, not slogans. They decide what ships and what waits.
             </p>
@@ -151,11 +131,9 @@ function AboutPage() {
           </div>
         </div>
       </section>
-
       <section className="bg-paper py-20 sm:py-28">
         <div className={marketingContainer}>
           <SectionIntro
-            eyebrow="Straight answers"
             title="What is live today."
             description="A platform is defined by what it actually does. This is the current state, not the roadmap."
           />
@@ -193,25 +171,20 @@ function AboutPage() {
           </p>
         </div>
       </section>
-
       <section className="bg-cotton py-20 sm:py-28">
         <div className={marketingContainer}>
           <SectionIntro
             align="left"
-            eyebrow="Who it is for"
             title="Three people we keep in mind."
             description="If a decision works for all three, it is probably the right one."
           />
           <div className="mt-12 grid gap-10 border-t border-rule pt-8 md:grid-cols-3 md:gap-8">
-            {audience.map((item, index) => (
+            {audience.map((item) => (
               <div
                 key={item.title}
                 className="border-rule md:border-l md:pl-8 md:first:border-l-0 md:first:pl-0"
               >
-                <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-indigo-700">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="mt-4 font-display text-lg font-bold tracking-[-0.02em] text-ink">
+                <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-ink-2">{item.body}</p>
@@ -220,7 +193,6 @@ function AboutPage() {
           </div>
         </div>
       </section>
-
       <FaqSection
         title="The questions worth asking us."
         description="If something here is still unclear, the Help centre has more detail — or send us a note."
@@ -247,9 +219,7 @@ function AboutPage() {
           },
         ]}
       />
-
       <FinalCTA
-        eyebrow="The room is open"
         title="Come for the lesson. Stay for the room."
         body="Join a community, finish a course, or open the first scene of your own."
         primary={{ href: "/register", label: "Join free" }}

@@ -208,6 +208,8 @@ export type CreatorCommunity = Readonly<{
   keywords?: string[];
   welcomeMessage?: string;
   welcomeEnabled?: boolean;
+  /** Community rules/guidelines, rendered on the public community page before joining. */
+  rules?: string;
 }>;
 
 export type CreatorWorkspaceSnapshot = {

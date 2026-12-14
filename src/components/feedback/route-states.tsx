@@ -123,7 +123,6 @@ export function NextStepLink({ href, children }: { href: string; children: React
   return (
     <a href={href} className="inline-flex items-center gap-1 text-sm font-bold text-indigo-700">
       {children}
-      <ArrowRight className="h-4 w-4" aria-hidden="true" />
     </a>
   );
 }

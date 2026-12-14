@@ -44,26 +44,26 @@ excludes the email.
 
 ## Behavior guarantees
 
-| Situation | Behavior |
-| --- | --- |
-| `FEEDBACK_PROVIDER` unset | `memory` provider; `local-preview` (never claims delivery) |
-| `FEEDBACK_PROVIDER=whatsapp`, valid number | returns `handoff` with a prepared `wa.me` link |
-| `FEEDBACK_PROVIDER=whatsapp`, number missing/invalid | `misconfigured`; submissions fail closed with `UNAVAILABLE` |
-| `FEEDBACK_PROVIDER=telegram` (retired) | `misconfigured`; no silent channel switch |
-| Fixture/no mode configured | anonymous submission accepted without constructing a Supabase client |
-| Rate limited | `RATE_LIMITED` (unchanged `feedback` policy) |
-| Malformed input | rejected by the shared schema before the provider runs |
+| Situation                                            | Behavior                                                             |
+| ---------------------------------------------------- | -------------------------------------------------------------------- |
+| `FEEDBACK_PROVIDER` unset                            | `memory` provider; `local-preview` (never claims delivery)           |
+| `FEEDBACK_PROVIDER=whatsapp`, valid number           | returns `handoff` with a prepared `wa.me` link                       |
+| `FEEDBACK_PROVIDER=whatsapp`, number missing/invalid | `misconfigured`; submissions fail closed with `UNAVAILABLE`          |
+| `FEEDBACK_PROVIDER=telegram` (retired)               | `misconfigured`; no silent channel switch                            |
+| Fixture/no mode configured                           | anonymous submission accepted without constructing a Supabase client |
+| Rate limited                                         | `RATE_LIMITED` (unchanged `feedback` policy)                         |
+| Malformed input                                      | rejected by the shared schema before the provider runs               |
 
 ## Verification
 
-| Check | Result |
-| --- | --- |
-| `bun run test:unit` | 273 passed, 0 failed (23 files) |
-| `bun run typecheck` | clean |
-| `bun run build` | success |
-| `bunx eslint` on this slice | clean |
-| `bun run lint` (global) | blocked — remaining errors are in files other agents are editing |
-| `e2e/feedback-whatsapp.spec.ts` | 6 passed, 0 failed (desktop, tablet, mobile × link + handoff) |
+| Check                           | Result                                                           |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `bun run test:unit`             | 273 passed, 0 failed (23 files)                                  |
+| `bun run typecheck`             | clean                                                            |
+| `bun run build`                 | success                                                          |
+| `bunx eslint` on this slice     | clean                                                            |
+| `bun run lint` (global)         | blocked — remaining errors are in files other agents are editing |
+| `e2e/feedback-whatsapp.spec.ts` | 6 passed, 0 failed (desktop, tablet, mobile × link + handoff)    |
 
 Browser run used an isolated dev server on port 5050 (port 5000 was held by another agent) with
 `FEEDBACK_PROVIDER=whatsapp` and the founder's number supplied only through the environment. The

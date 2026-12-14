@@ -23,13 +23,13 @@ Evidence: repository documents + live provider pricing fetched 18 November 2026.
 
 ## 1. The model in one page
 
-| | Free | Creator | Studio |
-|---|---|---|---|
-| Monthly price | **$0** | **$29** | **$99** |
-| Platform fee on creator sales | **10%** | **5%** | **2%** |
-| Buyer-paid processing fee | Yes | Yes | Yes |
-| Native media hosting | No (ADR-029) | No (ADR-029) | No (ADR-029) |
-| Currency | USD base; creator picks pricing currency; buyer sees local equivalent | | |
+|                               | Free                                                                  | Creator      | Studio       |
+| ----------------------------- | --------------------------------------------------------------------- | ------------ | ------------ |
+| Monthly price                 | **$0**                                                                | **$29**      | **$99**      |
+| Platform fee on creator sales | **10%**                                                               | **5%**       | **2%**       |
+| Buyer-paid processing fee     | Yes                                                                   | Yes          | Yes          |
+| Native media hosting          | No (ADR-029)                                                          | No (ADR-029) | No (ADR-029) |
+| Currency                      | USD base; creator picks pricing currency; buyer sees local equivalent |              |              |
 
 Three rules make the model work:
 
@@ -49,11 +49,11 @@ between tiers.
 
 The approved ladder creates three distinct economics:
 
-| Upgrade | Break-even monthly sales | Formula |
-|---|---|---|
-| Free → Creator | **$580** | $29 ÷ (10% − 5%) |
-| Creator → Studio | **$2,333** | $70 ÷ (5% − 2%) |
-| Free → Studio | **$1,238** | $99 ÷ (10% − 2%) |
+| Upgrade          | Break-even monthly sales | Formula          |
+| ---------------- | ------------------------ | ---------------- |
+| Free → Creator   | **$580**                 | $29 ÷ (10% − 5%) |
+| Creator → Studio | **$2,333**               | $70 ÷ (5% − 2%)  |
+| Free → Studio    | **$1,238**               | $99 ÷ (10% − 2%) |
 
 **What this means in plain English:** a creator earning under $580/month is better off staying Free.
 Between $580 and $2,333, Creator is the correct plan. Above $2,333, Studio pays for itself through
@@ -62,12 +62,12 @@ the lower commission alone.
 ### 2.1 Honest cost comparison with the retired ladder
 
 | Creator monthly sales | Retired ladder (Pro 3%) | Approved ladder (Creator 5%) | Change |
-|---|---|---|---|
-| $200 | $19 + $6 = **$25** | $29 + $10 = **$39** | +56% |
-| $500 | $19 + $15 = **$34** | $29 + $25 = **$54** | +59% |
-| $1,000 | $49 | **$79** | +61% |
-| $5,000 | $169 | **$279** | +65% |
-| $10,000 | $319 | **$529** | +66% |
+| --------------------- | ----------------------- | ---------------------------- | ------ |
+| $200                  | $19 + $6 = **$25**      | $29 + $10 = **$39**          | +56%   |
+| $500                  | $19 + $15 = **$34**     | $29 + $25 = **$54**          | +59%   |
+| $1,000                | $49                     | **$79**                      | +61%   |
+| $5,000                | $169                    | **$279**                     | +65%   |
+| $10,000               | $319                    | **$529**                     | +66%   |
 
 The approved ladder costs creators roughly **55–65% more** than the retired one across the range.
 That is a deliberate decision, not an accident, and it should be reflected in positioning: The Scenes
@@ -78,16 +78,16 @@ Free-plan creators also pay more: 10% instead of 7%, which is **+43%** at any sa
 
 ### 2.2 Where the ladder is still competitive
 
-| Comparison | Crossover monthly sales | Reading |
-|---|---|---|
-| Free vs Skool Hobby ($9 + 10%) | **never** | Scenes Free is always $9/month cheaper |
-| Free vs Skool Pro ($99 + 2.9%) | **$1,394** | Below this, Scenes Free is cheaper |
-| Free vs Circle Professional ($89 + 2%) | **$1,113** | Below this, Scenes Free is cheaper |
-| Creator vs Skool Hobby | **$400** | Below $400, Skool Hobby is cheaper |
-| Creator vs Skool Pro | **$3,333** | Below this, Scenes Creator is cheaper |
-| Creator vs Circle Professional | **$2,000** | Below this, Scenes Creator is cheaper |
-| Studio vs Skool Pro | **never** | Studio is always cheaper (same $99, lower fee) |
-| Studio vs Circle Business ($199 + 1%) | **$10,000** | Below this, Scenes Studio is cheaper |
+| Comparison                             | Crossover monthly sales | Reading                                        |
+| -------------------------------------- | ----------------------- | ---------------------------------------------- |
+| Free vs Skool Hobby ($9 + 10%)         | **never**               | Scenes Free is always $9/month cheaper         |
+| Free vs Skool Pro ($99 + 2.9%)         | **$1,394**              | Below this, Scenes Free is cheaper             |
+| Free vs Circle Professional ($89 + 2%) | **$1,113**              | Below this, Scenes Free is cheaper             |
+| Creator vs Skool Hobby                 | **$400**                | Below $400, Skool Hobby is cheaper             |
+| Creator vs Skool Pro                   | **$3,333**              | Below this, Scenes Creator is cheaper          |
+| Creator vs Circle Professional         | **$2,000**              | Below this, Scenes Creator is cheaper          |
+| Studio vs Skool Pro                    | **never**               | Studio is always cheaper (same $99, lower fee) |
+| Studio vs Circle Business ($199 + 1%)  | **$10,000**             | Below this, Scenes Studio is cheaper           |
 
 The weak point is clear: **below $400/month, Skool Hobby is cheaper than Scenes Creator.** The Free
 plan is the answer to that segment, and it must stay genuinely usable.
@@ -136,12 +136,12 @@ never revenue.
 
 ### 3.3 What the fee must cover
 
-| Component | Covered by |
-|---|---|
-| Provider collection fee (1.95%) | Buyer-paid processing fee |
+| Component                                       | Covered by                |
+| ----------------------------------------------- | ------------------------- |
+| Provider collection fee (1.95%)                 | Buyer-paid processing fee |
 | Provider FX spread on cross-currency collection | Buyer-paid processing fee |
-| Provider payout/transfer fee | Creator, per ADR-031 |
-| Platform commission | Creator, per plan |
+| Provider payout/transfer fee                    | Creator, per ADR-031      |
+| Platform commission                             | Creator, per plan         |
 
 The processing fee is a **pass-through**, not platform revenue. It must never appear in GMV,
 revenue, or creator earnings.
@@ -160,11 +160,11 @@ checkout goes live.
 
 ### 4.1 Three different currencies, deliberately separated
 
-| Layer | What it is | Who controls it |
-|---|---|---|
-| **Base currency** | USD — platform accounting, plan catalogue, reporting | The Scenes |
-| **Price-of-record currency** | The currency a creator prices their product in | The creator |
-| **Display currency** | The local currency the buyer sees | Auto-detected, with manual override |
+| Layer                        | What it is                                           | Who controls it                     |
+| ---------------------------- | ---------------------------------------------------- | ----------------------------------- |
+| **Base currency**            | USD — platform accounting, plan catalogue, reporting | The Scenes                          |
+| **Price-of-record currency** | The currency a creator prices their product in       | The creator                         |
+| **Display currency**         | The local currency the buyer sees                    | Auto-detected, with manual override |
 
 These are not the same thing, and conflating them is how platforms lose money on FX.
 
@@ -184,17 +184,17 @@ These are not the same thing, and conflating them is how platforms lose money on
 
 ### 4.3 What every order must store
 
-| Field | Example |
-|---|---|
-| `price_of_record_amount_minor` | 10000 |
-| `price_of_record_currency` | USD |
-| `charge_amount_minor` | 10199 |
-| `charge_currency` | GHS |
-| `processing_fee_minor` | 199 |
-| `fx_rate` | 11.778354 |
-| `fx_source` | exchangerate-api |
-| `fx_captured_at` | 2026-11-19T00:02:31Z |
-| `fx_buffer_bps` | 200 |
+| Field                          | Example              |
+| ------------------------------ | -------------------- |
+| `price_of_record_amount_minor` | 10000                |
+| `price_of_record_currency`     | USD                  |
+| `charge_amount_minor`          | 10199                |
+| `charge_currency`              | GHS                  |
+| `processing_fee_minor`         | 199                  |
+| `fx_rate`                      | 11.778354            |
+| `fx_source`                    | exchangerate-api     |
+| `fx_captured_at`               | 2026-11-19T00:02:31Z |
+| `fx_buffer_bps`                | 200                  |
 
 Without these, a refund, dispute or audit six months later is unanswerable.
 
@@ -217,11 +217,11 @@ cedi figure is derived and refreshed.
 
 Because the buyer pays processing, the platform's commission is **not reduced by provider fees**.
 
-| Plan | Commission | Platform keeps | Share of GMV |
-|---|---|---|---|
-| Free | 10% | 10.00% | Full |
-| Creator | 5% | 5.00% | Full |
-| Studio | 2% | 2.00% | Full |
+| Plan    | Commission | Platform keeps | Share of GMV |
+| ------- | ---------- | -------------- | ------------ |
+| Free    | 10%        | 10.00%         | Full         |
+| Creator | 5%         | 5.00%          | Full         |
+| Studio  | 2%         | 2.00%          | Full         |
 
 The 70% margin rule now applies almost entirely to **infrastructure and support**, not to
 transactions. That is the correct place for it.
@@ -257,14 +257,14 @@ Report three separate margins, never a bare "70%":
 
 ### 6.2 Monthly revenue
 
-| Stream | Calculation | Amount |
-|---|---|---|
-| Creator subscriptions | 200 × $29 | $5,800 |
-| Studio subscriptions | 50 × $99 | $4,950 |
-| Free commission | 750 × $500 × 10% | $37,500 |
-| Creator commission | 200 × $500 × 5% | $5,000 |
-| Studio commission | 50 × $500 × 2% | $500 |
-| **Total** | | **$53,750** |
+| Stream                | Calculation      | Amount      |
+| --------------------- | ---------------- | ----------- |
+| Creator subscriptions | 200 × $29        | $5,800      |
+| Studio subscriptions  | 50 × $99         | $4,950      |
+| Free commission       | 750 × $500 × 10% | $37,500     |
+| Creator commission    | 200 × $500 × 5%  | $5,000      |
+| Studio commission     | 50 × $500 × 2%   | $500        |
+| **Total**             |                  | **$53,750** |
 
 No provider fee is deducted: buyers paid it.
 
@@ -272,25 +272,25 @@ Mix: **80% commission, 20% subscription.**
 
 ### 6.3 Monthly infrastructure
 
-| Item | Basis | Cost |
-|---|---|---|
-| Supabase Pro | within 100k MAU / 250 GB egress / 8 GB disk | $25 |
-| Resend Pro | 50,000 emails | $20 |
-| Upstash Redis | small PAYG overage | ~$5 |
-| Cloudflare | free tier per ADR-032 | $0 |
-| R2 | link metadata only | ~$1 |
-| **Total** | | **≈ $51** (range $51–$110) |
+| Item          | Basis                                       | Cost                       |
+| ------------- | ------------------------------------------- | -------------------------- |
+| Supabase Pro  | within 100k MAU / 250 GB egress / 8 GB disk | $25                        |
+| Resend Pro    | 50,000 emails                               | $20                        |
+| Upstash Redis | small PAYG overage                          | ~$5                        |
+| Cloudflare    | free tier per ADR-032                       | $0                         |
+| R2            | link metadata only                          | ~$1                        |
+| **Total**     |                                             | **≈ $51** (range $51–$110) |
 
 **Gross margin: 99.9%.** Adding $1.10 per creator of support cost ($1,100) leaves a **97.9%**
 contribution margin.
 
 ### 6.4 Scale sensitivity
 
-| Creators | Revenue/mo | Infra | Note |
-|---|---|---|---|
-| 10 Free, $0 GMV | $0 | $51 | Pure acquisition cost |
-| 100, $200 GMV, 20% paid | ≈ $2,230 | $51 | Profitable |
-| 1,000, $500 GMV, 25% paid | $53,750 | $51 | Profitable |
+| Creators                  | Revenue/mo | Infra | Note                  |
+| ------------------------- | ---------- | ----- | --------------------- |
+| 10 Free, $0 GMV           | $0         | $51   | Pure acquisition cost |
+| 100, $200 GMV, 20% paid   | ≈ $2,230   | $51   | Profitable            |
+| 1,000, $500 GMV, 25% paid | $53,750    | $51   | Profitable            |
 
 **Platform break-even:** one Free creator selling $500/month generates $50 commission, which covers
 all infrastructure. Unit economics are not the constraint. Distribution and support are.
@@ -299,16 +299,16 @@ all infrastructure. Unit economics are not the constraint. Distribution and supp
 
 ADR-029 stands. Verified inputs if it is reopened:
 
-| Component | Cost |
-|---|---|
-| 100 GB delivered via Bunny, Middle East & Africa | **$6.00/month** |
-| 100 GB stored on Cloudflare R2 | **$1.50/month**, zero egress |
-| 100 GB stored on Bunny | $1.00/month, delivery billed separately |
+| Component                                        | Cost                                    |
+| ------------------------------------------------ | --------------------------------------- |
+| 100 GB delivered via Bunny, Middle East & Africa | **$6.00/month**                         |
+| 100 GB stored on Cloudflare R2                   | **$1.50/month**, zero egress            |
+| 100 GB stored on Bunny                           | $1.00/month, delivery billed separately |
 
-| Architecture | Variable cost | Price at 70% margin |
-|---|---|---|
-| R2 storage + free egress (files) | $1.50 | **$5.00** |
-| Bunny MEA storage + delivery (video) | ~$7–8 | **$23–$27** |
+| Architecture                         | Variable cost | Price at 70% margin |
+| ------------------------------------ | ------------- | ------------------- |
+| R2 storage + free egress (files)     | $1.50         | **$5.00**           |
+| Bunny MEA storage + delivery (video) | ~$7–8         | **$23–$27**         |
 
 A file pack is viable at ~$5. An African video pack cannot be sold at the researched $20 and hold
 70%. Live delivery is **not priced** — no provider has been evaluated. (FD-11)
@@ -328,24 +328,24 @@ to the creator. Only the currency handling needs generalisation.
 
 ### 7.2 Recommended structure
 
-| Feature | Setting |
-|---|---|
-| Default payout | Automatic **weekly batch**, free, Mobile Money |
-| Instant payout | Opt-in, **1% + flat**, plus provider transfer fee (ADR-031) |
-| Standard minimum | **GH₵50** or local equivalent |
-| Instant minimum | **GH₵100** or local equivalent |
-| Availability | Sale + **7 days** (refund/chargeback window) |
-| Default rail | Mobile Money |
-| Bank rail | Opt-in, provider fee passed through |
+| Feature          | Setting                                                     |
+| ---------------- | ----------------------------------------------------------- |
+| Default payout   | Automatic **weekly batch**, free, Mobile Money              |
+| Instant payout   | Opt-in, **1% + flat**, plus provider transfer fee (ADR-031) |
+| Standard minimum | **GH₵50** or local equivalent                               |
+| Instant minimum  | **GH₵100** or local equivalent                              |
+| Availability     | Sale + **7 days** (refund/chargeback window)                |
+| Default rail     | Mobile Money                                                |
+| Bank rail        | Opt-in, provider fee passed through                         |
 
 ### 7.3 Cost to the creator (unchanged from v1)
 
-| Withdrawal | Platform fee | MoMo transfer | Creator pays | Effective |
-|---|---|---|---|---|
-| GH₵50 | GH₵1.50 | GH₵1 | GH₵2.50 | 5.0% |
-| GH₵500 | GH₵6.00 | GH₵1 | GH₵7.00 | 1.4% |
-| GH₵1,000 | GH₵11.00 | GH₵1 | GH₵12.00 | 1.2% |
-| GH₵1,000 bank | GH₵11.00 | GH₵8 | GH₵19.00 | 1.9% |
+| Withdrawal    | Platform fee | MoMo transfer | Creator pays | Effective |
+| ------------- | ------------ | ------------- | ------------ | --------- |
+| GH₵50         | GH₵1.50      | GH₵1          | GH₵2.50      | 5.0%      |
+| GH₵500        | GH₵6.00      | GH₵1          | GH₵7.00      | 1.4%      |
+| GH₵1,000      | GH₵11.00     | GH₵1          | GH₵12.00     | 1.2%      |
+| GH₵1,000 bank | GH₵11.00     | GH₵8          | GH₵19.00     | 1.9%      |
 
 **Currency issue:** ADR-031's flat component is written as GH₵1. Under a USD base with creator-chosen
 currencies, the flat fee must be defined per payout currency (for example, $0.10 or the rounded local
@@ -374,20 +374,20 @@ reconciled daily. Confirm the regulatory position before Phase 7. Not verified h
 
 ### 8.2 Chart of accounts
 
-| Code | Account | Type |
-|---|---|---|
-| 1000 | Provider clearing | Asset |
-| 1100 | Provider receivable (in transit) | Asset |
-| 2000 | Creator payable (per-creator sub-ledger) | Liability |
-| 2100 | Platform revenue — subscriptions | Revenue |
-| 2110 | Platform revenue — commission | Revenue |
-| 2120 | Platform revenue — instant payout fees | Revenue |
+| Code | Account                                      | Type      |
+| ---- | -------------------------------------------- | --------- |
+| 1000 | Provider clearing                            | Asset     |
+| 1100 | Provider receivable (in transit)             | Asset     |
+| 2000 | Creator payable (per-creator sub-ledger)     | Liability |
+| 2100 | Platform revenue — subscriptions             | Revenue   |
+| 2110 | Platform revenue — commission                | Revenue   |
+| 2120 | Platform revenue — instant payout fees       | Revenue   |
 | 2150 | **Buyer-paid processing fee (pass-through)** | Liability |
-| 2200 | Tax payable | Liability |
-| 4000 | Provider fees expense | Expense |
-| 4100 | Refunds and chargebacks | Expense |
-| 4200 | FX gain/loss | Expense |
-| 4300 | Rounding gain/loss | Expense |
+| 2200 | Tax payable                                  | Liability |
+| 4000 | Provider fees expense                        | Expense   |
+| 4100 | Refunds and chargebacks                      | Expense   |
+| 4200 | FX gain/loss                                 | Expense   |
+| 4300 | Rounding gain/loss                           | Expense   |
 
 `2150` must always net to zero. If it does not, the pass-through is leaking and the platform is
 absorbing a fee it said it would not absorb.
@@ -398,27 +398,27 @@ absorbing a fee it said it would not absorb.
 
 **On charge:**
 
-| Account | Debit | Credit |
-|---|---|---|
-| 1100 Provider receivable | 101.99 | |
-| 2150 Buyer-paid processing fee | | 1.99 |
-| 2000 Creator payable | | 100.00 |
+| Account                        | Debit  | Credit |
+| ------------------------------ | ------ | ------ |
+| 1100 Provider receivable       | 101.99 |        |
+| 2150 Buyer-paid processing fee |        | 1.99   |
+| 2000 Creator payable           |        | 100.00 |
 
 **On settlement:**
 
-| Account | Debit | Credit |
-|---|---|---|
-| 2150 Buyer-paid processing fee | 1.99 | |
-| 1100 Provider receivable | | 1.99 |
-| 1000 Provider clearing | 100.00 | |
-| 1100 Provider receivable | | 100.00 |
+| Account                        | Debit  | Credit |
+| ------------------------------ | ------ | ------ |
+| 2150 Buyer-paid processing fee | 1.99   |        |
+| 1100 Provider receivable       |        | 1.99   |
+| 1000 Provider clearing         | 100.00 |        |
+| 1100 Provider receivable       |        | 100.00 |
 
 **On commission:**
 
-| Account | Debit | Credit |
-|---|---|---|
-| 2000 Creator payable | 5.00 | |
-| 2110 Commission revenue | | 5.00 |
+| Account                 | Debit | Credit |
+| ----------------------- | ----- | ------ |
+| 2000 Creator payable    | 5.00  |        |
+| 2110 Commission revenue |       | 5.00   |
 
 Creator payable ends at **$95.00**. Commission revenue **$5.00**. `2150` nets to **zero**. Provider
 fees never touch profit and loss.
@@ -450,23 +450,23 @@ Never bill from a number the platform cannot verify against provider records.
 
 ## 10. Data model (proposed, not implemented)
 
-| Table | Purpose | Key constraints |
-|---|---|---|
-| `plans` | Plan catalogue | `code` unique; versioned |
-| `plan_prices` | Price per currency and interval | `(plan_id, currency, interval, effective_from)` unique |
-| `fee_policies` | Commission rate history | `(plan_id, effective_from)` unique |
-| `subscriptions` | Creator subscription state | `provider_ref` unique |
-| `orders` | A sale | stores price-of-record, charge, fee and FX fields |
-| `charges` | Provider collection attempt | `(provider, provider_event_id)` unique |
-| `ledger_entries` | Double-entry rows | append-only, balanced per `transaction_id` |
-| `payouts` | Withdrawals | status, rail, currency, timestamps |
-| `payout_items` | Payout ↔ ledger links | prevents double payment |
-| `refunds` | Refunds | reversing entries |
-| `disputes` | Chargebacks | liability owner recorded |
-| `usage_events` / `usage_periods` | Future metering | append-only |
-| `entitlement_grants` | Referral rewards | separate from usage/capacity |
-| `fx_rates` | Rate per transaction | `(pair, captured_at)` unique |
-| `currency_settings` | Supported currencies and rounding increments | unique `currency` |
+| Table                            | Purpose                                      | Key constraints                                        |
+| -------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| `plans`                          | Plan catalogue                               | `code` unique; versioned                               |
+| `plan_prices`                    | Price per currency and interval              | `(plan_id, currency, interval, effective_from)` unique |
+| `fee_policies`                   | Commission rate history                      | `(plan_id, effective_from)` unique                     |
+| `subscriptions`                  | Creator subscription state                   | `provider_ref` unique                                  |
+| `orders`                         | A sale                                       | stores price-of-record, charge, fee and FX fields      |
+| `charges`                        | Provider collection attempt                  | `(provider, provider_event_id)` unique                 |
+| `ledger_entries`                 | Double-entry rows                            | append-only, balanced per `transaction_id`             |
+| `payouts`                        | Withdrawals                                  | status, rail, currency, timestamps                     |
+| `payout_items`                   | Payout ↔ ledger links                        | prevents double payment                                |
+| `refunds`                        | Refunds                                      | reversing entries                                      |
+| `disputes`                       | Chargebacks                                  | liability owner recorded                               |
+| `usage_events` / `usage_periods` | Future metering                              | append-only                                            |
+| `entitlement_grants`             | Referral rewards                             | separate from usage/capacity                           |
+| `fx_rates`                       | Rate per transaction                         | `(pair, captured_at)` unique                           |
+| `currency_settings`              | Supported currencies and rounding increments | unique `currency`                                      |
 
 Secrets never live in application data. No `api_credentials JSONB`.
 
@@ -493,31 +493,31 @@ Never delete content on downgrade. Never auto-charge after cancellation.
 
 ### 12.1 Resolved by the founder on 19 November 2026
 
-| ID | Decision | Resolution |
-|---|---|---|
-| FD-01 | Which ladder ships | **Free 10% · Creator $29/5% · Studio $99/2%.** ADR-030 retired. |
-| FD-02 | Who pays the processor fee | **The buyer.** Not the creator, not the platform. |
-| FD-03 | Currency anchor | **USD base.** Creators choose pricing currency; buyers get auto-detected local currency. |
+| ID    | Decision                   | Resolution                                                                               |
+| ----- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| FD-01 | Which ladder ships         | **Free 10% · Creator $29/5% · Studio $99/2%.** ADR-030 retired.                          |
+| FD-02 | Who pays the processor fee | **The buyer.** Not the creator, not the platform.                                        |
+| FD-03 | Currency anchor            | **USD base.** Creators choose pricing currency; buyers get auto-detected local currency. |
 
 ### 12.2 Still open
 
-| ID | Decision | Recommendation | Blocks |
-|---|---|---|---|
-| FD-04 | Promote Studio at launch? | Publish all three; promote Creator | Go-to-market |
-| FD-05 | Payout schedule | Weekly default + paid instant | Phase 7 |
-| FD-06 | Default payout rail | Mobile Money | Phase 7 |
-| FD-07 | Withdrawal minimums | GH₵50 / GH₵100 instant | Phase 7 |
-| FD-08 | Availability hold | 7 days | Phase 7 |
-| FD-09 | Refund / chargeback liability | Creator, with evidence and appeal | **Phase 7** |
-| FD-10 | Enterprise timing | Phase 10 | Roadmap |
-| FD-11 | Native media add-on | Defer; files-only if reopened | Roadmap |
-| FD-12 | Corrected `/pricing` copy | Applied in this revision — confirm | Public copy |
-| FD-13 | Margin definition + FX review trigger | Adopt section 5.1 and 5% drift rule | Finance |
-| FD-14 | Buyer-fee presentation | Separate line; included in price where surcharging is banned | **Checkout** |
-| FD-15 | FX buffer and rounding increments | 2% buffer, round up, per-currency increment | Checkout |
-| FD-16 | Launch currency list | USD, GHS, NGN, KES, ZAR, GBP, EUR (provider-dependent) | Checkout |
-| FD-17 | Payout flat fee in non-GHS currencies | Local equivalent, rounded up | Phase 7 |
-| FD-18 | Free-plan member cap | Keep 100, or remove the cap | Product |
+| ID    | Decision                              | Recommendation                                               | Blocks       |
+| ----- | ------------------------------------- | ------------------------------------------------------------ | ------------ |
+| FD-04 | Promote Studio at launch?             | Publish all three; promote Creator                           | Go-to-market |
+| FD-05 | Payout schedule                       | Weekly default + paid instant                                | Phase 7      |
+| FD-06 | Default payout rail                   | Mobile Money                                                 | Phase 7      |
+| FD-07 | Withdrawal minimums                   | GH₵50 / GH₵100 instant                                       | Phase 7      |
+| FD-08 | Availability hold                     | 7 days                                                       | Phase 7      |
+| FD-09 | Refund / chargeback liability         | Creator, with evidence and appeal                            | **Phase 7**  |
+| FD-10 | Enterprise timing                     | Phase 10                                                     | Roadmap      |
+| FD-11 | Native media add-on                   | Defer; files-only if reopened                                | Roadmap      |
+| FD-12 | Corrected `/pricing` copy             | Applied in this revision — confirm                           | Public copy  |
+| FD-13 | Margin definition + FX review trigger | Adopt section 5.1 and 5% drift rule                          | Finance      |
+| FD-14 | Buyer-fee presentation                | Separate line; included in price where surcharging is banned | **Checkout** |
+| FD-15 | FX buffer and rounding increments     | 2% buffer, round up, per-currency increment                  | Checkout     |
+| FD-16 | Launch currency list                  | USD, GHS, NGN, KES, ZAR, GBP, EUR (provider-dependent)       | Checkout     |
+| FD-17 | Payout flat fee in non-GHS currencies | Local equivalent, rounded up                                 | Phase 7      |
+| FD-18 | Free-plan member cap                  | Keep 100, or remove the cap                                  | Product      |
 
 ---
 
@@ -561,17 +561,17 @@ Still not claimed anywhere:
 
 ## 15. Risks
 
-| Risk | Severity | Mitigation |
-|---|---|---|
-| Buyer-paid fee is a surcharge in some markets | **High** | FD-14; include in price where banned |
-| Higher take rate slows creator acquisition | **High** | Free tier remains the entry point; measure |
-| Cross-currency FX loss | Medium | Upward rounding buffer; store rate per order |
-| Creator prices in one currency, pays out in another | Medium | Disclose conversion at payout; FD-17 |
-| Holding creator funds | **High** | Sub-ledger, daily reconciliation, legal review |
-| Chargeback liability unassigned | **High** | FD-09 before Phase 7 |
-| Native video economics in Africa | **High** | Stay on ADR-029 |
-| Ghana tax/levy treatment | **High** | Accountant confirmation; not verified here |
-| No capacity evidence (ADR-041) | Medium | Blocks launch claims, not this model |
+| Risk                                                | Severity | Mitigation                                     |
+| --------------------------------------------------- | -------- | ---------------------------------------------- |
+| Buyer-paid fee is a surcharge in some markets       | **High** | FD-14; include in price where banned           |
+| Higher take rate slows creator acquisition          | **High** | Free tier remains the entry point; measure     |
+| Cross-currency FX loss                              | Medium   | Upward rounding buffer; store rate per order   |
+| Creator prices in one currency, pays out in another | Medium   | Disclose conversion at payout; FD-17           |
+| Holding creator funds                               | **High** | Sub-ledger, daily reconciliation, legal review |
+| Chargeback liability unassigned                     | **High** | FD-09 before Phase 7                           |
+| Native video economics in Africa                    | **High** | Stay on ADR-029                                |
+| Ghana tax/levy treatment                            | **High** | Accountant confirmation; not verified here     |
+| No capacity evidence (ADR-041)                      | Medium   | Blocks launch claims, not this model           |
 
 ### Unverified
 
@@ -584,13 +584,13 @@ Still not claimed anywhere:
 
 ## 16. What changed in this revision
 
-| Item | v1 | v2 |
-|---|---|---|
-| Ladder | $19/$39, 7%/3% | **Free 10%, Creator $29/5%, Studio $99/2%** |
-| Processing fee | Creator or platform (open) | **Buyer** |
-| Currency | USD/GH₵ pairs | **USD base, creator choice, auto-detect** |
-| Code | Not touched | `types.ts`, `seed.ts`, `pricing.tsx`, `help.tsx`, `creator.tsx`, `commerce.tsx` updated |
-| ADR | Proposed | **ADR-047, superseding ADR-030** |
+| Item           | v1                         | v2                                                                                      |
+| -------------- | -------------------------- | --------------------------------------------------------------------------------------- |
+| Ladder         | $19/$39, 7%/3%             | **Free 10%, Creator $29/5%, Studio $99/2%**                                             |
+| Processing fee | Creator or platform (open) | **Buyer**                                                                               |
+| Currency       | USD/GH₵ pairs              | **USD base, creator choice, auto-detect**                                               |
+| Code           | Not touched                | `types.ts`, `seed.ts`, `pricing.tsx`, `help.tsx`, `creator.tsx`, `commerce.tsx` updated |
+| ADR            | Proposed                   | **ADR-047, superseding ADR-030**                                                        |
 
 Verification performed: `npm run typecheck` passes; no remaining `3%`, `7%`, `$19`, `$39`, `GH₵300`,
 `GH₵620`, `Pro Plus` or `pro-plus` references remain in `src/`.

@@ -96,19 +96,19 @@ These are **engineering proof targets**, not production forecasts or promises. T
 record the machine, Docker/CLI/database versions, dataset size, warm-up, command, duration, concurrency,
 and raw result location so the numbers are reproducible.
 
-| Measure | Local proof target |
-|---|---|
-| Representative data | 10,000 profiles; 500 workspaces; 1,000 communities; 2,000 courses; 20,000 lessons; 25,000 community memberships; 30,000 enrolments; 150,000 progress rows |
-| Bounded list defaults/maxima | 24 default; 50 hard maximum; keyset cursor only for growing lists |
-| Request mix | 80% reads / 20% idempotent writes across catalogue, membership, enrolment and progress paths |
-| Sustained run | 25 concurrent sessions, 25 requests/second for 5 minutes after warm-up |
-| End-to-end latency | reads p95 ≤ 500 ms and p99 ≤ 1,000 ms; writes p95 ≤ 750 ms and p99 ≤ 1,500 ms on the documented local machine |
-| Database latency | approved indexed queries p95 ≤ 75 ms after warm-up; no unexplained sequential scan over a growing membership/enrolment/progress table |
-| Error rate | < 1% unexpected 5xx/transport errors; expected validation/auth denials are reported separately |
-| Correctness under retry | zero duplicate memberships, enrolments, completions, or audit events for the tested command/retry keys |
-| Bounded overload | a short 100-concurrent-request probe may slow or reject cleanly, but must not corrupt state, leak data, exhaust the app permanently, or produce unhandled process failures |
-| Reset/recovery | clean reset + seed ≤ 10 minutes; local logical restore ≤ 15 minutes; row-count/checksum reconciliation passes |
-| Cost | $0 provider spend; local CPU, peak memory, database size, and Docker disk use are recorded |
+| Measure                      | Local proof target                                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Representative data          | 10,000 profiles; 500 workspaces; 1,000 communities; 2,000 courses; 20,000 lessons; 25,000 community memberships; 30,000 enrolments; 150,000 progress rows                  |
+| Bounded list defaults/maxima | 24 default; 50 hard maximum; keyset cursor only for growing lists                                                                                                          |
+| Request mix                  | 80% reads / 20% idempotent writes across catalogue, membership, enrolment and progress paths                                                                               |
+| Sustained run                | 25 concurrent sessions, 25 requests/second for 5 minutes after warm-up                                                                                                     |
+| End-to-end latency           | reads p95 ≤ 500 ms and p99 ≤ 1,000 ms; writes p95 ≤ 750 ms and p99 ≤ 1,500 ms on the documented local machine                                                              |
+| Database latency             | approved indexed queries p95 ≤ 75 ms after warm-up; no unexplained sequential scan over a growing membership/enrolment/progress table                                      |
+| Error rate                   | < 1% unexpected 5xx/transport errors; expected validation/auth denials are reported separately                                                                             |
+| Correctness under retry      | zero duplicate memberships, enrolments, completions, or audit events for the tested command/retry keys                                                                     |
+| Bounded overload             | a short 100-concurrent-request probe may slow or reject cleanly, but must not corrupt state, leak data, exhaust the app permanently, or produce unhandled process failures |
+| Reset/recovery               | clean reset + seed ≤ 10 minutes; local logical restore ≤ 15 minutes; row-count/checksum reconciliation passes                                                              |
+| Cost                         | $0 provider spend; local CPU, peak memory, database size, and Docker disk use are recorded                                                                                 |
 
 If the available local machine cannot sustain this dataset, the report records the largest completed
 dataset and the exact resource constraint. That is a failed/unresolved capacity criterion, not a reason
@@ -180,22 +180,22 @@ Detailed rationale and later-phase boundaries are in `docs/DATA-LAYER-RESEARCH.m
 
 ### Phase 3 tables
 
-| Table | Purpose | Critical constraints |
-|---|---|---|
-| `profiles` | application/public profile linked to Auth | Auth ID primary/foreign key; unique normalized handle; no email/role/secret fields; status not client writable |
-| `workspaces` | stable creator/tenant root | constrained kind/status; created-by identity |
-| `workspace_memberships` | scoped creator-team authorization | unique workspace/user; controlled role/status; owner invariant |
-| `categories` | expandable taxonomy | unique normalized slug; active/sort state |
-| `communities` | public/private learning community | workspace FK; unique slug; privacy/publication checks |
-| `community_categories` | community taxonomy | unique pair; at most one primary category |
-| `community_memberships` | learner/manager access | unique community/user; controlled role/status |
-| `courses` | workspace-owned curriculum | optional community FK; scoped slug; status checks |
-| `course_modules` | ordered course section | unique course/position |
-| `lessons` | ordered learning unit | unique module/position; versioned content shape |
-| `lesson_resources` | validated external learning link | lesson FK; kind/order; safe URL policy |
-| `course_enrollments` | learner access/state | unique course/user; controlled status/source |
-| `lesson_progress` | learner lesson state | unique enrolment/lesson; lesson belongs to enrolled course |
-| `private.audit_events` | privileged/security-relevant history | append-only; no direct Data API grants; controlled command/trigger inserts only |
+| Table                   | Purpose                                   | Critical constraints                                                                                           |
+| ----------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `profiles`              | application/public profile linked to Auth | Auth ID primary/foreign key; unique normalized handle; no email/role/secret fields; status not client writable |
+| `workspaces`            | stable creator/tenant root                | constrained kind/status; created-by identity                                                                   |
+| `workspace_memberships` | scoped creator-team authorization         | unique workspace/user; controlled role/status; owner invariant                                                 |
+| `categories`            | expandable taxonomy                       | unique normalized slug; active/sort state                                                                      |
+| `communities`           | public/private learning community         | workspace FK; unique slug; privacy/publication checks                                                          |
+| `community_categories`  | community taxonomy                        | unique pair; at most one primary category                                                                      |
+| `community_memberships` | learner/manager access                    | unique community/user; controlled role/status                                                                  |
+| `courses`               | workspace-owned curriculum                | optional community FK; scoped slug; status checks                                                              |
+| `course_modules`        | ordered course section                    | unique course/position                                                                                         |
+| `lessons`               | ordered learning unit                     | unique module/position; versioned content shape                                                                |
+| `lesson_resources`      | validated external learning link          | lesson FK; kind/order; safe URL policy                                                                         |
+| `course_enrollments`    | learner access/state                      | unique course/user; controlled status/source                                                                   |
+| `lesson_progress`       | learner lesson state                      | unique enrolment/lesson; lesson belongs to enrolled course                                                     |
+| `private.audit_events`  | privileged/security-relevant history      | append-only; no direct Data API grants; controlled command/trigger inserts only                                |
 
 ### Data conventions
 
@@ -264,19 +264,19 @@ Detailed rationale and later-phase boundaries are in `docs/DATA-LAYER-RESEARCH.m
 Exact TypeScript/Zod schemas must be written before each endpoint/server function. The first contract
 set is:
 
-| Operation | Input | Output | Important failures |
-|---|---|---|---|
-| `signUpWithPassword` | bounded email, password, handle, display name | safe profile/result; cookies set server-side | duplicate/invalid identity or handle, weak password |
-| `signInWithPassword` | bounded email, password | safe profile/result; cookies set server-side | invalid credentials (one public message) |
-| `signOutCurrentSession` | session only | ok; cookies cleared | invalid/expired session remains safely signed out |
-| `getSessionProfile` | session only | public-safe profile + scoped capabilities | unauthenticated, profile missing |
-| `updateOwnProfile` | display name, headline, bio, location, avatar URL | updated public-safe profile | invalid field or forbidden mutation; handle/status are immutable in this slice |
-| `listCommunities` | cursor, category, visibility-safe filters | bounded page + next cursor | invalid cursor/filter |
-| `joinCommunity` | community ID/slug | membership and whether it was newly created | unauthenticated, private/invite required, blocked |
-| `getCourse` | course ID/slug | accessible course/module/lesson outline | not found or not authorized without resource leak |
-| `enrolInCourse` | course ID | existing/new enrolment | inaccessible/unpublished course |
-| `completeLesson` | lesson ID | authoritative lesson/course progress | wrong course or no active own enrolment |
-| `getMyLearning` | cursor/status | bounded enrolment/progress projection | unauthenticated, invalid cursor |
+| Operation               | Input                                             | Output                                       | Important failures                                                             |
+| ----------------------- | ------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `signUpWithPassword`    | bounded email, password, handle, display name     | safe profile/result; cookies set server-side | duplicate/invalid identity or handle, weak password                            |
+| `signInWithPassword`    | bounded email, password                           | safe profile/result; cookies set server-side | invalid credentials (one public message)                                       |
+| `signOutCurrentSession` | session only                                      | ok; cookies cleared                          | invalid/expired session remains safely signed out                              |
+| `getSessionProfile`     | session only                                      | public-safe profile + scoped capabilities    | unauthenticated, profile missing                                               |
+| `updateOwnProfile`      | display name, headline, bio, location, avatar URL | updated public-safe profile                  | invalid field or forbidden mutation; handle/status are immutable in this slice |
+| `listCommunities`       | cursor, category, visibility-safe filters         | bounded page + next cursor                   | invalid cursor/filter                                                          |
+| `joinCommunity`         | community ID/slug                                 | membership and whether it was newly created  | unauthenticated, private/invite required, blocked                              |
+| `getCourse`             | course ID/slug                                    | accessible course/module/lesson outline      | not found or not authorized without resource leak                              |
+| `enrolInCourse`         | course ID                                         | existing/new enrolment                       | inaccessible/unpublished course                                                |
+| `completeLesson`        | lesson ID                                         | authoritative lesson/course progress         | wrong course or no active own enrolment                                        |
+| `getMyLearning`         | cursor/status                                     | bounded enrolment/progress projection        | unauthenticated, invalid cursor                                                |
 
 Contract rules:
 
@@ -294,15 +294,15 @@ Contract rules:
 
 ## 10. Authorization matrix
 
-| Action | Visitor | Signed-in non-member | Active member/learner | Workspace/community manager | Platform service/admin |
-|---|---:|---:|---:|---:|---:|
-| Read published public metadata | Yes | Yes | Yes | Yes | Explicit path |
-| Read private community/course | No | No | Yes when entitled | Yes within scope | Audited explicit path |
-| Join public community | No | Yes | Idempotent | Not needed | No impersonation by default |
-| Update profile | No | Own only | Own only | Own only | Support workflow only |
-| Enrol in included course | No | If course accessible | Idempotent | Own learner account only | No impersonation by default |
-| Read/write lesson progress | No | Own enrolment only | Own enrolment only | Aggregates only unless policy says otherwise | Audited explicit path |
-| Change scoped roles | No | No | No | Allowed hierarchy only | Elevated auth + audit |
+| Action                         | Visitor | Signed-in non-member | Active member/learner |                  Workspace/community manager |      Platform service/admin |
+| ------------------------------ | ------: | -------------------: | --------------------: | -------------------------------------------: | --------------------------: |
+| Read published public metadata |     Yes |                  Yes |                   Yes |                                          Yes |               Explicit path |
+| Read private community/course  |      No |                   No |     Yes when entitled |                             Yes within scope |       Audited explicit path |
+| Join public community          |      No |                  Yes |            Idempotent |                                   Not needed | No impersonation by default |
+| Update profile                 |      No |             Own only |              Own only |                                     Own only |       Support workflow only |
+| Enrol in included course       |      No | If course accessible |            Idempotent |                     Own learner account only | No impersonation by default |
+| Read/write lesson progress     |      No |   Own enrolment only |    Own enrolment only | Aggregates only unless policy says otherwise |       Audited explicit path |
+| Change scoped roles            |      No |                   No |                    No |                       Allowed hierarchy only |       Elevated auth + audit |
 
 For every table/operation, tests must cover anonymous, owner, permitted member, signed-in stranger and
 elevated principal where applicable.

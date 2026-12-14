@@ -14,6 +14,13 @@ export default tseslint.config(
       ".cache",
       ".playwright",
       ".audit",
+      // Local/generated output that never belongs to source review: Wrangler's bundled worker
+      // cache, TanStack's scratch output and ad-hoc probe folders. Linting these made a full
+      // `eslint .` run crawl through megabytes of generated bundles.
+      ".wrangler",
+      ".tanstack",
+      ".tmp-webpush-probe",
+      ".phase3-artifacts",
       "node_modules",
       "db/database.types.ts",
       // Generated design-variant artifacts. `.hallmark/` is scratch tooling output and

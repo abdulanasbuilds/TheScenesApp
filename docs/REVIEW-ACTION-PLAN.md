@@ -23,6 +23,7 @@
 **Risk Level:** CRITICAL — Repository is public with old history
 
 **Actions Required:**
+
 1. Use checksum-verified official Gitleaks v8.30.1 from https://github.com/gitleaks/gitleaks
 2. Run full history scan with 100% secret redaction
 3. Scan the current working tree separately
@@ -33,6 +34,7 @@
 8. Review and close 16 open pull requests
 
 **Completion Criteria:**
+
 - [x] Working-tree Gitleaks scan shows zero findings
 - [x] Full-history scan completed (13 redacted legacy findings)
 - [ ] All historical hosted Supabase credentials revoked/rotated by the account owner
@@ -49,13 +51,14 @@
 
 **Found Conflicts:**
 
-| Document | Native Hosting? | Pro Storage | Free Fee | Status |
-|---|---|---|---|---|
-| RES-002 (Oct 31) | ✅ YES — 300GB Pro, 1TB Pro Plus | 300GB | — | OLD |
-| PRICING-MONETIZATION.md | ❌ NO — external only | N/A | TBD/5%/7% | CORRECTED? |
-| PRICING-COST-RESEARCH.md (Oct 29) | ❌ NO — not recommended | N/A | 5% | RESEARCH |
+| Document                          | Native Hosting?                  | Pro Storage | Free Fee  | Status     |
+| --------------------------------- | -------------------------------- | ----------- | --------- | ---------- |
+| RES-002 (Oct 31)                  | ✅ YES — 300GB Pro, 1TB Pro Plus | 300GB       | —         | OLD        |
+| PRICING-MONETIZATION.md           | ❌ NO — external only            | N/A         | TBD/5%/7% | CORRECTED? |
+| PRICING-COST-RESEARCH.md (Oct 29) | ❌ NO — not recommended          | N/A         | 5%        | RESEARCH   |
 
 **Math Problems Found:**
+
 - 300GB at $0.015/GB = $4.50/month cost (Pro price $19 → 76% margin, below 70% rule)
 - 1TB at $0.015/GB = $15/month cost (Pro Plus price $39 → 61% margin, FAILS 70% rule)
 - Month-1 revenue: stated $570, actual $770 (30% error)
@@ -64,6 +67,7 @@
 - Paystack GH₵3 transfer fee makes "free" payouts unprofitable on small amounts
 
 **FOUNDER DECISIONS REQUIRED:**
+
 1. **Do Pro/Pro Plus include native video & file hosting?**
    - Option A: NO (external embedding only) → keeps 85%+ margins
    - Option B: YES (limited quotas) → requires reduced storage limits
@@ -78,6 +82,7 @@
    - With or without native hosting?
 
 **Actions After Decisions:**
+
 1. Create single authoritative COST-MODEL.md (use new document provided)
 2. Mark PRICING-COST-RESEARCH.md as SUPERSEDED with date
 3. Update PRICING-MONETIZATION.md to match decisions
@@ -85,6 +90,7 @@
 5. Rebuild revenue projections with corrected math
 
 **Completion Criteria:**
+
 - [ ] Founder decisions documented
 - [ ] Single cost model document created
 - [ ] All pricing docs aligned
@@ -99,11 +105,13 @@
 **Risk Level:** HIGH — Missing 10+ critical decisions
 
 **Missing Decisions:**
+
 - OPD-005 through OPD-014 (text says "continued unchanged" but missing)
 - OPD-016 (Free plan fee)
 - RES-003 example (dollar amounts show backslash instead)
 
 **Actions Required:**
+
 1. Check Git history for original OPD-005 to OPD-014 text
 2. Restore from commit history or founder's notes
 3. Fix RES-003 transaction example
@@ -111,6 +119,7 @@
 5. Add OPD-016 for Free plan fee decision
 
 **Completion Criteria:**
+
 - [ ] All OPD-005 to OPD-014 restored
 - [ ] OPD-016 added
 - [ ] RES-003 example corrected
@@ -124,6 +133,7 @@
 **Risk Level:** MEDIUM — local checks pass; clean-clone/CI reproducibility remains unproven
 
 **Current state:**
+
 - `src/` exists and the Phase 2 frontend is accepted
 - `typecheck` exists and passes
 - Bun 1.4.4 is pinned through `packageManager`
@@ -132,11 +142,13 @@
 - clean-clone/CI reproduction remains to be verified
 
 **Actions Required:**
+
 1. Verify a clean checkout/fresh install reproduces lint, typecheck, build and tests.
 2. Confirm CI uses Bun and the frozen lockfile.
 3. Add a runtime-version file only if CI/hosting evidence requires it.
 
 **Completion Criteria:**
+
 - [x] Single lockfile (bun.lock only)
 - [x] packageManager field set
 - [x] typecheck script added
@@ -151,6 +163,7 @@
 **Risk Level:** MEDIUM — May hit Cloudflare limits, untested
 
 **Problems Found:**
+
 - Docs say "static hosting only" (Cloudflare Pages free)
 - Setup builds Workers server app (10ms CPU limit, 3MB size)
 - SSR typically uses 10-20ms per request (would exceed free limit)
@@ -158,6 +171,7 @@
 - Nitro adapter is beta version
 
 **Actions Required:**
+
 1. **Founder Decision:** Pages (static) or Workers (server)?
 2. Build app with `bun run build`
 3. Measure:
@@ -170,6 +184,7 @@
 8. Prebuild marketing pages as static where possible
 
 **Completion Criteria:**
+
 - [ ] Hosting decision documented
 - [ ] Build measurements recorded
 - [ ] Nitro version pinned
@@ -184,6 +199,7 @@
 **Risk Level:** MEDIUM — Data loss risk, no backups
 
 **Problems Found:**
+
 - Free tier pauses after 7 days inactivity
 - No automatic backups on free tier
 - Only 2 projects allowed
@@ -191,6 +207,7 @@
 - No backup/restore test documented
 
 **Actions Required:**
+
 1. **Founder Decision:** Budget for Supabase Pro ($25/month) for production
 2. Create PRODUCTION-MINIMUM.md document specifying:
    - Supabase Pro required for live site
@@ -203,6 +220,7 @@
 6. Define 450MB write-stop procedure (who monitors, who acts)
 
 **Completion Criteria:**
+
 - [ ] Production minimum documented
 - [ ] Supabase Pro budgeted
 - [ ] Backup test passed
@@ -217,6 +235,7 @@
 **Risk Level:** HIGH — Financial loss, incorrect accounting
 
 **Problems Found:**
+
 - Sample code: check then add (race condition)
 - No transaction protection (can credit twice)
 - Rewards like "+5,000 live minutes" = entire free tier pool
@@ -227,6 +246,7 @@
 - Four different status lists across docs
 
 **Actions Required:**
+
 1. Wait for 4.2 pricing decision (affects reward types)
 2. Redesign reward data model:
    - Store as list of grants (not total)
@@ -239,6 +259,7 @@
 7. Remove impossible rewards (5,000 minutes if free tier can't provide)
 
 **Completion Criteria:**
+
 - [ ] Pricing decision made (4.2 complete)
 - [ ] Ledger-style data model designed
 - [ ] Atomic crediting implemented
@@ -254,6 +275,7 @@
 **Risk Level:** MEDIUM — Imports break, secret leak risk
 
 **Problems Found:**
+
 - Docs say routes in `src/app/routes`
 - TanStack Start default: `src/routes`
 - Styles: `src/styles/globals.css` (docs) vs `src/styles.css` (config)
@@ -262,6 +284,7 @@
 - Naming: docs say PascalCase, examples use kebab-case
 
 **Actions Required:**
+
 1. Pick ONE folder layout:
    - Option A: Follow TanStack Start defaults (`src/routes`, `src/styles.css`)
    - Option B: Customize config to match docs
@@ -273,6 +296,7 @@
 7. Remove provider-specific adapter names until providers chosen
 
 **Completion Criteria:**
+
 - [ ] Single folder layout documented
 - [ ] Docs and config aligned
 - [ ] `*.server.ts` protection tested
@@ -287,6 +311,7 @@
 **Risk Level:** MEDIUM — Agent confusion, contradictions
 
 **Problems Found:**
+
 - ~235KB across 24+ files
 - Multiple indexes disagree (docs/README.md vs FOLDER-STRUCTURE.md)
 - Checkmarks/symbols damaged (? instead of ✓, garbage characters)
@@ -297,6 +322,7 @@
 - No CLAUDE.md (needed for Claude Code 2.1.277+)
 
 **Actions Required:**
+
 1. Create single authoritative index in docs/README.md
 2. Fix UTF-8 encoding:
    - Re-save all .md files as UTF-8 with BOM
@@ -309,6 +335,7 @@
 7. Remove "self-hosting" claim or design it properly
 
 **Completion Criteria:**
+
 - [ ] Single index, all links work
 - [ ] UTF-8 encoding verified
 - [ ] Checkmarks fixed across all files
@@ -325,6 +352,7 @@
 **Risk Level:** CRITICAL — Security gaps before payments/content
 
 **Missing Security Rules:**
+
 - Embedded content policy (YouTube/Docs links are "anyone with link")
 - Paid content leak prevention
 - Script injection sanitization
@@ -339,6 +367,7 @@
 - Incident response plan
 
 **Actions Required:**
+
 1. Expand SECURITY-RULES.md with numbered, testable rules
 2. Create permission table:
    - Roles: learner, creator, community_owner, moderator, admin
@@ -353,6 +382,7 @@
 7. **LEGAL REVIEW REQUIRED:** Money-handling licenses for Ghana/Nigeria before Phase 7
 
 **Completion Criteria:**
+
 - [x] SECURITY-RULES.md expanded (numbered, testable rules)
 - [x] Permission table complete for Phase 3
 - [x] Embed/external-link policy documented
@@ -369,6 +399,7 @@
 **Status:** NOT STARTED
 
 **Problems:**
+
 - Only Phases 1-2 have exit tests
 - Storage mentioned Phase 3, R2 arrives Phase 4
 - Password reset needs Resend (Phase 4) but login is Phase 3
@@ -394,6 +425,7 @@
 ## Progress Tracking
 
 ### Completion Status
+
 - [ ] 4.1 Scan complete; historical credential revocation/rotation confirmation pending
 - [ ] 4.2 Pricing conflicts (BLOCKED: founder decisions)
 - [ ] 4.3 Lost decisions
@@ -406,6 +438,7 @@
 - [x] 4.10 Security rules
 
 ### Blocker Summary
+
 - ✅ **Pricing direction resolved for current planning:** ADR-029–030; later payment implementation
   still requires a current cost-model check
 - 🔴 **Blocking Phase 3A implementation:** final revision-3 technical review and local-isolation Wave 0

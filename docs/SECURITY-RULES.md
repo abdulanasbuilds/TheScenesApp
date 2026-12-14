@@ -53,21 +53,21 @@ introduces a new trust boundary.
 Phase 3 implements only the learner proof. Creator role management, platform administration,
 moderation, payments, and impersonation remain out of scope.
 
-| Resource/action | Visitor | Signed-in stranger | Active member/learner | Scoped manager | Platform admin/service |
-|---|---:|---:|---:|---:|---:|
-| Read published listed catalogue metadata, regardless of content privacy | Allow | Allow | Allow | Allow | No special bypass needed |
-| Read unlisted/concealed community/course metadata | Deny | Deny | Allow only in own active scope | Allow only in managed scope | Deferred audited path |
-| Read public profile projection (`id,handle,display_name,headline,bio,location`) | Allow | Allow | Allow | Allow | No special bypass needed |
-| Read private account/profile fields | Deny | Own only | Own only | Own only | Deferred support/legal path |
-| Update profile | Deny | Own allowed fields only | Own allowed fields only | Own allowed fields only | Deferred |
-| Join/rejoin published listed public open community | Deny | Self only | Idempotent self operation | Not required | No impersonation |
-| Join unlisted/invite/private community | Deny | Concealed deny | Existing active membership no-op only | Seed/setup only | Deferred |
-| Leave community | Deny | Own absent/left is safe no-op | Own active member → left | Manager path deferred | No impersonation |
-| Enrol in included accessible course | Deny | Self only | Idempotent self operation | Own learner account only | No impersonation |
-| Read own enrolment/completion history | Deny | Own only | Own only | No individual learner access in Phase 3A | Deferred audited path |
-| Read non-preview lesson body/resources or complete lesson | Deny | Active enrolment + active course-community membership | Same | No individual learner access in Phase 3A | Deferred audited path |
-| Create/edit catalogue or role assignments | Deny | Deny | Deny | Seed/setup only in Phase 3 | Deferred |
-| Read or write audit history directly | Deny | Deny | Deny | Deny | Deferred controlled tooling |
+| Resource/action                                                                 | Visitor |                                    Signed-in stranger |                 Active member/learner |                           Scoped manager |      Platform admin/service |
+| ------------------------------------------------------------------------------- | ------: | ----------------------------------------------------: | ------------------------------------: | ---------------------------------------: | --------------------------: |
+| Read published listed catalogue metadata, regardless of content privacy         |   Allow |                                                 Allow |                                 Allow |                                    Allow |    No special bypass needed |
+| Read unlisted/concealed community/course metadata                               |    Deny |                                                  Deny |        Allow only in own active scope |              Allow only in managed scope |       Deferred audited path |
+| Read public profile projection (`id,handle,display_name,headline,bio,location`) |   Allow |                                                 Allow |                                 Allow |                                    Allow |    No special bypass needed |
+| Read private account/profile fields                                             |    Deny |                                              Own only |                              Own only |                                 Own only | Deferred support/legal path |
+| Update profile                                                                  |    Deny |                               Own allowed fields only |               Own allowed fields only |                  Own allowed fields only |                    Deferred |
+| Join/rejoin published listed public open community                              |    Deny |                                             Self only |             Idempotent self operation |                             Not required |            No impersonation |
+| Join unlisted/invite/private community                                          |    Deny |                                        Concealed deny | Existing active membership no-op only |                          Seed/setup only |                    Deferred |
+| Leave community                                                                 |    Deny |                         Own absent/left is safe no-op |              Own active member → left |                    Manager path deferred |            No impersonation |
+| Enrol in included accessible course                                             |    Deny |                                             Self only |             Idempotent self operation |                 Own learner account only |            No impersonation |
+| Read own enrolment/completion history                                           |    Deny |                                              Own only |                              Own only | No individual learner access in Phase 3A |       Deferred audited path |
+| Read non-preview lesson body/resources or complete lesson                       |    Deny | Active enrolment + active course-community membership |                                  Same | No individual learner access in Phase 3A |       Deferred audited path |
+| Create/edit catalogue or role assignments                                       |    Deny |                                                  Deny |                                  Deny |               Seed/setup only in Phase 3 |                    Deferred |
+| Read or write audit history directly                                            |    Deny |                                                  Deny |                                  Deny |                                     Deny | Deferred controlled tooling |
 
 16. **SEC-016 — Test principal classes.** Every Phase 3 table/command tests anonymous, owner, allowed
     member, signed-in stranger, paused/banned member, and elevated/setup identities where relevant.
@@ -279,12 +279,12 @@ moderation, payments, and impersonation remain out of scope.
 - [ ] Private/session responses are non-cacheable and refresh cookies propagate correctly.
 - [ ] Every exposed table has explicit grants, RLS, and allow/deny pgTAP coverage.
 - [ ] Every definer function has pinned search path, explicit ownership checks, narrow execute grants,
-  and direct-call negative tests.
+      and direct-call negative tests.
 - [ ] Cross-user, cross-community, cross-workspace, and cross-course attacks fail without existence
-  leaks.
+      leaks.
 - [ ] Structured content and external URL rules pass validation/XSS tests.
 - [ ] Logs and browser bundles contain no password, token, cookie, secret key, SQL text, or sensitive
-  body.
+      body.
 - [ ] Local reset, dump, and restore are exercised and evidence is recorded.
 
 ## 13. Deferred legal/production decisions

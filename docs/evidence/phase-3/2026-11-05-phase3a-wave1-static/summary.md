@@ -28,13 +28,13 @@ The execution procedure is `docs/PHASE-3-VERIFICATION-RUNBOOK.md` §5.
 
 ## 2. Verification actually performed
 
-| Check | Command | Result |
-|---|---|---|
-| TypeScript (app config) | `bun run typecheck` | exit 0 |
-| ESLint | `bun run lint` | exit 0 |
-| Bun unit tests | `bun run test:unit` | 126 passed, 0 failed, 12 files |
-| Whitespace/diff check | `git diff --check` | clean |
-| Policy/index name scan | static extraction of `create policy` / `create index` | no duplicate policy names per table; no duplicate index names |
+| Check                   | Command                                               | Result                                                        |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------------- |
+| TypeScript (app config) | `bun run typecheck`                                   | exit 0                                                        |
+| ESLint                  | `bun run lint`                                        | exit 0                                                        |
+| Bun unit tests          | `bun run test:unit`                                   | 126 passed, 0 failed, 12 files                                |
+| Whitespace/diff check   | `git diff --check`                                    | clean                                                         |
+| Policy/index name scan  | static extraction of `create policy` / `create index` | no duplicate policy names per table; no duplicate index names |
 
 These checks validate the TypeScript wrapper, its tests, the documentation build inputs, and basic
 file hygiene. They do **not** execute any SQL.
@@ -44,19 +44,19 @@ file hygiene. They do **not** execute any SQL.
 Each item below was reviewed by reading the migration set against the contract. None is a runtime
 claim.
 
-| Contract requirement | Static evidence |
-|---|---|
-| Dependency-ordered migrations; no edits after application | `0001` schemas/default ACLs → `0002` profiles/auth trigger → `0003` helpers → catalogue tables → memberships/enrolments → `0018` commands. The set is unapplied and therefore still editable in this commit. |
-| Every exposed table pairs grants, RLS, and indexes | 15 exposed tables enable RLS, revoke table-level client DML, grant exact columns, and carry the contract indexes. `0001`/`0002` pgTAP suites assert the ACL and RLS coverage. |
-| Bounds and CHECK constraints | Every text/range/enum field in §3 has a named CHECK; composite FKs enforce course/community/workspace consistency. `0001_schema_constraints_test.sql` covers representative rejections. |
-| Definer helpers and commands pin `search_path = ''` | `0002`, `0003`, and `0018` use `security definer` + `set search_path = ''`; `0002_acl_grants_test.sql` scans the named functions. |
-| No automatic EXECUTE for `PUBLIC`/`anon`/`authenticated` | `0001` revokes default function EXECUTE for `postgres` in `public`/`private`; each function is explicitly revoked/granted. `0002_acl_grants_test.sql` scans project functions. |
-| Caller-bound commands; no actor/role/status/timestamp input | `0018` derives `auth.uid()`, requires an active profile, rejects null `request_id`, and grants EXECUTE only to `authenticated`. |
-| Idempotency and one audit event per real transition | `0018` uses `INSERT ... ON CONFLICT ... RETURNING` for absent rows and a locked conditional update for `left → active`; audit inserts occur only on `changed = true`. `0005_commands_test.sql` asserts the state machine and audit counts. |
-| Deterministic seed | `seed.sql` fixes all UUIDs, slugs, positions, and timestamps; the profile touch trigger is disabled only for the administrative timestamp backfill and re-enabled before commit. The fingerprint query restricts catalogue Auth rows to `@catalogue.invalid`. |
-| Draft/archived rows are not exposed through membership | `0006` now grants members only `status = 'published'` communities; `0009` requires a visible parent community in addition to membership. `0003_rls_matrix_test.sql` adds a draft-community + published-course case for an active member and an editor. |
-| Preview versus protected content | `0013`/`0014` expose preview rows to visible lessons and protected rows only through `private.can_access_course_content`, which requires an active profile, active own enrolment, and active community membership. |
-| Seed actors cannot log in | Seed Auth rows have no password hash, identity, or session; `0004_seed_trigger_test.sql` asserts all three and the integration suite attempts a real password sign-in. |
+| Contract requirement                                        | Static evidence                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency-ordered migrations; no edits after application   | `0001` schemas/default ACLs → `0002` profiles/auth trigger → `0003` helpers → catalogue tables → memberships/enrolments → `0018` commands. The set is unapplied and therefore still editable in this commit.                                                  |
+| Every exposed table pairs grants, RLS, and indexes          | 15 exposed tables enable RLS, revoke table-level client DML, grant exact columns, and carry the contract indexes. `0001`/`0002` pgTAP suites assert the ACL and RLS coverage.                                                                                 |
+| Bounds and CHECK constraints                                | Every text/range/enum field in §3 has a named CHECK; composite FKs enforce course/community/workspace consistency. `0001_schema_constraints_test.sql` covers representative rejections.                                                                       |
+| Definer helpers and commands pin `search_path = ''`         | `0002`, `0003`, and `0018` use `security definer` + `set search_path = ''`; `0002_acl_grants_test.sql` scans the named functions.                                                                                                                             |
+| No automatic EXECUTE for `PUBLIC`/`anon`/`authenticated`    | `0001` revokes default function EXECUTE for `postgres` in `public`/`private`; each function is explicitly revoked/granted. `0002_acl_grants_test.sql` scans project functions.                                                                                |
+| Caller-bound commands; no actor/role/status/timestamp input | `0018` derives `auth.uid()`, requires an active profile, rejects null `request_id`, and grants EXECUTE only to `authenticated`.                                                                                                                               |
+| Idempotency and one audit event per real transition         | `0018` uses `INSERT ... ON CONFLICT ... RETURNING` for absent rows and a locked conditional update for `left → active`; audit inserts occur only on `changed = true`. `0005_commands_test.sql` asserts the state machine and audit counts.                    |
+| Deterministic seed                                          | `seed.sql` fixes all UUIDs, slugs, positions, and timestamps; the profile touch trigger is disabled only for the administrative timestamp backfill and re-enabled before commit. The fingerprint query restricts catalogue Auth rows to `@catalogue.invalid`. |
+| Draft/archived rows are not exposed through membership      | `0006` now grants members only `status = 'published'` communities; `0009` requires a visible parent community in addition to membership. `0003_rls_matrix_test.sql` adds a draft-community + published-course case for an active member and an editor.        |
+| Preview versus protected content                            | `0013`/`0014` expose preview rows to visible lessons and protected rows only through `private.can_access_course_content`, which requires an active profile, active own enrolment, and active community membership.                                            |
+| Seed actors cannot log in                                   | Seed Auth rows have no password hash, identity, or session; `0004_seed_trigger_test.sql` asserts all three and the integration suite attempts a real password sign-in.                                                                                        |
 
 ## 4. What remains unverified
 

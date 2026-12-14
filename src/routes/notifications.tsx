@@ -10,12 +10,18 @@ import {
   MessageCircle,
   UserRound,
   Users,
+  X,
 } from "lucide-react";
 import { MemberShell } from "@/components/layout/member-shell";
 import { Avatar, Badge, Button, Card, Chip, EmptyState } from "@/components/ui";
 import { getMember, creators } from "@/data/seed";
-import { NOTIFICATION_PAGE_SIZE, type NotificationItem } from "@/features/notifications/contracts";
 import {
+  NOTIFICATION_PAGE_SIZE,
+  NOTIFICATION_CATEGORY_BY_TYPE,
+  type NotificationItem,
+} from "@/features/notifications/contracts";
+import {
+  dismissNotification,
   getNotificationsPage,
   markAllNotificationsRead,
   markNotificationRead,
@@ -51,11 +57,35 @@ const kindIcons = {
   system: Bell,
 };
 
-const connectedKindIcons = {
+const connectedKindIcons: Record<NotificationItem["type"], typeof Bell> = {
   community_joined: Users,
+  community_invitation: Users,
+  membership_request: Users,
+  membership_approved: Users,
+  membership_rejected: Users,
+  new_member: Users,
+  new_post: MessageCircle,
+  new_comment: MessageCircle,
+  new_reply: MessageCircle,
+  mention: UserRound,
+  reaction: MessageCircle,
   course_enrolled: BookOpen,
+  course_published: BookOpen,
+  lesson_published: BookOpen,
+  course_update: BookOpen,
+  learning_reminder: BookOpen,
+  course_completed: CheckCircle2,
   lesson_completed: CheckCircle2,
+  session_scheduled: CalendarDays,
+  session_reminder: CalendarDays,
+  session_rescheduled: CalendarDays,
+  session_cancelled: CalendarDays,
+  event_update: CalendarDays,
+  announcement: Bell,
+  platform_announcement: Bell,
   system: Bell,
+  account_security: Bell,
+  account_change: Bell,
 };
 
 function NotificationsRoute() {
@@ -166,6 +196,7 @@ function ConnectedNotificationsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [markingAll, setMarkingAll] = useState(false);
+  const [category, setCategory] = useState<"community" | "learning" | "product" | null>(null);
 
   useEffect(() => {
     if (!pushOpened || recordedPushOpen.current === pushOpened) return;
@@ -254,6 +285,27 @@ function ConnectedNotificationsPage() {
     [filter, loadFirstPage, pending, router, toast],
   );
 
+  const dismissOne = useCallback(
+    async (id: string) => {
+      if (pending.has(id)) return;
+      setPending((current) => new Set(current).add(id));
+      const result = await dismissNotification({ data: { id } });
+      setPending((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+      if (!result.ok) {
+        toast("Could not dismiss the notification", result.error.message);
+        return;
+      }
+      setItems((current) => current.filter((item) => item.id !== id));
+      setUnreadCount(result.data.unreadCount);
+      await router.invalidate();
+    },
+    [pending, router, toast],
+  );
+
   const markAll = useCallback(async () => {
     if (markingAll || unreadCount === 0) return;
     setMarkingAll(true);
@@ -268,6 +320,10 @@ function ConnectedNotificationsPage() {
     await router.invalidate();
   }, [markingAll, router, toast, unreadCount]);
 
+  const visibleItems = category
+    ? items.filter((item) => NOTIFICATION_CATEGORY_BY_TYPE[item.type] === category)
+    : items;
+
   return (
     <MemberShell active="notifications">
       <NotificationHeader
@@ -280,6 +336,24 @@ function ConnectedNotificationsPage() {
         subtitle="Community, learning and account updates in one place."
       />
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+        <div className="mb-4 flex flex-wrap gap-2">
+          {(
+            [
+              { id: null, label: "All categories" },
+              { id: "community" as const, label: "Community" },
+              { id: "learning" as const, label: "Learning" },
+              { id: "product" as const, label: "Product" },
+            ] as const
+          ).map((option) => (
+            <Chip
+              key={option.label}
+              active={category === option.id}
+              onClick={() => setCategory(option.id)}
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </div>
         <p className="mb-3 text-xs text-slate-500">
           Connected notifications. Only activity on this account is shown, and each row links to an
           approved in-app destination.
@@ -312,15 +386,16 @@ function ConnectedNotificationsPage() {
               </Button>
             }
           />
-        ) : items.length ? (
+        ) : visibleItems.length ? (
           <>
             <Card className="divide-y divide-slate-100 overflow-hidden">
-              {items.map((item) => (
+              {visibleItems.map((item) => (
                 <ConnectedNotificationRow
                   key={item.id}
                   item={item}
                   pending={pending.has(item.id)}
                   onMarkRead={(id) => void markOne(id)}
+                  onDismiss={(id) => void dismissOne(id)}
                 />
               ))}
             </Card>
@@ -425,10 +500,12 @@ function ConnectedNotificationRow({
   item,
   pending,
   onMarkRead,
+  onDismiss,
 }: {
   item: NotificationItem;
   pending: boolean;
   onMarkRead: (id: string) => void;
+  onDismiss: (id: string) => void;
 }) {
   const Icon = connectedKindIcons[item.type];
   const content = (
@@ -489,6 +566,16 @@ function ConnectedNotificationRow({
           aria-label="Mark as read"
         />
       ) : null}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => onDismiss(item.id)}
+        className="absolute top-1/2 right-1 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        aria-label="Dismiss notification"
+        title="Dismiss"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
     </div>
   );
 }

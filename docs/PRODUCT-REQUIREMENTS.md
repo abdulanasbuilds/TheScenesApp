@@ -115,24 +115,24 @@ Requirements originate from:
 
 ## TS-PAY: Payments
 
-| ID         | Requirement                        | Source | Classification | Phase | Notes                                          |
-| ---------- | ---------------------------------- | ------ | -------------- | ----- | ---------------------------------------------- |
-| TS-PAY-001 | Customer checkout                  | S1     | CORE LATER     | 7     | Paystack/Flutterwave historical refs           |
-| TS-PAY-002 | Subscriptions/memberships          | S1     | CORE LATER     | 7     |                                                |
-| TS-PAY-003 | One-time purchases                 | S1     | CORE LATER     | 7     |                                                |
-| TS-PAY-004 | Inline payment experience          | S1     | CORE LATER     | 7     |                                                |
-| TS-PAY-005 | Split payments (marketplace)       | S1     | CORE LATER     | 8     |                                                |
-| TS-PAY-006 | Creator payouts                    | S1     | CORE LATER     | 8     | See TS-PAYOUT                                  |
-| TS-PAY-007 | Payment verification               | S2     | CORE LATER     | 7     |                                                |
-| TS-PAY-008 | Webhook processing                 | S2     | CORE LATER     | 7     | Idempotent                                     |
-| TS-PAY-009 | Failed payments                    | S2     | CORE LATER     | 7     |                                                |
-| TS-PAY-010 | Refunds                            | S2     | CORE LATER     | 7     |                                                |
-| TS-PAY-011 | Disputes/chargebacks               | S2     | CORE LATER     | 7     |                                                |
-| TS-PAY-012 | Transaction history                | S2     | CORE LATER     | 7     |                                                |
-| TS-PAY-013 | Instant payout fee and provider charge | S1  | CORE LATER     | 7     | ADR-031: 1% + GH₵1; provider transfer fee passed to creator. Provider/method still deferred. |
-| TS-PAY-014 | Unresolved payment phrase          | S1     | NEEDS DECISION | —     | See OPD-003. Partially unreadable.             |
-| TS-PAY-015 | Ghana payment model                | S2     | NEEDS DECISION | —     | See OPD-013. Must be documented before Phase 7 |
-| TS-PAY-016 | International payment model        | S2     | NEEDS DECISION | —     | See OPD-014                                    |
+| ID         | Requirement                            | Source | Classification | Phase | Notes                                                                                        |
+| ---------- | -------------------------------------- | ------ | -------------- | ----- | -------------------------------------------------------------------------------------------- |
+| TS-PAY-001 | Customer checkout                      | S1     | CORE LATER     | 7     | Paystack/Flutterwave historical refs                                                         |
+| TS-PAY-002 | Subscriptions/memberships              | S1     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-003 | One-time purchases                     | S1     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-004 | Inline payment experience              | S1     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-005 | Split payments (marketplace)           | S1     | CORE LATER     | 8     |                                                                                              |
+| TS-PAY-006 | Creator payouts                        | S1     | CORE LATER     | 8     | See TS-PAYOUT                                                                                |
+| TS-PAY-007 | Payment verification                   | S2     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-008 | Webhook processing                     | S2     | CORE LATER     | 7     | Idempotent                                                                                   |
+| TS-PAY-009 | Failed payments                        | S2     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-010 | Refunds                                | S2     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-011 | Disputes/chargebacks                   | S2     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-012 | Transaction history                    | S2     | CORE LATER     | 7     |                                                                                              |
+| TS-PAY-013 | Instant payout fee and provider charge | S1     | CORE LATER     | 7     | ADR-031: 1% + GH₵1; provider transfer fee passed to creator. Provider/method still deferred. |
+| TS-PAY-014 | Unresolved payment phrase              | S1     | NEEDS DECISION | —     | See OPD-003. Partially unreadable.                                                           |
+| TS-PAY-015 | Ghana payment model                    | S2     | NEEDS DECISION | —     | See OPD-013. Must be documented before Phase 7                                               |
+| TS-PAY-016 | International payment model            | S2     | NEEDS DECISION | —     | See OPD-014                                                                                  |
 
 ## TS-PAYOUT: Creator Payouts
 
@@ -153,8 +153,8 @@ Requirements originate from:
 
 ## TS-FILE: File Hosting & Storage
 
-| ID          | Requirement                          | Source | Classification | Phase | Notes   |
-| ----------- | ------------------------------------ | ------ | -------------- | ----- | ------- |
+| ID          | Requirement                          | Source | Classification | Phase | Notes                                                |
+| ----------- | ------------------------------------ | ------ | -------------- | ----- | ---------------------------------------------------- |
 | TS-FILE-001 | PDF hosting                          | S1     | DEFERRED       | —     | ADR-029: launch uses external links                  |
 | TS-FILE-002 | Downloadable resources               | S1     | DEFERRED       | —     | New native-hosting decision required                 |
 | TS-FILE-003 | Creator asset uploads                | S1     | DEFERRED       | —     | New native-hosting decision required                 |
@@ -363,10 +363,10 @@ Requirements originate from:
 
 ## TS-FEED: Feedback / Support
 
-| ID          | Requirement                  | Source | Classification | Phase | Notes                                     |
-| ----------- | ---------------------------- | ------ | -------------- | ----- | ----------------------------------------- |
-| TS-FEED-001 | Notion feedback command center    | S1     | CORE LATER     | 4     | Feedback files a page in a private Notion database; internal/operational, not hard dependency |
-| TS-FEED-002 | Replaceable support channels | S2     | CORE LATER     | 4     | Architecture must allow alternatives      |
+| ID          | Requirement                    | Source | Classification | Phase | Notes                                                                                         |
+| ----------- | ------------------------------ | ------ | -------------- | ----- | --------------------------------------------------------------------------------------------- |
+| TS-FEED-001 | Notion feedback command center | S1     | CORE LATER     | 4     | Feedback files a page in a private Notion database; internal/operational, not hard dependency |
+| TS-FEED-002 | Replaceable support channels   | S2     | CORE LATER     | 4     | Architecture must allow alternatives                                                          |
 
 ## TS-MOBILE: Mobile & PWA
 

@@ -11,6 +11,7 @@ export type CommandResult = Readonly<{
   postId?: string;
   active?: boolean;
   completed?: boolean;
+  status?: string;
 }>;
 
 type RpcEnvelope = {
@@ -21,6 +22,7 @@ type RpcEnvelope = {
   completed?: boolean;
   isPinned?: boolean;
   post?: { id?: string };
+  status?: string;
 };
 
 function unwrap(data: Json | null): RpcEnvelope {
@@ -36,6 +38,7 @@ function toResult(data: Json | null): CommandResult {
     ...(typeof value.post?.id === "string" ? { postId: value.post.id } : {}),
     ...(typeof value.active === "boolean" ? { active: value.active } : {}),
     ...(typeof value.completed === "boolean" ? { completed: value.completed } : {}),
+    ...(typeof value.status === "string" ? { status: value.status } : {}),
   };
 }
 
@@ -147,6 +150,36 @@ export class CommunityCommandRepository {
     return toResult(data);
   }
 
+  async requestMembership(input: {
+    communityId: string;
+    answers: Record<string, string>;
+    message: string | null;
+    requestId: string;
+  }): Promise<CommandResult> {
+    const { data, error } = await this.client.rpc("request_community_membership", {
+      p_community_id: input.communityId,
+      p_answers: input.answers as Json,
+      p_message: input.message,
+      p_request_id: input.requestId,
+    });
+    if (error) throw error;
+    return toResult(data);
+  }
+
+  async decideMembershipRequest(
+    membershipId: string,
+    approve: boolean,
+    requestId: string,
+  ): Promise<CommandResult> {
+    const { data, error } = await this.client.rpc("creator_decide_membership_request", {
+      p_membership_id: membershipId,
+      p_approve: approve,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return toResult(data);
+  }
+
   async updateProfile(input: {
     communityId: string;
     coverUrl: string | null;
@@ -169,6 +202,20 @@ export class CommunityCommandRepository {
       p_keywords: input.keywords,
       p_welcome_message: input.welcomeMessage,
       p_welcome_enabled: input.welcomeEnabled,
+      p_request_id: input.requestId,
+    });
+    if (error) throw error;
+    return toResult(data);
+  }
+
+  async updateRules(input: {
+    communityId: string;
+    rules: string;
+    requestId: string;
+  }): Promise<CommandResult> {
+    const { data, error } = await this.client.rpc("creator_update_community_rules", {
+      p_community_id: input.communityId,
+      p_rules: input.rules,
       p_request_id: input.requestId,
     });
     if (error) throw error;

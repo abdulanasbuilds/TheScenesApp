@@ -82,15 +82,15 @@ content, but it must not replace relationships, roles, prices, quotas or status 
 
 ## Provider comparison
 
-| Candidate | Relational integrity | Auth / authorization | Realtime | Fit with TanStack + Cloudflare | Portability / operations | Verdict |
-|---|---|---|---|---|---|---|
-| **Supabase** | Native PostgreSQL, constraints and transactions | Mature Auth integrated with PostgreSQL RLS; official policy-test workflow | Database changes, private Broadcast/Presence and authorized channels | Official TanStack Start SSR guide; HTTPS Data API is serverless-safe; direct PostgreSQL is also possible | SQL migrations, local stack, `pg_dump`, generated types; standard PostgreSQL | **Recommended** |
-| **Neon + Managed Better Auth** | Native PostgreSQL; excellent branching | Auth data lives in PostgreSQL and can be paired with RLS | **Beta; no RLS, no performance guarantee, unstable transport protocol** as of research date | Strong Cloudflare/Hyperdrive and TanStack support | Strong PostgreSQL portability; usage-based paid plan and branches | **Runner-up; reassess after Realtime GA/RLS** |
-| **Nhost / Hasura** | Native PostgreSQL | Zero-trust Hasura table/role permissions plus Auth | GraphQL subscriptions | Usable, but adds GraphQL/Hasura metadata and a second authorization model not present in this app | Local stack and migrations; paid backups | Viable, but more stack change with no decisive benefit over Supabase |
-| **Cloudflare D1** | SQLite with foreign keys; each paid DB is capped at 10 GB | No PostgreSQL-style RLS; application/API must carry the tenant boundary | Requires other Cloudflare primitives for richer realtime | Excellent native Cloudflare fit | Time Travel is useful, but each DB is single-threaded and the design pushes toward sharding | Useful for edge-local cases, **not** the primary system of record |
-| **Firebase / Firestore** | Document model; relationships and joins require denormalization/application logic | Firebase Rules are capable but queries must match rule constraints | Excellent client realtime/offline behavior | Good web SDK and a Johannesburg region | Read/write billing and document coupling; high migration cost away from Firestore | Region advantage does not outweigh poor domain fit |
-| **Convex** | Transactional document model, not relational PostgreSQL | Authorization is application-function driven | Excellent reactive UX | Strong React/TypeScript experience | Proprietary data/runtime model; limited regions and weaker SQL portability | Not selected for the durable system of record |
-| **Self-managed PostgreSQL** | Excellent | Fully controllable, but Auth/RLS/API/realtime must be operated | Must be built/operated | Technically compatible | Maximum portability and maximum operational burden | Defer until scale or compliance creates a real need |
+| Candidate                      | Relational integrity                                                              | Auth / authorization                                                      | Realtime                                                                                    | Fit with TanStack + Cloudflare                                                                           | Portability / operations                                                                    | Verdict                                                              |
+| ------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Supabase**                   | Native PostgreSQL, constraints and transactions                                   | Mature Auth integrated with PostgreSQL RLS; official policy-test workflow | Database changes, private Broadcast/Presence and authorized channels                        | Official TanStack Start SSR guide; HTTPS Data API is serverless-safe; direct PostgreSQL is also possible | SQL migrations, local stack, `pg_dump`, generated types; standard PostgreSQL                | **Recommended**                                                      |
+| **Neon + Managed Better Auth** | Native PostgreSQL; excellent branching                                            | Auth data lives in PostgreSQL and can be paired with RLS                  | **Beta; no RLS, no performance guarantee, unstable transport protocol** as of research date | Strong Cloudflare/Hyperdrive and TanStack support                                                        | Strong PostgreSQL portability; usage-based paid plan and branches                           | **Runner-up; reassess after Realtime GA/RLS**                        |
+| **Nhost / Hasura**             | Native PostgreSQL                                                                 | Zero-trust Hasura table/role permissions plus Auth                        | GraphQL subscriptions                                                                       | Usable, but adds GraphQL/Hasura metadata and a second authorization model not present in this app        | Local stack and migrations; paid backups                                                    | Viable, but more stack change with no decisive benefit over Supabase |
+| **Cloudflare D1**              | SQLite with foreign keys; each paid DB is capped at 10 GB                         | No PostgreSQL-style RLS; application/API must carry the tenant boundary   | Requires other Cloudflare primitives for richer realtime                                    | Excellent native Cloudflare fit                                                                          | Time Travel is useful, but each DB is single-threaded and the design pushes toward sharding | Useful for edge-local cases, **not** the primary system of record    |
+| **Firebase / Firestore**       | Document model; relationships and joins require denormalization/application logic | Firebase Rules are capable but queries must match rule constraints        | Excellent client realtime/offline behavior                                                  | Good web SDK and a Johannesburg region                                                                   | Read/write billing and document coupling; high migration cost away from Firestore           | Region advantage does not outweigh poor domain fit                   |
+| **Convex**                     | Transactional document model, not relational PostgreSQL                           | Authorization is application-function driven                              | Excellent reactive UX                                                                       | Strong React/TypeScript experience                                                                       | Proprietary data/runtime model; limited regions and weaker SQL portability                  | Not selected for the durable system of record                        |
+| **Self-managed PostgreSQL**    | Excellent                                                                         | Fully controllable, but Auth/RLS/API/realtime must be operated            | Must be built/operated                                                                      | Technically compatible                                                                                   | Maximum portability and maximum operational burden                                          | Defer until scale or compliance creates a real need                  |
 
 ## Current provider facts that affect the decision
 
@@ -189,85 +189,85 @@ settled in the Phase 3 specification and migrations.
 
 ### Identity and platform access
 
-| Table | Ownership / cardinality | Important invariants |
-|---|---|---|
-| `profiles` | One row per Auth user | `id` references Auth user; normalized unique `handle`; public fields only |
-| `creator_profiles` | Zero or one per profile | approval status is server-controlled; verification cannot be self-assigned |
-| `platform_role_grants` | Zero or many per profile | admin/support roles granted and audited server-side; never trusted from editable user metadata |
-| `user_interests` | Many-to-many profile ↔ category | unique `(user_id, category_id)` |
-| `follows` | Many-to-many follower ↔ creator | unique pair; no self-follow |
+| Table                  | Ownership / cardinality         | Important invariants                                                                           |
+| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `profiles`             | One row per Auth user           | `id` references Auth user; normalized unique `handle`; public fields only                      |
+| `creator_profiles`     | Zero or one per profile         | approval status is server-controlled; verification cannot be self-assigned                     |
+| `platform_role_grants` | Zero or many per profile        | admin/support roles granted and audited server-side; never trusted from editable user metadata |
+| `user_interests`       | Many-to-many profile ↔ category | unique `(user_id, category_id)`                                                                |
+| `follows`              | Many-to-many follower ↔ creator | unique pair; no self-follow                                                                    |
 
 Do not model `learner`, `creator` and `admin` as one global mutually exclusive role. A creator is also
 a learner; workspace/community roles are scoped; platform administration is separate and privileged.
 
 ### Tenant-ready creator boundary
 
-| Table | Ownership / cardinality | Important invariants |
-|---|---|---|
-| `workspaces` | Current personal creator workspace; future organization/private academy | stable tenant key; kind/status constrained |
-| `workspace_memberships` | Many users ↔ many workspaces | unique `(workspace_id, user_id)`; role and status constrained; at least one owner maintained transactionally |
-| `workspace_plan_entitlements` | One current entitlement snapshot per workspace plus later ledger source | never equate plan entitlement with provider capacity |
+| Table                         | Ownership / cardinality                                                 | Important invariants                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `workspaces`                  | Current personal creator workspace; future organization/private academy | stable tenant key; kind/status constrained                                                                   |
+| `workspace_memberships`       | Many users ↔ many workspaces                                            | unique `(workspace_id, user_id)`; role and status constrained; at least one owner maintained transactionally |
+| `workspace_plan_entitlements` | One current entitlement snapshot per workspace plus later ledger source | never equate plan entitlement with provider capacity                                                         |
 
 Using a small workspace root now avoids putting `creator_id` on every table and then rewriting those
 relationships when organizations arrive. It does **not** enable Phase 10 organization features now.
 
 ### Taxonomy and communities
 
-| Table | Ownership / cardinality | Important invariants |
-|---|---|---|
-| `categories` | Platform-managed taxonomy | unique normalized slug; active/sort state |
-| `communities` | Many per workspace | unique slug; privacy and publication status constrained |
-| `community_categories` | Many-to-many; one may be marked primary | unique pair; at most one primary category per community |
-| `community_memberships` | Many profiles ↔ many communities | unique pair; role and membership status constrained |
-| `community_invitations` | Community-scoped | hashed token, expiry, single acceptance, inviter audited |
+| Table                   | Ownership / cardinality                 | Important invariants                                     |
+| ----------------------- | --------------------------------------- | -------------------------------------------------------- |
+| `categories`            | Platform-managed taxonomy               | unique normalized slug; active/sort state                |
+| `communities`           | Many per workspace                      | unique slug; privacy and publication status constrained  |
+| `community_categories`  | Many-to-many; one may be marked primary | unique pair; at most one primary category per community  |
+| `community_memberships` | Many profiles ↔ many communities        | unique pair; role and membership status constrained      |
+| `community_invitations` | Community-scoped                        | hashed token, expiry, single acceptance, inviter audited |
 
 ### Community content
 
-| Table | Ownership / cardinality | Important invariants |
-|---|---|---|
-| `posts` | Community + author | draft/published/hidden status; author and community immutable after publish unless a privileged workflow allows it |
-| `comments` | Post + author; optional parent comment | parent must belong to same post; bounded nesting policy |
-| `post_reactions` | User ↔ post | unique `(post_id, user_id, reaction_type)` |
-| `comment_reactions` | User ↔ comment | unique `(comment_id, user_id, reaction_type)` |
-| `saved_items` | User-owned | explicit supported resource types; unique user/resource pair |
+| Table               | Ownership / cardinality                | Important invariants                                                                                               |
+| ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `posts`             | Community + author                     | draft/published/hidden status; author and community immutable after publish unless a privileged workflow allows it |
+| `comments`          | Post + author; optional parent comment | parent must belong to same post; bounded nesting policy                                                            |
+| `post_reactions`    | User ↔ post                            | unique `(post_id, user_id, reaction_type)`                                                                         |
+| `comment_reactions` | User ↔ comment                         | unique `(comment_id, user_id, reaction_type)`                                                                      |
+| `saved_items`       | User-owned                             | explicit supported resource types; unique user/resource pair                                                       |
 
 Keep counters such as reaction totals as derived or reconciled cache fields, not the source of truth.
 Do not put every reaction ID or comment tree inside a post JSON document.
 
 ### Courses and progress
 
-| Table | Ownership / cardinality | Important invariants |
-|---|---|---|
-| `courses` | Workspace; optionally associated with a community | publication state; normalized slug within its scope |
-| `course_modules` | Ordered children of course | unique `(course_id, position)` |
-| `lessons` | Ordered children of module | unique `(module_id, position)`; content schema version recorded |
-| `lesson_resources` | Many external resources per lesson | validated URL, kind and ordering; no secret access token in URL |
-| `course_enrollments` | User ↔ course | unique pair; status and source constrained |
-| `lesson_progress` | Enrolment ↔ lesson | unique pair; lesson must belong to enrolled course; `completed_at` agrees with status |
+| Table                | Ownership / cardinality                           | Important invariants                                                                  |
+| -------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `courses`            | Workspace; optionally associated with a community | publication state; normalized slug within its scope                                   |
+| `course_modules`     | Ordered children of course                        | unique `(course_id, position)`                                                        |
+| `lessons`            | Ordered children of module                        | unique `(module_id, position)`; content schema version recorded                       |
+| `lesson_resources`   | Many external resources per lesson                | validated URL, kind and ordering; no secret access token in URL                       |
+| `course_enrollments` | User ↔ course                                     | unique pair; status and source constrained                                            |
+| `lesson_progress`    | Enrolment ↔ lesson                                | unique pair; lesson must belong to enrolled course; `completed_at` agrees with status |
 
 Progress percentages should be derived from lesson rows or maintained as a reconciled projection. Do
 not rely on a client-supplied percentage as the durable truth.
 
 ### Events and notifications
 
-| Table | Ownership / cardinality | Important invariants |
-|---|---|---|
-| `events` | Workspace; optional community | end after start; timezone identifier retained; publication state constrained |
-| `event_registrations` | User ↔ event | unique pair; RSVP/attendance status constrained |
-| `private.event_access` | One protected access record per event when needed | meeting link visible only to authorized server paths; never exposed in public event rows |
-| `notifications` | User-owned projection | `read_at` timestamp rather than a mutable boolean; type and target metadata constrained |
-| `notification_preferences` | One preference set per user | channel consent explicit; safe defaults |
+| Table                      | Ownership / cardinality                           | Important invariants                                                                     |
+| -------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `events`                   | Workspace; optional community                     | end after start; timezone identifier retained; publication state constrained             |
+| `event_registrations`      | User ↔ event                                      | unique pair; RSVP/attendance status constrained                                          |
+| `private.event_access`     | One protected access record per event when needed | meeting link visible only to authorized server paths; never exposed in public event rows |
+| `notifications`            | User-owned projection                             | `read_at` timestamp rather than a mutable boolean; type and target metadata constrained  |
+| `notification_preferences` | One preference set per user                       | channel consent explicit; safe defaults                                                  |
 
 ### Operations, audit and future ledgers
 
-| Table | Purpose | Important invariants |
-|---|---|---|
-| `audit_events` | Privileged and moderation action trail | append-only; actor, action, target and request correlation captured |
-| `idempotency_keys` | Duplicate protection for commands/jobs | unique scope + key; result/status and expiry |
-| `outbox_events` | Reliable follow-up work | written in same transaction as domain change; retry-safe |
-| `referrals` / `referral_events` | Phase 5 referral state | no self-referral; unique referred user per programme; idempotent event key |
-| `entitlement_grants` | Phase 5 append-only reward ledger | one grant per qualifying event; reversals are new rows, not destructive edits |
-| financial ledger tables | Phase 7/8 only | integer minor units + ISO currency; immutable entries; balanced and idempotent |
+| Table                           | Purpose                                | Important invariants                                                           |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------ |
+| `audit_events`                  | Privileged and moderation action trail | append-only; actor, action, target and request correlation captured            |
+| `idempotency_keys`              | Duplicate protection for commands/jobs | unique scope + key; result/status and expiry                                   |
+| `outbox_events`                 | Reliable follow-up work                | written in same transaction as domain change; retry-safe                       |
+| `referrals` / `referral_events` | Phase 5 referral state                 | no self-referral; unique referred user per programme; idempotent event key     |
+| `entitlement_grants`            | Phase 5 append-only reward ledger      | one grant per qualifying event; reversals are new rows, not destructive edits  |
+| financial ledger tables         | Phase 7/8 only                         | integer minor units + ISO currency; immutable entries; balanced and idempotent |
 
 Only Phase 3 tables should be created in Phase 3. Later tables are documented now so early identifiers
 and ownership boundaries do not block them; they must not be implemented early.
@@ -294,19 +294,19 @@ and ownership boundaries do not block them; they must not be implemented early.
 Indexes are driven by actual access paths and must be confirmed with representative data and
 `EXPLAIN (ANALYZE, BUFFERS)` before production.
 
-| Query | Initial index direction |
-|---|---|
-| Public community discovery by status/category | `communities(status, published_at desc)` plus `community_categories(category_id, community_id)` |
-| Community feed | partial/composite index on `posts(community_id, pinned desc, created_at desc)` for visible statuses |
-| Post comments | `comments(post_id, parent_comment_id, created_at)` |
-| All communities for a user | `community_memberships(user_id, status, community_id)` in addition to unique community/user key |
-| Workspace authorization | `workspace_memberships(user_id, status, workspace_id)` |
-| Course library in a community | `courses(community_id, status, published_at desc)` |
-| Learner's active courses | `course_enrollments(user_id, status, updated_at desc)` |
-| Progress lookup | unique `lesson_progress(enrollment_id, lesson_id)` and an index beginning with `lesson_id` only if proven necessary |
-| Upcoming events | `events(community_id, starts_at)` with a partial condition for scheduled/published rows |
-| Unread notifications | partial index `notifications(user_id, created_at desc) where read_at is null` |
-| Basic search | maintained `tsvector` plus GIN indexes on published searchable content |
+| Query                                         | Initial index direction                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Public community discovery by status/category | `communities(status, published_at desc)` plus `community_categories(category_id, community_id)`                     |
+| Community feed                                | partial/composite index on `posts(community_id, pinned desc, created_at desc)` for visible statuses                 |
+| Post comments                                 | `comments(post_id, parent_comment_id, created_at)`                                                                  |
+| All communities for a user                    | `community_memberships(user_id, status, community_id)` in addition to unique community/user key                     |
+| Workspace authorization                       | `workspace_memberships(user_id, status, workspace_id)`                                                              |
+| Course library in a community                 | `courses(community_id, status, published_at desc)`                                                                  |
+| Learner's active courses                      | `course_enrollments(user_id, status, updated_at desc)`                                                              |
+| Progress lookup                               | unique `lesson_progress(enrollment_id, lesson_id)` and an index beginning with `lesson_id` only if proven necessary |
+| Upcoming events                               | `events(community_id, starts_at)` with a partial condition for scheduled/published rows                             |
+| Unread notifications                          | partial index `notifications(user_id, created_at desc) where read_at is null`                                       |
+| Basic search                                  | maintained `tsvector` plus GIN indexes on published searchable content                                              |
 
 Every foreign-key column used from the referencing side in joins or deletion checks should be reviewed
 for an index; PostgreSQL does not add those indexes automatically.
@@ -325,15 +325,15 @@ for an index; PostgreSQL does not add those indexes automatically.
 
 ### Core rules
 
-| Resource/action | Visitor | Authenticated non-member | Active member | Scoped manager | Platform admin/service |
-|---|---:|---:|---:|---:|---:|
-| Read published public community metadata | Yes | Yes | Yes | Yes | Yes |
-| Read private community content | No | No | Yes | Yes | Explicit privileged path only |
-| Create a community post | No | No | If community policy permits | Yes | Normally no impersonation |
-| Edit/delete a post | No | No | Own post within policy | Moderate within scope | Audited privileged path |
-| Read own learning progress | No | Own only | Own only | Aggregates/assigned learners only | Audited privileged path |
-| Change workspace/community roles | No | No | No | Owner/admin within allowed hierarchy | Audited + elevated auth |
-| Read another user's notifications | No | No | No | No | Only explicit support/legal workflow |
+| Resource/action                          | Visitor | Authenticated non-member |               Active member |                       Scoped manager |               Platform admin/service |
+| ---------------------------------------- | ------: | -----------------------: | --------------------------: | -----------------------------------: | -----------------------------------: |
+| Read published public community metadata |     Yes |                      Yes |                         Yes |                                  Yes |                                  Yes |
+| Read private community content           |      No |                       No |                         Yes |                                  Yes |        Explicit privileged path only |
+| Create a community post                  |      No |                       No | If community policy permits |                                  Yes |            Normally no impersonation |
+| Edit/delete a post                       |      No |                       No |      Own post within policy |                Moderate within scope |              Audited privileged path |
+| Read own learning progress               |      No |                 Own only |                    Own only |    Aggregates/assigned learners only |              Audited privileged path |
+| Change workspace/community roles         |      No |                       No |                          No | Owner/admin within allowed hierarchy |              Audited + elevated auth |
+| Read another user's notifications        |      No |                       No |                          No |                                   No | Only explicit support/legal workflow |
 
 Implementation requirements:
 

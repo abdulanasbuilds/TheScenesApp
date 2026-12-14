@@ -28,38 +28,38 @@ payouts, uploads, email, live rooms or other production services are connected.
 
 ## Thirty-page inventory
 
-| #   | Page type                      | Canonical route                                                        | Status                                               |
-| --- | ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------- |
-| 01  | Main landing page              | `/`                                                                    | Completed                                            |
-| 02  | Explore communities            | `/explore`                                                             | Completed                                            |
-| 03  | Search results                 | `/search?q=agent`                                                      | Completed                                            |
-| 04  | Public community               | `/communities/ai-builders-guild`                                       | Completed                                            |
-| 05  | Public creator profile         | `/creators/nanaadjei`                                                  | Completed                                            |
+| #   | Page type                      | Canonical route                                                        | Status                                                                 |
+| --- | ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 01  | Main landing page              | `/`                                                                    | Completed                                                              |
+| 02  | Explore communities            | `/explore`                                                             | Completed                                                              |
+| 03  | Search results                 | `/search?q=agent`                                                      | Completed                                                              |
+| 04  | Public community               | `/communities/ai-builders-guild`                                       | Completed                                                              |
+| 05  | Public creator profile         | `/creators/nanaadjei`                                                  | Completed                                                              |
 | 06  | Pricing and membership         | `/pricing`                                                             | Completed; approved monthly directions displayed; checkout unavailable |
-| 07  | Registration                   | `/register`                                                            | Completed; local preview only                        |
-| 08  | Login                          | `/login`                                                               | Completed; deterministic demo session only           |
-| 09  | Onboarding                     | `/onboarding`                                                          | Completed; local preview only                        |
-| 10  | Member home/dashboard          | `/home`                                                                | Completed                                            |
-| 11  | Community feed                 | `/c/ai-builders-guild`                                                 | Completed                                            |
-| 12  | Individual discussion          | `/c/ai-builders-guild/posts/post-1`                                    | Completed                                            |
-| 13  | Create/edit post               | `/c/ai-builders-guild/posts/new`                                       | Completed; edit uses `?edit=<local-post-id>`         |
-| 14  | Notifications                  | `/notifications`                                                       | Completed; local read state                          |
-| 15  | Members directory              | `/c/ai-builders-guild/members`                                         | Completed                                            |
-| 16  | Member profile                 | `/c/ai-builders-guild/members/m-you`                                   | Completed                                            |
-| 17  | Community calendar             | `/c/ai-builders-guild/calendar`                                        | Completed                                            |
-| 18  | Event details                  | `/c/ai-builders-guild/events/ev-1`                                     | Completed; local RSVP state                          |
-| 19  | Classroom/course library       | `/c/ai-builders-guild/classroom`                                       | Completed                                            |
-| 20  | Course overview                | `/c/ai-builders-guild/classroom/ship-your-first-ai-agent`              | Completed                                            |
-| 21  | Lesson viewer                  | `/c/ai-builders-guild/classroom/ship-your-first-ai-agent/les-agents-1` | Completed                                            |
-| 22  | Leaderboard                    | `/c/ai-builders-guild/leaderboard`                                     | Completed as a clearly fixture-backed concept        |
-| 23  | Creator dashboard              | `/dashboard/creator`                                                   | Completed; all metrics labelled as fixtures          |
-| 24  | Community settings             | `/dashboard/community`                                                 | Completed; local save state                          |
-| 25  | Member management              | `/dashboard/members`                                                   | Completed; local management state                    |
-| 26  | Course builder                 | `/dashboard/courses`                                                   | Completed; local draft/builder state                 |
-| 27  | Event management               | `/dashboard/events`                                                    | Completed; local event state                         |
-| 28  | Marketplace discovery          | `/marketplace`                                                         | Completed as a later-phase frontend preview          |
-| 29  | Product details/purchase       | `/marketplace/agent-blueprint-pack`                                    | Completed; checkout is explicitly simulated          |
-| 30  | Commerce/enterprise management | `/dashboard/commerce`                                                  | Completed as an unconnected management preview       |
+| 07  | Registration                   | `/register`                                                            | Completed; local preview only                                          |
+| 08  | Login                          | `/login`                                                               | Completed; deterministic demo session only                             |
+| 09  | Onboarding                     | `/onboarding`                                                          | Completed; local preview only                                          |
+| 10  | Member home/dashboard          | `/home`                                                                | Completed                                                              |
+| 11  | Community feed                 | `/c/ai-builders-guild`                                                 | Completed                                                              |
+| 12  | Individual discussion          | `/c/ai-builders-guild/posts/post-1`                                    | Completed                                                              |
+| 13  | Create/edit post               | `/c/ai-builders-guild/posts/new`                                       | Completed; edit uses `?edit=<local-post-id>`                           |
+| 14  | Notifications                  | `/notifications`                                                       | Completed; local read state                                            |
+| 15  | Members directory              | `/c/ai-builders-guild/members`                                         | Completed                                                              |
+| 16  | Member profile                 | `/c/ai-builders-guild/members/m-you`                                   | Completed                                                              |
+| 17  | Community calendar             | `/c/ai-builders-guild/calendar`                                        | Completed                                                              |
+| 18  | Event details                  | `/c/ai-builders-guild/events/ev-1`                                     | Completed; local RSVP state                                            |
+| 19  | Classroom/course library       | `/c/ai-builders-guild/classroom`                                       | Completed                                                              |
+| 20  | Course overview                | `/c/ai-builders-guild/classroom/ship-your-first-ai-agent`              | Completed                                                              |
+| 21  | Lesson viewer                  | `/c/ai-builders-guild/classroom/ship-your-first-ai-agent/les-agents-1` | Completed                                                              |
+| 22  | Leaderboard                    | `/c/ai-builders-guild/leaderboard`                                     | Completed as a clearly fixture-backed concept                          |
+| 23  | Creator dashboard              | `/dashboard/creator`                                                   | Completed; all metrics labelled as fixtures                            |
+| 24  | Community settings             | `/dashboard/community`                                                 | Completed; local save state                                            |
+| 25  | Member management              | `/dashboard/members`                                                   | Completed; local management state                                      |
+| 26  | Course builder                 | `/dashboard/courses`                                                   | Completed; local draft/builder state                                   |
+| 27  | Event management               | `/dashboard/events`                                                    | Completed; local event state                                           |
+| 28  | Marketplace discovery          | `/marketplace`                                                         | Completed as a later-phase frontend preview                            |
+| 29  | Product details/purchase       | `/marketplace/agent-blueprint-pack`                                    | Completed; checkout is explicitly simulated                            |
+| 30  | Commerce/enterprise management | `/dashboard/commerce`                                                  | Completed as an unconnected management preview                         |
 
 ## Audit repairs
 

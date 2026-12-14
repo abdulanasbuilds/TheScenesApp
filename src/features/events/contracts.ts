@@ -9,7 +9,17 @@ import { z } from "zod";
  */
 
 export const eventKindSchema = z.enum(["live", "workshop", "office-hours", "meetup"]);
-export const eventStatusSchema = z.enum(["scheduled", "cancelled", "completed"]);
+export const eventStatusSchema = z.enum(["draft", "scheduled", "live", "cancelled", "completed"]);
+/** External meeting/streaming providers a live session can be hosted on. */
+export const eventProviderSchema = z.enum([
+  "native",
+  "zoom",
+  "google_meet",
+  "youtube_live",
+  "microsoft_teams",
+  "external",
+]);
+export const eventVisibilitySchema = z.enum(["public", "members"]);
 /** The full RSVP state the database may hold. `waitlist` is assigned automatically at capacity. */
 export const eventRsvpStatusSchema = z.enum(["going", "interested", "waitlist", "cancelled"]);
 /** The RSVP states a member may choose; `waitlist` is never chosen directly. */
@@ -54,7 +64,10 @@ const eventFieldsShape = {
 export const createEventSchema = z.object(eventFieldsShape);
 export const updateEventSchema = z.object({ ...eventFieldsShape, eventId: uuid });
 
-export const setEventStatusSchema = z.object({ eventId: uuid, status: eventStatusSchema });
+export const setEventStatusSchema = z.object({
+  eventId: uuid,
+  status: z.enum(["scheduled", "cancelled", "completed"]),
+});
 export const deleteEventSchema = z.object({ eventId: uuid });
 export const setEventRsvpSchema = z.object({ eventId: uuid, status: eventRsvpInputSchema });
 
@@ -82,6 +95,13 @@ export const connectedEventSchema = z.object({
   endAt: z.string().nullable(),
   timezone: z.string(),
   kind: eventKindSchema,
+  provider: eventProviderSchema.default("external"),
+  visibility: eventVisibilitySchema.default("public"),
+  durationMinutes: z.number().int().nullable().default(null),
+  membersOnly: z.boolean().default(false),
+  registrationRequired: z.boolean().default(false),
+  reminderOffsets: z.array(z.number().int()).default([]),
+  recordingUrl: z.string().nullable().default(null),
   capacity: z.number().nullable(),
   recurrence: z.string().nullable(),
   reminderEnabled: z.boolean(),
@@ -96,6 +116,62 @@ export const connectedEventSchema = z.object({
 });
 
 export type ConnectedEvent = z.infer<typeof connectedEventSchema>;
+
+/** Provider labels used in the creator picker and on session surfaces. */
+export const EVENT_PROVIDER_LABELS: Record<
+  z.infer<typeof eventProviderSchema>,
+  string
+> = Object.freeze({
+  native: "The Scenes Live (not available yet)",
+  zoom: "Zoom",
+  google_meet: "Google Meet",
+  youtube_live: "YouTube Live",
+  microsoft_teams: "Microsoft Teams",
+  external: "Other external link",
+});
+
+/** Providers a creator can actually operate today. `native` is intentionally excluded. */
+export const SELECTABLE_EVENT_PROVIDERS = [
+  "zoom",
+  "google_meet",
+  "youtube_live",
+  "microsoft_teams",
+  "external",
+] as const;
+
+/**
+ * Live-session save input. `sessionId` is null on create. Reminder offsets are minutes before the
+ * start (the product default is 24 h / 1 h / 15 min). A session that is not a draft must carry a
+ * meeting link; the server enforces that too.
+ */
+export const liveSessionSaveSchema = z.object({
+  sessionId: uuid.nullable().default(null),
+  communityId: uuid,
+  title: z.string().trim().min(2, "Use at least 2 characters.").max(140),
+  description: z.string().trim().max(5000).default(""),
+  kind: eventKindSchema.default("live"),
+  provider: eventProviderSchema.default("external"),
+  meetingUrl: optionalHttpsUrl.default(null),
+  startAt: z.string().trim().min(1, "Choose a start time."),
+  endAt: optionalTimestamp.default(null),
+  durationMinutes: z.number().int().min(1).max(1440).nullable().default(null),
+  timezone: z.string().trim().min(1).max(60).default("UTC"),
+  visibility: eventVisibilitySchema.default("members"),
+  membersOnly: z.boolean().default(true),
+  registrationRequired: z.boolean().default(false),
+  capacity: z.number().int().min(1).max(100000).nullable().default(null),
+  status: z.enum(["draft", "scheduled"]).default("draft"),
+  reminderOffsets: z.array(z.number().int().min(1).max(20160)).max(5).default([1440, 60, 15]),
+});
+
+export const liveSessionStatusSchema = z.object({
+  sessionId: uuid,
+  status: z.enum(["draft", "scheduled", "live", "completed", "cancelled"]),
+});
+
+export const deleteLiveSessionSchema = z.object({ sessionId: uuid });
+
+export type LiveSessionSaveInput = z.infer<typeof liveSessionSaveSchema>;
 
 export const connectedEventListSchema = z.object({
   ok: z.boolean(),

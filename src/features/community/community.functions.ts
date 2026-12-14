@@ -12,6 +12,7 @@ import {
   communityIdentitySchema,
   communityLinkSchema,
   communityProfileSchema,
+  communityRulesSchema,
   courseBrandingSchema,
   createCommunityPostSchema,
   joinWithAnswersSchema,
@@ -19,6 +20,9 @@ import {
   levelRewardDeleteSchema,
   levelRewardSchema,
   linkIdSchema,
+  membershipDecisionSchema,
+  membershipQuerySchema,
+  membershipRequestSchema,
   membershipQuestionSchema,
   pinPostSchema,
   postCategorySchema,
@@ -211,6 +215,53 @@ export const joinCommunityWithAnswers = createServerFn({ method: "POST" })
     }),
   );
 
+export const requestCommunityMembership = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(membershipRequestSchema, async ({ data, requestId }) => {
+      const { requestMembership: request } =
+        await import("../../server/services/community-content.service.server");
+      return request(
+        {
+          communityId: data.communityId,
+          answers: data.answers ?? {},
+          message: data.message ?? "",
+        },
+        requestId,
+      );
+    }),
+  );
+
+export const getMyCommunityMembership = createServerFn({ method: "GET" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(membershipQuerySchema, async ({ data }) => {
+      const { getMyMembership: read } =
+        await import("../../server/services/community-content.service.server");
+      return read(data.communityId);
+    }),
+  );
+
+export const listMembershipRequests = createServerFn({ method: "GET" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(membershipQuerySchema, async ({ data }) => {
+      const { listMembershipRequests: read } =
+        await import("../../server/services/community-content.service.server");
+      return read(data.communityId);
+    }),
+  );
+
+export const decideMembershipRequest = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(membershipDecisionSchema, async ({ data, requestId }) => {
+      const { decideMembershipRequest: decide } =
+        await import("../../server/services/community-content.service.server");
+      return decide(data.membershipId, data.approve, requestId);
+    }),
+  );
+
 export const updateCommunityProfile = createServerFn({ method: "POST" })
   .validator(nonThrowingTypedPassthrough)
   .handler(
@@ -253,6 +304,16 @@ export const updateCommunityIdentity = createServerFn({ method: "POST" })
         },
         requestId,
       );
+    }),
+  );
+
+export const updateCommunityRules = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(communityRulesSchema, async ({ data, requestId }) => {
+      const { updateCommunityRules: update } =
+        await import("../../server/services/community-content.service.server");
+      return update({ communityId: data.communityId, rules: data.rules }, requestId);
     }),
   );
 

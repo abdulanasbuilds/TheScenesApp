@@ -99,7 +99,7 @@ function ReferralsPage() {
               helperText="Referral rewards are platform entitlements, never guaranteed provider capacity (ADR-029). No link or reward is fabricated in the meantime."
               action={
                 <a href="/explore" className={buttonClass("primary", "md")}>
-                  Explore communities <ArrowRight className="h-4 w-4" />
+                  Explore communities
                 </a>
               }
             />
@@ -178,12 +178,11 @@ function ReferralsLocalPage() {
                 "border-white/25 bg-white/10 text-white hover:bg-white/15",
               )}
             >
-              Back to overview <ArrowRight className="h-4 w-4" />
+              Back to overview
             </a>
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Stat label="Invited" value="0" hint="No referral links shared yet" />
@@ -191,7 +190,6 @@ function ReferralsLocalPage() {
           <Stat label="Qualified" value="0" hint="Completed onboarding · 30 days active" />
           <Stat label="Entitlements earned" value="0" hint="Publishing slot · analytics" />
         </div>
-
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
           <div className="space-y-6">
             <Card className="p-5">
@@ -216,7 +214,6 @@ function ReferralsLocalPage() {
                 (ADR-029).
               </div>
             </Card>
-
             <Card className="overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
                 <div>
@@ -236,12 +233,11 @@ function ReferralsLocalPage() {
                 description="When someone joins through your referral link, they show up here with their status."
                 action={
                   <a href="/explore" className={buttonClass("secondary", "md")}>
-                    Explore communities <ArrowRight className="h-4 w-4" />
+                    Explore communities
                   </a>
                 }
               />
             </Card>
-
             <Card className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -289,7 +285,6 @@ function ReferralsLocalPage() {
                 </Button>
               </div>
             </Card>
-
             <Card className="overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
                 <div>
@@ -309,12 +304,11 @@ function ReferralsLocalPage() {
                 description="Clicks, signups, paid members and earnings appear after affiliate tracking is connected."
                 action={
                   <a href="/explore" className={buttonClass("secondary", "md")}>
-                    Explore communities <ArrowRight className="h-4 w-4" />
+                    Explore communities
                   </a>
                 }
               />
             </Card>
-
             <Card className="p-5">
               <div className="flex items-center gap-2">
                 <Ticket className="h-4 w-4 text-indigo-700" />
@@ -442,7 +436,6 @@ function ReferralsLocalPage() {
               </form>
             </Card>
           </div>
-
           <aside className="space-y-6">
             <Card className="p-5">
               <div className="flex items-center justify-between">
@@ -469,7 +462,6 @@ function ReferralsLocalPage() {
                 ))}
               </ol>
             </Card>
-
             <Card className="p-5">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-clay-600" />
@@ -483,10 +475,9 @@ function ReferralsLocalPage() {
                 href="/dashboard/community"
                 className={buttonClass("primary", "md", "mt-3 w-full")}
               >
-                Open community settings <ArrowRight className="h-4 w-4" />
+                Open community settings
               </a>
             </Card>
-
             <Card className="p-5">
               <div className="flex items-center gap-2">
                 <Wallet className="h-4 w-4 text-slate-500" />
@@ -510,7 +501,6 @@ function ReferralsLocalPage() {
                 Payouts coming soon
               </Button>
             </Card>
-
             <Card className="p-5">
               <h2 className="text-sm font-bold text-slate-900">Members in the room</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">

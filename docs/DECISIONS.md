@@ -482,7 +482,7 @@ Authorized remote actions:
 3. **Application environment** — point the app at hosted staging via the ignored `.env.staging.local`
    (`VITE_DATA_MODE=supabase-staging`,
    `VITE_SUPABASE_URL=https://okdzuqgzgnmmbtjxdaci.supabase.co`, `VITE_SUPABASE_PUBLISHABLE_KEY=<
-   sb_publishable_...>`).
+sb_publishable_...>`).
 
 Not authorized:
 
@@ -640,11 +640,11 @@ checkout, payouts, publication of a live offer or any hosted change; ADR-034 and
 
 ### 1. Plan ladder
 
-| Plan | Monthly price | Platform fee on creator sales |
-|---|---|---|
-| Free | $0 | **10%** |
-| Creator | **$29** | **5%** |
-| Studio | **$99** | **2%** |
+| Plan    | Monthly price | Platform fee on creator sales |
+| ------- | ------------- | ----------------------------- |
+| Free    | $0            | **10%**                       |
+| Creator | **$29**       | **5%**                        |
+| Studio  | **$99**       | **2%**                        |
 
 Prices are denominated in USD. The names `Pro` and `Pro Plus` are retired. Studio is a
 high-volume-creator tier, not an organization or team tier; organization tenancy remains Phase 10
@@ -980,8 +980,8 @@ Durable record: `docs/PROJECT-STATUS.md`,
 Status: Accepted (8 December 2026)
 
 The founder reported that the live product was "not functioning well". Investigation found that
-**every public page** on `thescenes.app` rendered the degraded notice *"Some content couldn't load —
-We couldn't reach the catalogue."* while account, learning and notification reads succeeded.
+**every public page** on `thescenes.app` rendered the degraded notice _"Some content couldn't load —
+We couldn't reach the catalogue."_ while account, learning and notification reads succeeded.
 
 ### Root cause
 
@@ -1098,6 +1098,7 @@ submission flow, with GitHub removed entirely.
   two server-only values (see `docs/NOTION_FEEDBACK_SETUP.md`).
 
 Workspace (provisioned 8 December 2026):
+
 - Command center: https://app.notion.com/p/43078319323c81c9a505ec990c28423d
 - Master database: https://app.notion.com/p/43078319323c81a0b736fc0dbe7bbf8e (data source `43078319-323c-81dc-b4d8-000b9600a641`)
 - Dashboard: https://app.notion.com/p/43078319323c810b8538e67834034b02

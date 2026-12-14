@@ -112,6 +112,7 @@ export const connectedCommunitySchema = z.object({
   logoUrl: z.string().nullable().optional(),
   aboutBody: z.string().optional(),
   keywords: z.array(z.string()).optional(),
+  rules: z.string().optional(),
   memberCount: z.number().int().optional(),
   creator: z
     .object({
@@ -143,3 +144,37 @@ export type ConnectedCatalog = z.infer<typeof connectedCatalogSchema>;
 export type ConnectedCommunity = z.infer<typeof connectedCommunitySchema>;
 export type ConnectedCourse = z.infer<typeof connectedCourseSchema>;
 export type ConnectedLesson = z.infer<typeof connectedLessonSchema>;
+
+/**
+ * The public identity of a single published community, addressable by slug for an unauthenticated
+ * visitor even when the community is unlisted or private. It never carries member-only data.
+ */
+export const publicCommunitySchema = z.object({
+  ok: z.boolean(),
+  code: z.string().optional(),
+  community: z
+    .object({
+      id: z.string().uuid(),
+      slug: z.string(),
+      name: z.string(),
+      tagline: z.string(),
+      description: z.string(),
+      privacy: z.enum(["public", "private"]),
+      joinPolicy: z.enum(["open", "invite"]),
+      discoverability: z.enum(["listed", "unlisted"]).optional(),
+      categorySlug: z.string(),
+      accentHue: z.number().int(),
+      languages: z.array(z.string()),
+      publishedAt: z.string().nullable().optional(),
+      coverUrl: z.string().nullable().optional(),
+      iconUrl: z.string().nullable().optional(),
+      logoUrl: z.string().nullable().optional(),
+      aboutBody: z.string().optional(),
+      keywords: z.array(z.string()).optional(),
+      rules: z.string().optional(),
+    })
+    .nullable()
+    .default(null),
+});
+
+export type PublicCommunity = z.infer<typeof publicCommunitySchema>;

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { nonThrowingTypedPassthrough } from "../shared/contracts";
 import { withSafeHandler } from "../shared/safe-handler";
 import {
+  dismissNotificationSchema,
   markAllNotificationsReadSchema,
   markNotificationReadSchema,
   notificationListSchema,
@@ -48,6 +49,16 @@ export const markAllNotificationsRead = createServerFn({ method: "POST" })
       const { markAllNotificationsRead: markAll } =
         await import("../../server/services/notification.service.server");
       return markAll();
+    }),
+  );
+
+export const dismissNotification = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(dismissNotificationSchema, async ({ data }) => {
+      const { dismissNotification: dismiss } =
+        await import("../../server/services/notification.service.server");
+      return dismiss(data);
     }),
   );
 

@@ -74,8 +74,6 @@ function BecomeATeacher() {
   return (
     <PublicShell active="/become-a-teacher">
       <LightHero
-        eyebrow="For creators"
-        pill="indigo"
         title={
           <>
             Turn what you know
@@ -86,9 +84,7 @@ function BecomeATeacher() {
         description="Bring your community, course and live sessions into one place under your own name. The Scenes handles the structure; you bring the work."
         actions={
           <>
-            <LightAction href="/register?role=creator">
-              Open a creator workspace <ArrowRight className="h-4 w-4" />
-            </LightAction>
+            <LightAction href="/register?role=creator">Open a creator workspace</LightAction>
             <LightAction href="/help#status" variant="secondary">
               See what is live <ExternalLink className="h-4 w-4" />
             </LightAction>
@@ -96,15 +92,10 @@ function BecomeATeacher() {
         }
         footnote="No payment required to open a workspace · payments are not live yet"
       />
-
       <section className="bg-cotton py-20 sm:py-28">
         <div className={marketingContainer}>
           <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-            <SectionIntro
-              align="left"
-              eyebrow="How it works"
-              title="A practice, not a content pile."
-            />
+            <SectionIntro align="left" title="A practice, not a content pile." />
             <p className="max-w-md text-sm leading-6 text-ink-2 lg:justify-self-end">
               Four steps from the first lesson to a room that can run without you in every thread.
             </p>
@@ -114,9 +105,7 @@ function BecomeATeacher() {
           </div>
         </div>
       </section>
-
       <FeatureSplit
-        eyebrow="The classroom"
         title="Publish a sequence, not a folder."
         body={
           <>
@@ -143,9 +132,7 @@ function BecomeATeacher() {
         }
         tone="paper"
       />
-
       <FeatureSplit
-        eyebrow="The room"
         title="The questions belong next to the lessons."
         body={
           <>
@@ -172,12 +159,10 @@ function BecomeATeacher() {
         }
         tone="indigo"
       />
-
       <section className="bg-cotton py-20 sm:py-28">
         <div className={marketingContainer}>
           <SectionIntro
             align="left"
-            eyebrow="Today's scope"
             title="What you can run now — and what waits."
             description="No surprises after you publish. This is the current release, not a promise about next quarter."
           />
@@ -225,7 +210,6 @@ function BecomeATeacher() {
           </div>
         </div>
       </section>
-
       <FaqSection
         title="Before you open the room."
         description="The practical questions creators ask first."
@@ -257,9 +241,7 @@ function BecomeATeacher() {
           },
         ]}
       />
-
       <FinalCTA
-        eyebrow="Start small"
         title="Your first scene can start with one lesson."
         body="Open the workspace, publish the lesson people already ask you for, and invite them in."
         primary={{ href: "/register?role=creator", label: "Open a creator workspace" }}

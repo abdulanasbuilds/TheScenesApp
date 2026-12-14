@@ -153,23 +153,23 @@ a private/invite negative-test target, not the local proof's happy path.
 
 Community membership:
 
-| Current state | Join | Leave |
-|---|---|---|
-| absent | create `active/member` | successful no-op, no mutation |
-| active member | successful no-op | transition to `left` |
-| left member in a currently self-joinable community | transition to `active` | successful no-op |
-| left member in an unlisted/private/invite community | concealed denial | successful no-op |
-| invited | deny; invitation acceptance is deferred | deny |
-| paused or banned | deny without revealing private data | deny |
-| moderator or manager | no learner self-mutation | no learner self-removal |
+| Current state                                       | Join                                    | Leave                         |
+| --------------------------------------------------- | --------------------------------------- | ----------------------------- |
+| absent                                              | create `active/member`                  | successful no-op, no mutation |
+| active member                                       | successful no-op                        | transition to `left`          |
+| left member in a currently self-joinable community  | transition to `active`                  | successful no-op              |
+| left member in an unlisted/private/invite community | concealed denial                        | successful no-op              |
+| invited                                             | deny; invitation acceptance is deferred | deny                          |
+| paused or banned                                    | deny without revealing private data     | deny                          |
+| moderator or manager                                | no learner self-mutation                | no learner self-removal       |
 
 Course enrolment:
 
-| Current state | Enrol |
-|---|---|
-| absent and allowed | create `active` |
-| active | successful no-op |
-| cancelled | deny in Phase 3A; reactivation is deferred |
+| Current state           | Enrol                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| absent and allowed      | create `active`                                                        |
+| active                  | successful no-op                                                       |
+| cancelled               | deny in Phase 3A; reactivation is deferred                             |
 | inaccessible/restricted | concealed not-found or safe forbidden result, as defined by visibility |
 
 Lesson completion is represented by one completion row. Repeating completion is a successful no-op.
@@ -278,10 +278,10 @@ Phase 4 supplies an approved distributed/edge design and direct-provider abuse c
 
 Both Vite configuration and request-time server code validate local settings:
 
-| Data mode | Required configuration | Provider behavior |
-|---|---|---|
-| `fixtures` | only `VITE_DATA_MODE=fixtures` | Supabase URL/key are optional, unparsed and never initialized; secret-looking `VITE_` names still fail |
-| `supabase-local` | mode + validated URL + publishable key | provider initializes only during a request |
+| Data mode        | Required configuration                 | Provider behavior                                                                                      |
+| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `fixtures`       | only `VITE_DATA_MODE=fixtures`         | Supabase URL/key are optional, unparsed and never initialized; secret-looking `VITE_` names still fail |
+| `supabase-local` | mode + validated URL + publishable key | provider initializes only during a request                                                             |
 
 The local-mode URL uses `http:`, exact host `127.0.0.1` or `localhost`, the wrapper-approved API port,
 and no username, password, query, or fragment. The key is a bounded `sb_publishable_...` value.
@@ -307,31 +307,31 @@ synthesize a typed handler result in the installed TanStack API; it only redacts
 tested generic fallback if an error escapes the handler. GET is side-effect-free. Signup, login, logout,
 profile update, join, leave, enrol and complete are POST-only; wrong methods return 405.
 
-| Code | HTTP status | Public behavior |
-|---|---:|---|
-| `VALIDATION` | 400 | field-safe message |
-| `UNAUTHENTICATED` | 401 | reauthentication prompt with return URL |
-| `FORBIDDEN` | 403 | only when existence is already public |
-| `NOT_FOUND` | 404 | missing and concealed private resources share one shape |
-| `CONFLICT` | 409 | safe retry/state message |
-| `RATE_LIMITED` | 429 | bounded `Retry-After` |
-| `INTERNAL` | 500 | generic message + validated request ID |
+| Code              | HTTP status | Public behavior                                         |
+| ----------------- | ----------: | ------------------------------------------------------- |
+| `VALIDATION`      |         400 | field-safe message                                      |
+| `UNAUTHENTICATED` |         401 | reauthentication prompt with return URL                 |
+| `FORBIDDEN`       |         403 | only when existence is already public                   |
+| `NOT_FOUND`       |         404 | missing and concealed private resources share one shape |
+| `CONFLICT`        |         409 | safe retry/state message                                |
+| `RATE_LIMITED`    |         429 | bounded `Retry-After`                                   |
+| `INTERNAL`        |         500 | generic message + validated request ID                  |
 
 Raw provider errors are never serialized or logged. Request IDs accept only a bounded UUID form;
 otherwise the server generates `crypto.randomUUID()`.
 
 Required UI states:
 
-| Condition | Required response |
-|---|---|
-| missing/invalid local config | deterministic configuration page; no provider call |
-| local backend unavailable | visible unavailable state + Retry; no fixture fallback |
-| expired session | clear signed-out state, preserve safe return URL |
-| missing/inconsistent profile | safe account-setup error; no partial success claim |
-| join/enrol/complete pending | disable duplicate submission and expose progress |
-| mutation/network failure | rollback optimistic UI and retain retry action |
-| empty My Learning | intentional empty state and discovery action |
-| inaccessible private resource | same public result as missing resource |
+| Condition                     | Required response                                      |
+| ----------------------------- | ------------------------------------------------------ |
+| missing/invalid local config  | deterministic configuration page; no provider call     |
+| local backend unavailable     | visible unavailable state + Retry; no fixture fallback |
+| expired session               | clear signed-out state, preserve safe return URL       |
+| missing/inconsistent profile  | safe account-setup error; no partial success claim     |
+| join/enrol/complete pending   | disable duplicate submission and expose progress       |
+| mutation/network failure      | rollback optimistic UI and retain retry action         |
+| empty My Learning             | intentional empty state and discovery action           |
+| inaccessible private resource | same public result as missing resource                 |
 
 Provider/server-function reads use a 5-second deadline and may make at most one automatic retry only
 for a pre-response transport failure. Mutations use a 10-second deadline and are never automatically

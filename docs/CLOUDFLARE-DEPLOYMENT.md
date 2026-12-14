@@ -89,14 +89,14 @@ If `RATE_LIMIT_DRIVER=upstash` is set but any value is missing or invalid, the l
 
 ### Feedback (P4-S4 / ADR-049, Notion under ADR-054) — optional Notion database channel
 
-| Name                    | Kind     | Notes                                                                                                        |
-| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| Name                    | Kind     | Notes                                                                                                           |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
 | `FEEDBACK_PROVIDER`     | Variable | `notion` files a page in the master database; `memory` keeps a local preview inbox (default; `disabled` hosted) |
-| `NOTION_API_KEY`        | Secret   | Internal integration token; the database must be shared with the integration                                 |
-| `NOTION_DATABASE_ID`    | Variable | Master feedback database id (32-character id in the database URL)                                            |
-| `NOTION_DATA_SOURCE_ID` | Variable | Optional; pin the data source when the database has more than one                                            |
-| `NOTION_API_BASE`       | Variable | Optional; defaults to `https://api.notion.com`                                                               |
-| `NOTION_API_VERSION`    | Variable | Optional; defaults to `2026-12-01`                                                                           |
+| `NOTION_API_KEY`        | Secret   | Internal integration token; the database must be shared with the integration                                    |
+| `NOTION_DATABASE_ID`    | Variable | Master feedback database id (32-character id in the database URL)                                               |
+| `NOTION_DATA_SOURCE_ID` | Variable | Optional; pin the data source when the database has more than one                                               |
+| `NOTION_API_BASE`       | Variable | Optional; defaults to `https://api.notion.com`                                                                  |
+| `NOTION_API_VERSION`    | Variable | Optional; defaults to `2026-12-01`                                                                              |
 
 A complete Notion configuration reports `ready`; an incomplete one reports `misconfigured` and
 submissions fail closed with `UNAVAILABLE` instead of silently going nowhere. Success is claimed only
@@ -126,11 +126,11 @@ See ADR-050, ADR-051 and `docs/NOTIFICATIONS.md`.
 These are reported `disabled` in **Settings → Account → Connected services**, regardless of variables,
 because their code path is not enabled in this build:
 
-| Integration                     | Variables it would read                                                                 | Why it stays disabled                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Web push (P4-S6)                | `PUSH_DELIVERY_ENABLED`, VAPID keys/subject, `PUSH_SUBSCRIPTION_ENCRYPTION_KEY`         | Schema applied (ADR-051); runtime delivery disabled until approved    |
-| Application email (Resend)      | `RESEND_API_KEY`, `EMAIL_FROM`                                                          | No approved application-originated email event                        |
-| Platform object storage (P4-S7) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | No approved concrete platform-managed object                          |
+| Integration                     | Variables it would read                                                                 | Why it stays disabled                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Web push (P4-S6)                | `PUSH_DELIVERY_ENABLED`, VAPID keys/subject, `PUSH_SUBSCRIPTION_ENCRYPTION_KEY`         | Schema applied (ADR-051); runtime delivery disabled until approved |
+| Application email (Resend)      | `RESEND_API_KEY`, `EMAIL_FROM`                                                          | No approved application-originated email event                     |
+| Platform object storage (P4-S7) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | No approved concrete platform-managed object                       |
 
 Adding these variables alone will not activate the feature. Do not set them expecting an effect.
 

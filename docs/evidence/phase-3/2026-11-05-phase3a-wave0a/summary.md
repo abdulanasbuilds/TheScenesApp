@@ -17,20 +17,20 @@ provider-side mutation was performed.
 
 ## 2. Environment
 
-| Component | Version |
-| --- | --- |
-| OS | Windows (win32) |
-| Bun | 1.4.4 |
-| Node | 26.12.1 |
-| Supabase CLI (pinned, `@supabase/cli-windows-x64`) | 3.0.0 |
-| Docker Engine (Docker Desktop) | 29.9.2 |
+| Component                                          | Version         |
+| -------------------------------------------------- | --------------- |
+| OS                                                 | Windows (win32) |
+| Bun                                                | 1.4.4           |
+| Node                                               | 26.12.1         |
+| Supabase CLI (pinned, `@supabase/cli-windows-x64`) | 3.0.0           |
+| Docker Engine (Docker Desktop)                     | 29.9.2          |
 
 ## 3. Part A — dependency audit remediation
 
-| Stage | Critical | High | Moderate | Low | Total |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Before | 3 | — | — | — | 30 |
-| After `bun audit fix` (in-range) | 0 | 0 | 1 | 0 | 1 |
+| Stage                            | Critical | High | Moderate | Low | Total |
+| -------------------------------- | -------: | ---: | -------: | --: | ----: |
+| Before                           |        3 |    — |        — |   — |    30 |
+| After `bun audit fix` (in-range) |        0 |    0 |        1 |   0 |     1 |
 
 - Remediated cohort (all older than Bun's 24h `minimumReleaseAge`): TanStack `react-start 1.168.60`,
   `react-router 1.170.41`, `router-plugin 1.168.42`; `vite 8.1.6`; `zod 4.6.6`.
@@ -69,15 +69,15 @@ Unit tests: **79 passing / 0 failing** across 10 files (`bun run test:unit`). Ty
 The gate enumerated Docker-published ports and host sockets. Every stack port was bound on **all
 interfaces**, not loopback:
 
-| Source | Service | Address | Classification |
-| --- | --- | --- | --- |
-| docker | `supabase_kong_the-scenes-app` | `0.0.0.0:54321` | unspecified (offender) |
-| docker | `supabase_kong_the-scenes-app` | `:::54321` | unspecified (offender) |
-| docker | `supabase_db_the-scenes-app` | `0.0.0.0:54322` | unspecified (offender) |
-| docker | `supabase_db_the-scenes-app` | `:::54322` | unspecified (offender) |
-| host | — | `0.0.0.0:54321`, `0.0.0.0:54322` | unspecified (offender) |
-| host | — | `:::54321`, `:::54322` | unspecified (offender) |
-| host | — | `::1:54321`, `::1:54322` | loopback |
+| Source | Service                        | Address                          | Classification         |
+| ------ | ------------------------------ | -------------------------------- | ---------------------- |
+| docker | `supabase_kong_the-scenes-app` | `0.0.0.0:54321`                  | unspecified (offender) |
+| docker | `supabase_kong_the-scenes-app` | `:::54321`                       | unspecified (offender) |
+| docker | `supabase_db_the-scenes-app`   | `0.0.0.0:54322`                  | unspecified (offender) |
+| docker | `supabase_db_the-scenes-app`   | `:::54322`                       | unspecified (offender) |
+| host   | —                              | `0.0.0.0:54321`, `0.0.0.0:54322` | unspecified (offender) |
+| host   | —                              | `:::54321`, `:::54322`           | unspecified (offender) |
+| host   | —                              | `::1:54321`, `::1:54322`         | loopback               |
 
 Because the gate saw unspecified (all-interface) binds, it **failed closed**: it reported the
 offenders and stopped the local project (project-targeted). No containers or listeners were left

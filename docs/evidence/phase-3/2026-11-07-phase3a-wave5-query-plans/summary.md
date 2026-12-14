@@ -92,13 +92,13 @@ Primary key lookup. Optimal.
 
 ## Assessment
 
-| Query | Node type | Index used | Sequential scan |
-|-------|-----------|-----------|----------------|
-| Q1 community discovery | Index Scan | `communities_discovery_idx` | No |
-| Q2 own memberships | Index Scan | `community_memberships_user_status_idx` | No |
-| Q3 own enrollments | Index Scan | `course_enrollments_user_status_updated_idx` | No |
-| Q4 lesson completions | Nested Loop / Index Only Scan | `course_enrollments_user_status_updated_idx`, `lesson_completions_enrollment_lesson_key` | No |
-| Q5 profile lookup | Index Scan | `profiles_pkey` | No |
+| Query                  | Node type                     | Index used                                                                               | Sequential scan |
+| ---------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- | --------------- |
+| Q1 community discovery | Index Scan                    | `communities_discovery_idx`                                                              | No              |
+| Q2 own memberships     | Index Scan                    | `community_memberships_user_status_idx`                                                  | No              |
+| Q3 own enrollments     | Index Scan                    | `course_enrollments_user_status_updated_idx`                                             | No              |
+| Q4 lesson completions  | Nested Loop / Index Only Scan | `course_enrollments_user_status_updated_idx`, `lesson_completions_enrollment_lesson_key` | No              |
+| Q5 profile lookup      | Index Scan                    | `profiles_pkey`                                                                          | No              |
 
 **Result:** All five Wave 4 application queries use index scans on the designed
 indexes. No consolidation or additional indexes are required at this stage.

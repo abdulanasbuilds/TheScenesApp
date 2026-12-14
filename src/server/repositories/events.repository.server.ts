@@ -142,6 +142,76 @@ export class EventsRepository {
     return unwrap(data);
   }
 
+  /** Create or update an external live session (Zoom / Meet / YouTube / Teams / other). */
+  async saveLiveSession(
+    input: {
+      sessionId: string | null;
+      communityId: string;
+      title: string;
+      description: string;
+      kind: string;
+      provider: string;
+      meetingUrl: string | null;
+      startAt: string;
+      endAt: string | null;
+      durationMinutes: number | null;
+      timezone: string;
+      visibility: string;
+      membersOnly: boolean;
+      registrationRequired: boolean;
+      capacity: number | null;
+      status: string;
+      reminderOffsets: number[];
+    },
+    requestId: string,
+  ): Promise<RpcEnvelope> {
+    const { data, error } = await this.client.rpc("creator_save_live_session", {
+      p_session_id: input.sessionId,
+      p_community_id: input.communityId,
+      p_title: input.title,
+      p_description: input.description,
+      p_kind: input.kind,
+      p_provider: input.provider,
+      p_meeting_url: input.meetingUrl,
+      p_start_at: input.startAt,
+      p_end_at: input.endAt,
+      p_duration_minutes: input.durationMinutes,
+      p_timezone: input.timezone,
+      p_visibility: input.visibility,
+      p_members_only: input.membersOnly,
+      p_registration_required: input.registrationRequired,
+      p_capacity: input.capacity,
+      p_status: input.status,
+      p_reminder_offsets: input.reminderOffsets,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async setLiveSessionStatus(
+    sessionId: string,
+    status: string,
+    requestId: string,
+  ): Promise<RpcEnvelope> {
+    const { data, error } = await this.client.rpc("creator_set_live_session_status", {
+      p_session_id: sessionId,
+      p_status: status,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
+  async deleteLiveSession(sessionId: string, requestId: string): Promise<RpcEnvelope> {
+    const { data, error } = await this.client.rpc("creator_delete_live_session", {
+      p_session_id: sessionId,
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return unwrap(data);
+  }
+
   async listCommunityEvents(communityId: string, limit = 100): Promise<EventListResult> {
     const { data, error } = await this.client.rpc("list_community_events", {
       p_community_id: communityId,

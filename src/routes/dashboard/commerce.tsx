@@ -54,7 +54,7 @@ function CreatorCommercePage() {
             </ul>
           </div>
           <a href="/dashboard/creator" className={buttonClass("secondary", "md", "mt-6")}>
-            Back to your creator home <ArrowRight className="h-4 w-4" />
+            Back to your creator home
           </a>
         </Card>
       </div>

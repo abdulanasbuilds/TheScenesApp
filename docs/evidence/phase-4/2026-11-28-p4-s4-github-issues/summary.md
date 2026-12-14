@@ -63,28 +63,28 @@ paid form service. ADR-049 supersedes ADR-048.
 
 ## Behavior guarantees
 
-| Situation | Behavior |
-| --- | --- |
-| `FEEDBACK_PROVIDER` unset | `memory` provider; `local-preview` (never claims delivery) |
-| `FEEDBACK_PROVIDER=github`, complete config | `ready`; submission creates a GitHub Issue |
-| `FEEDBACK_PROVIDER=github`, missing repo/token | `misconfigured`; submissions fail closed with `UNAVAILABLE` |
-| `FEEDBACK_PROVIDER=whatsapp`/`telegram` (retired) | `misconfigured`; no silent channel switch |
-| Fixture/no mode configured | anonymous submission accepted without constructing a Supabase client |
-| Rate limited | `RATE_LIMITED` (unchanged `feedback` policy) |
-| Malformed input | rejected by the shared schema before the provider runs |
-| GitHub HTTP 201 with issue number | `delivery: "provider"`, reference `github:<number>` |
-| GitHub 401/403/404/410/429/5xx/timeout/network | `UNAVAILABLE`; note stays in form; retry with same `submissionId` |
-| Existing issue with same submission marker | reused; no duplicate created |
+| Situation                                         | Behavior                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------- |
+| `FEEDBACK_PROVIDER` unset                         | `memory` provider; `local-preview` (never claims delivery)           |
+| `FEEDBACK_PROVIDER=github`, complete config       | `ready`; submission creates a GitHub Issue                           |
+| `FEEDBACK_PROVIDER=github`, missing repo/token    | `misconfigured`; submissions fail closed with `UNAVAILABLE`          |
+| `FEEDBACK_PROVIDER=whatsapp`/`telegram` (retired) | `misconfigured`; no silent channel switch                            |
+| Fixture/no mode configured                        | anonymous submission accepted without constructing a Supabase client |
+| Rate limited                                      | `RATE_LIMITED` (unchanged `feedback` policy)                         |
+| Malformed input                                   | rejected by the shared schema before the provider runs               |
+| GitHub HTTP 201 with issue number                 | `delivery: "provider"`, reference `github:<number>`                  |
+| GitHub 401/403/404/410/429/5xx/timeout/network    | `UNAVAILABLE`; note stays in form; retry with same `submissionId`    |
+| Existing issue with same submission marker        | reused; no duplicate created                                         |
 
 ## Verification
 
-| Check | Result |
-| --- | --- |
-| `bun run test:unit` | 275 passed, 0 failed (23 files) |
-| `bun run typecheck` | clean |
-| `bun run build` | success |
-| `bunx eslint` on this slice | clean |
-| `bun run lint` (global) | blocked — remaining errors are in files other agents are editing |
+| Check                       | Result                                                           |
+| --------------------------- | ---------------------------------------------------------------- |
+| `bun run test:unit`         | 275 passed, 0 failed (23 files)                                  |
+| `bun run typecheck`         | clean                                                            |
+| `bun run build`             | success                                                          |
+| `bunx eslint` on this slice | clean                                                            |
+| `bun run lint` (global)     | blocked — remaining errors are in files other agents are editing |
 
 ## Security review summary
 

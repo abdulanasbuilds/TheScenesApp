@@ -29,8 +29,9 @@ class DispatcherError extends Error {
   }
 }
 
-function readDispatcherSettings(env: DispatcherEnv) {
-  const push = resolveWebPushConfiguration(env);
+function readSupabaseSettings(
+  env: DispatcherEnv,
+): Readonly<{ serviceKey: string; supabaseUrl: URL }> | null {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
   const rawUrl = env.SUPABASE_URL?.trim() ?? "";
   let supabaseUrl: URL | null = null;
@@ -50,8 +51,15 @@ function readDispatcherSettings(env: DispatcherEnv) {
   } catch {
     supabaseUrl = null;
   }
-  if (push.state !== "enabled" || !serviceKey || !supabaseUrl) return null;
-  return { push, serviceKey, supabaseUrl };
+  if (!serviceKey || !supabaseUrl) return null;
+  return { serviceKey, supabaseUrl };
+}
+
+function readDispatcherSettings(env: DispatcherEnv) {
+  const push = resolveWebPushConfiguration(env);
+  const supabase = readSupabaseSettings(env);
+  if (push.state !== "enabled" || !supabase) return null;
+  return { push, serviceKey: supabase.serviceKey, supabaseUrl: supabase.supabaseUrl };
 }
 
 function assertRpcName(name: string): void {
@@ -61,10 +69,10 @@ function assertRpcName(name: string): void {
     "push_worker_record_delivery",
     "push_worker_finish_job",
     "push_worker_retry_job",
+    "dispatch_due_notification_jobs",
   ]);
   if (!allowed.has(name)) throw new DispatcherError("rpc_not_allowed", false);
 }
-
 async function callRpc<T>(
   env: DispatcherEnv,
   name: string,
@@ -100,6 +108,64 @@ async function callRpc<T>(
     throw new DispatcherError("database_unavailable", true);
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+// The reminder queue only needs the service-role key, not the push/VAPID configuration, so it runs
+// even while Web Push delivery stays disabled.
+async function callReminderRpc<T>(
+  env: DispatcherEnv,
+  name: string,
+  body: Record<string, unknown>,
+): Promise<T> {
+  assertRpcName(name);
+  const settings = readSupabaseSettings(env);
+  if (!settings) throw new DispatcherError("configuration_unavailable", false);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PUSH_REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(new URL(`/rest/v1/rpc/${name}`, settings.supabaseUrl), {
+      method: "POST",
+      headers: {
+        apikey: settings.serviceKey,
+        authorization: `Bearer ${settings.serviceKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+      redirect: "error",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new DispatcherError(`database_http_${response.status}`, response.status >= 500);
+    }
+    if (response.status === 204) return undefined as T;
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof DispatcherError) throw error;
+    throw new DispatcherError("database_unavailable", true);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const REMINDER_BATCH = 25;
+
+/**
+ * Turn due scheduled-notification jobs into in-app notifications exactly once. The database function
+ * claims each due job with a row lock and marks it sent in the same transaction, so a retried cron
+ * tick cannot double-notify. Failures are swallowed here because the job row already records them.
+ */
+export async function dispatchDueNotificationJobs(env: DispatcherEnv): Promise<number> {
+  if (!readSupabaseSettings(env)) return 0;
+  try {
+    const result = await callReminderRpc<{ processed?: number }>(
+      env,
+      "dispatch_due_notification_jobs",
+      { p_limit: REMINDER_BATCH },
+    );
+    return typeof result?.processed === "number" ? result.processed : 0;
+  } catch {
+    return 0;
   }
 }
 
@@ -283,5 +349,6 @@ export default {
   },
   scheduled(_controller: unknown, env: DispatcherEnv, context: ExecutionContext): void {
     context.waitUntil(dispatchPushNotifications(env));
+    context.waitUntil(dispatchDueNotificationJobs(env));
   },
 };

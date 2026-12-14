@@ -128,6 +128,58 @@ export const communityProfileSchema = communityIdSchema.extend({
   welcomeEnabled: z.boolean().optional(),
 });
 
+export const communityRulesSchema = communityIdSchema.extend({
+  rules: z.string().trim().max(4000),
+});
+
+export const membershipRequestSchema = communityIdSchema.extend({
+  answers: z.record(z.string(), z.string()).optional(),
+  message: z.string().trim().max(1000).optional(),
+});
+
+export const membershipDecisionSchema = z.object({
+  membershipId: z.string().uuid(),
+  approve: z.boolean(),
+});
+
+export const membershipQuerySchema = communityIdSchema;
+
+export const myMembershipResultSchema = z.object({
+  ok: z.boolean(),
+  status: z
+    .enum(["active", "invited", "pending", "paused", "banned", "left"])
+    .nullable()
+    .default(null),
+  role: z.string().nullable().optional(),
+});
+
+export const membershipRequestListSchema = z.object({
+  ok: z.boolean(),
+  requests: z
+    .array(
+      z.object({
+        id: z.string(),
+        userId: z.string(),
+        displayName: z.string(),
+        handle: z.string(),
+        avatarUrl: z.string().nullable(),
+        message: z.string().nullable().default(null),
+        requestedAt: z.string().nullable().default(null),
+        answers: z
+          .array(z.object({ questionId: z.string(), prompt: z.string(), answer: z.string() }))
+          .default([]),
+      }),
+    )
+    .default([]),
+});
+
+export const membershipRequestResultSchema = z.object({
+  ok: z.boolean(),
+  changed: z.boolean().optional(),
+  status: z.enum(["active", "pending", "left"]).optional(),
+  code: z.string().optional(),
+});
+
 export const communityLinkSchema = communityIdSchema.extend({
   linkId: z.string().uuid().nullable().optional(),
   label: z.string().trim().min(1).max(60),

@@ -26,18 +26,18 @@ Work the dashboard shortlists in this order.
 3. **Critical issues** (`Priority = Critical`). These should be worked or explicitly scheduled the same
    day.
 4. **Development Pipeline** (board by `Status`). Move accepted work across `Planned → In Progress →
-   Completed`.
+Completed`.
 5. **Completed** and **Declined & Duplicates** are archives. Keep them; do not delete rows we may need
    for history.
 
 ### Priority guidance
 
-| Priority | Use when                                                            |
-| -------- | ------------------------------------------------------------------- |
-| Critical | Blocks sign-in, learning, payment or data safety for many users.    |
-| High     | Breaks a core flow for some users, or a repeated complaint.         |
-| Medium   | Annoying but a workaround exists; a wanted improvement.             |
-| Low      | Nice-to-have, cosmetic, or single-user edge case.                   |
+| Priority | Use when                                                         |
+| -------- | ---------------------------------------------------------------- |
+| Critical | Blocks sign-in, learning, payment or data safety for many users. |
+| High     | Breaks a core flow for some users, or a repeated complaint.      |
+| Medium   | Annoying but a workaround exists; a wanted improvement.          |
+| Low      | Nice-to-have, cosmetic, or single-user edge case.                |
 
 ### Status lifecycle
 

@@ -5,7 +5,9 @@ import { logServerEvent } from "../http/logger.server";
 import {
   connectedCatalogSchema,
   connectedLessonBlockSchema,
+  publicCommunitySchema,
   type ConnectedCatalog,
+  type PublicCommunity,
 } from "../../features/learning/contracts";
 
 function parseBody(value: Json) {
@@ -16,6 +18,15 @@ function parseBody(value: Json) {
 
 export class CatalogRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
+
+  /** Public identity of one published community by slug, for direct links (listed or not). */
+  async findPublicCommunityBySlug(slug: string): Promise<PublicCommunity> {
+    const { data, error } = await this.client.rpc("get_public_community_by_slug", {
+      p_slug: slug,
+    });
+    if (error) throw error;
+    return publicCommunitySchema.parse(data ?? null);
+  }
 
   async findVisibleCatalog(): Promise<ConnectedCatalog> {
     const [
@@ -38,7 +49,7 @@ export class CatalogRepository {
       this.client
         .from("communities")
         .select(
-          "id, slug, name, tagline, description, privacy, join_policy, accent_hue, languages, published_at, cover_url, icon_url, logo_url, about_body, keywords",
+          "id, slug, name, tagline, description, privacy, join_policy, accent_hue, languages, published_at, cover_url, icon_url, logo_url, about_body, keywords, rules",
         )
         .order("published_at", { ascending: false }),
       this.client
@@ -151,6 +162,7 @@ export class CatalogRepository {
         logoUrl: row.logo_url,
         aboutBody: row.about_body ?? undefined,
         keywords: row.keywords ?? [],
+        rules: row.rules ?? undefined,
         memberCount: memberCountByCommunity.get(row.id) ?? 0,
         creator: creator
           ? {

@@ -15,7 +15,13 @@ import type {
   FeedReaction,
   LevelReward,
   MembershipQuestion,
+  MembershipRequest,
+  MyMembership,
 } from "../../features/community/community-wire";
+import {
+  membershipRequestListSchema,
+  myMembershipResultSchema,
+} from "../../features/community/contracts";
 
 export type {
   CommunityBranding,
@@ -28,6 +34,8 @@ export type {
   FeedReaction,
   LevelReward,
   MembershipQuestion,
+  MembershipRequest,
+  MyMembership,
 };
 
 const POST_COLUMNS =
@@ -41,6 +49,28 @@ const PROFILE_COLUMNS = "id, display_name, handle, avatar_url";
  */
 export class CommunityContentRepository {
   constructor(private readonly client: Client) {}
+
+  /** The caller's own membership state for a community (null when they have no row). */
+  async getMyMembership(communityId: string): Promise<MyMembership> {
+    const { data, error } = await this.client.rpc("get_my_community_membership", {
+      p_community_id: communityId,
+    });
+    if (error) throw error;
+    const parsed = myMembershipResultSchema.safeParse(data ?? null);
+    if (!parsed.success) return { status: null, role: null };
+    return { status: parsed.data.status, role: parsed.data.role ?? null };
+  }
+
+  /** Pending membership requests for a community the caller moderates. */
+  async listMembershipRequests(communityId: string): Promise<MembershipRequest[]> {
+    const { data, error } = await this.client.rpc("creator_list_membership_requests", {
+      p_community_id: communityId,
+    });
+    if (error) throw error;
+    const parsed = membershipRequestListSchema.safeParse(data ?? null);
+    if (!parsed.success) return [];
+    return parsed.data.requests;
+  }
 
   async findFeed(communityId: string, viewerId: string, limit = 30): Promise<CommunityFeed> {
     const [membershipResult, categoryResult, postResult] = await Promise.all([

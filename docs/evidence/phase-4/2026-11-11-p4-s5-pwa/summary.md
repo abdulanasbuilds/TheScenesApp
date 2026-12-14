@@ -23,34 +23,34 @@ subscription. No provider contacted.
 
 ## Service-worker guarantees
 
-| Rule | Behaviour |
-| --- | --- |
-| Cacheable paths | only `/assets/*`, `/icons/*` prefixes |
-| Cacheable exact files | `/offline.html`, `/manifest.webmanifest` |
-| Never cached | `/_server`, `/api`, `/notifications`, `/settings`, `/dashboard` (defence in depth) |
-| Navigations | always go to the network; on failure the generic offline shell is shown, never a cached HTML document |
-| Cross-origin requests | never intercepted |
-| Non-GET requests | never intercepted |
-| Stored responses | same-origin `basic` and `ok` only |
-| Registration scope | production builds only (`import.meta.env.PROD`); development and the fixture suite are never served from a stale cache |
-| Activation | a new worker waits until the page asks (`SKIP_WAITING`), so it never swaps code mid-session |
-| Cache versioning | one `thescenes-pwa-v1-static` cache; other caches are deleted on activate |
+| Rule                  | Behaviour                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Cacheable paths       | only `/assets/*`, `/icons/*` prefixes                                                                                  |
+| Cacheable exact files | `/offline.html`, `/manifest.webmanifest`                                                                               |
+| Never cached          | `/_server`, `/api`, `/notifications`, `/settings`, `/dashboard` (defence in depth)                                     |
+| Navigations           | always go to the network; on failure the generic offline shell is shown, never a cached HTML document                  |
+| Cross-origin requests | never intercepted                                                                                                      |
+| Non-GET requests      | never intercepted                                                                                                      |
+| Stored responses      | same-origin `basic` and `ok` only                                                                                      |
+| Registration scope    | production builds only (`import.meta.env.PROD`); development and the fixture suite are never served from a stale cache |
+| Activation            | a new worker waits until the page asks (`SKIP_WAITING`), so it never swaps code mid-session                            |
+| Cache versioning      | one `thescenes-pwa-v1-static` cache; other caches are deleted on activate                                              |
 
 The worker caches **no** HTML document, no authenticated response and no API/server-function response.
 Installing the PWA therefore does not create a privacy or staleness risk for private content.
 
 ## Verification
 
-| Check | Result |
-| --- | --- |
-| `bun test tests/unit/p4-s5-pwa.test.ts` | 9 passed, 0 failed |
-| `bun run test:unit` | 264 passed, 0 failed (23 files) |
-| `bun run typecheck` | clean |
-| `bun run lint` | clean |
-| `bun run verify:client-boundary` | pass |
-| `bun run build` | success; `manifest.webmanifest`, `sw.js`, `offline.html` and `public/icons/*` are present in `.output/public` |
-| `bun run test:fixture` | **32 passed, 16 skipped, 0 failed** (48 total; exit 0) |
-| `git diff --check` | clean |
+| Check                                   | Result                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `bun test tests/unit/p4-s5-pwa.test.ts` | 9 passed, 0 failed                                                                                            |
+| `bun run test:unit`                     | 264 passed, 0 failed (23 files)                                                                               |
+| `bun run typecheck`                     | clean                                                                                                         |
+| `bun run lint`                          | clean                                                                                                         |
+| `bun run verify:client-boundary`        | pass                                                                                                          |
+| `bun run build`                         | success; `manifest.webmanifest`, `sw.js`, `offline.html` and `public/icons/*` are present in `.output/public` |
+| `bun run test:fixture`                  | **32 passed, 16 skipped, 0 failed** (48 total; exit 0)                                                        |
+| `git diff --check`                      | clean                                                                                                         |
 
 Environment: Bun 1.4.4, Node v26.12.1, TypeScript 5.9.3, Playwright 1.64.1.
 

@@ -68,6 +68,7 @@ export type Database = {
           name: string
           privacy: string
           published_at: string | null
+          rules: string
           slug: string
           status: string
           tagline: string
@@ -93,6 +94,7 @@ export type Database = {
           name: string
           privacy: string
           published_at?: string | null
+          rules?: string
           slug: string
           status: string
           tagline: string
@@ -118,6 +120,7 @@ export type Database = {
           name?: string
           privacy?: string
           published_at?: string | null
+          rules?: string
           slug?: string
           status?: string
           tagline?: string
@@ -211,8 +214,12 @@ export type Database = {
         Row: {
           community_id: string
           created_at: string
+          decided_at: string | null
+          decided_by: string | null
           id: string
           joined_at: string | null
+          request_message: string | null
+          requested_at: string | null
           role: string
           status: string
           updated_at: string
@@ -221,8 +228,12 @@ export type Database = {
         Insert: {
           community_id: string
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
           id?: string
           joined_at?: string | null
+          request_message?: string | null
+          requested_at?: string | null
           role?: string
           status: string
           updated_at?: string
@@ -231,8 +242,12 @@ export type Database = {
         Update: {
           community_id?: string
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
           id?: string
           joined_at?: string | null
+          request_message?: string | null
+          requested_at?: string | null
           role?: string
           status?: string
           updated_at?: string
@@ -888,20 +903,27 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
+          duration_minutes: number | null
           end_at: string | null
           host_id: string | null
           id: string
           kind: string
           location: string | null
           meeting_url: string | null
+          members_only: boolean
+          provider: string
+          recording_url: string | null
           recurrence: string | null
           reminder_enabled: boolean
+          reminder_offsets: number[]
+          registration_required: boolean
           slug: string
           start_at: string
           status: string
           timezone: string
           title: string
           updated_at: string
+          visibility: string
         }
         Insert: {
           accent_hue?: number
@@ -910,20 +932,27 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          duration_minutes?: number | null
           end_at?: string | null
           host_id?: string | null
           id?: string
           kind?: string
           location?: string | null
           meeting_url?: string | null
+          members_only?: boolean
+          provider?: string
+          recording_url?: string | null
           recurrence?: string | null
           reminder_enabled?: boolean
+          reminder_offsets?: number[]
+          registration_required?: boolean
           slug: string
           start_at: string
           status?: string
           timezone?: string
           title: string
           updated_at?: string
+          visibility?: string
         }
         Update: {
           accent_hue?: number
@@ -932,20 +961,27 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          duration_minutes?: number | null
           end_at?: string | null
           host_id?: string | null
           id?: string
           kind?: string
           location?: string | null
           meeting_url?: string | null
+          members_only?: boolean
+          provider?: string
+          recording_url?: string | null
           recurrence?: string | null
           reminder_enabled?: boolean
+          reminder_offsets?: number[]
+          registration_required?: boolean
           slug?: string
           start_at?: string
           status?: string
           timezone?: string
           title?: string
           updated_at?: string
+          visibility?: string
         }
         Relationships: [
           {
@@ -1745,6 +1781,66 @@ export type Database = {
       }
       community_public_events: {
         Args: { p_community_id: string; p_limit?: number }
+        Returns: Json
+      }
+      creator_save_live_session: {
+        Args: {
+          p_session_id: string | null
+          p_community_id: string
+          p_title: string
+          p_description: string
+          p_kind: string
+          p_provider: string
+          p_meeting_url: string | null
+          p_start_at: string
+          p_end_at: string | null
+          p_duration_minutes: number | null
+          p_timezone: string
+          p_visibility: string
+          p_members_only: boolean
+          p_registration_required: boolean
+          p_capacity: number | null
+          p_status: string
+          p_reminder_offsets: number[]
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      creator_set_live_session_status: {
+        Args: { p_session_id: string; p_status: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_delete_live_session: {
+        Args: { p_session_id: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_update_community_rules: {
+        Args: { p_community_id: string; p_rules: string; p_request_id: string }
+        Returns: Json
+      }
+      get_public_community_by_slug: {
+        Args: { p_slug: string }
+        Returns: Json
+      }
+      request_community_membership: {
+        Args: {
+          p_community_id: string
+          p_answers: Json
+          p_message: string | null
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      get_my_community_membership: {
+        Args: { p_community_id: string }
+        Returns: Json
+      }
+      creator_list_membership_requests: {
+        Args: { p_community_id: string }
+        Returns: Json
+      }
+      creator_decide_membership_request: {
+        Args: { p_membership_id: string; p_approve: boolean; p_request_id: string }
         Returns: Json
       }
       creator_update_community_profile: {

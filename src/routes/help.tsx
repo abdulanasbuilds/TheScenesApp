@@ -238,7 +238,6 @@ function HelpPage() {
           <p className="mt-3 max-w-2xl text-base leading-7 text-ink-2">
             Answers about the product, what works today and what is not available yet.
           </p>
-
           <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-xl border border-rule-2 bg-cotton p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/15">
             <Search className="ml-2 h-5 w-5 shrink-0 text-muted" />
             <label htmlFor="help-search" className="sr-only">
@@ -262,7 +261,6 @@ function HelpPage() {
               </button>
             ) : null}
           </div>
-
           <div className="mt-4 flex flex-wrap gap-2">
             {faqCategories.map((item) => (
               <Chip key={item} active={category === item} onClick={() => setCategory(item)}>
@@ -272,7 +270,6 @@ function HelpPage() {
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <ol className="mt-6 border-t border-rule">
           {[
@@ -293,12 +290,10 @@ function HelpPage() {
                   <span className="block text-sm font-bold text-ink">{item.label}</span>
                   <span className="mt-0.5 block text-xs text-muted">{item.note}</span>
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted group-hover:text-indigo-700" />
               </a>
             </li>
           ))}
         </ol>
-
         <section id="faq" className="mt-8 scroll-mt-24" aria-labelledby="faq-heading">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -362,7 +357,6 @@ function HelpPage() {
             />
           )}
         </section>
-
         <section id="status" className="mt-10 scroll-mt-24" aria-labelledby="status-heading">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -382,7 +376,6 @@ function HelpPage() {
             </div>
             <Badge tone="slate">Current release</Badge>
           </div>
-
           <Card className="mt-4 overflow-hidden md:hidden">
             <ul className="divide-y divide-rule">
               {statusRows.map((row) => (
@@ -396,7 +389,6 @@ function HelpPage() {
               ))}
             </ul>
           </Card>
-
           <Card className="mt-4 hidden overflow-hidden md:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
@@ -428,7 +420,6 @@ function HelpPage() {
             </div>
           </Card>
         </section>
-
         <section id="feedback" className="mt-10 scroll-mt-24" aria-labelledby="feedback-heading">
           <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
             <Card className="p-5 sm:p-6">
@@ -445,7 +436,6 @@ function HelpPage() {
               </p>
               <FeedbackForm route={currentRoute} />
             </Card>
-
             <div className="space-y-4">
               <Card className="p-5">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -474,13 +464,12 @@ function HelpPage() {
                   your account.
                 </p>
                 <a href="/login" className={buttonClass("ghost", "sm", "mt-2 px-0")}>
-                  Open sign in <ArrowRight className="h-3.5 w-3.5" />
+                  Open sign in
                 </a>
               </Card>
             </div>
           </div>
         </section>
-
         <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-rule pt-6 text-xs text-muted">
           <a href="/about" className="font-semibold hover:text-indigo-700">
             About The Scenes

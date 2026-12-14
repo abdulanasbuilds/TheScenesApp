@@ -15,6 +15,7 @@ import type {
   CreateEventInput,
   EventMutationResult,
   EventRsvpResult,
+  LiveSessionSaveInput,
   UpdateEventInput,
 } from "../../features/events/contracts";
 
@@ -124,6 +125,43 @@ export async function setEventStatus(
   const envelope = await repo.setStatus(eventId, status, requestId);
   mutationGuard(envelope);
   return { changed: envelope.changed === true, eventId };
+}
+
+/* --------------------------------------------------------- live sessions */
+
+export async function saveLiveSession(
+  input: LiveSessionSaveInput,
+  requestId: string,
+): Promise<EventMutationResult> {
+  const { repo } = await requireWriter("Sign in to schedule a session.");
+  const envelope = await repo.saveLiveSession(input, requestId);
+  mutationGuard(envelope);
+  return {
+    changed: envelope.changed === true,
+    ...(envelope.event?.id ? { eventId: envelope.event.id } : {}),
+    ...(envelope.event?.slug ? { slug: envelope.event.slug } : {}),
+  };
+}
+
+export async function setLiveSessionStatus(
+  sessionId: string,
+  status: "draft" | "scheduled" | "live" | "completed" | "cancelled",
+  requestId: string,
+): Promise<EventMutationResult> {
+  const { repo } = await requireWriter("Sign in to update this session.");
+  const envelope = await repo.setLiveSessionStatus(sessionId, status, requestId);
+  mutationGuard(envelope);
+  return { changed: envelope.changed === true, eventId: sessionId };
+}
+
+export async function deleteLiveSession(
+  sessionId: string,
+  requestId: string,
+): Promise<EventMutationResult> {
+  const { repo } = await requireWriter("Sign in to remove this session.");
+  const envelope = await repo.deleteLiveSession(sessionId, requestId);
+  mutationGuard(envelope);
+  return { changed: envelope.changed === true, eventId: sessionId };
 }
 
 export async function deleteEvent(

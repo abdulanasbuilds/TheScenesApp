@@ -101,7 +101,7 @@ function MemberHomePage() {
                   description="You have not enrolled in a course yet. When you join a classroom, your next lesson appears here."
                   action={
                     <a href="/explore" className={buttonClass("secondary", "md")}>
-                      Explore courses <ArrowRight className="h-4 w-4" />
+                      Explore courses
                     </a>
                   }
                 />
@@ -139,7 +139,7 @@ function MemberHomePage() {
                   description="Join a scene to see its posts here. Community activity will appear as members publish."
                   action={
                     <a href="/explore" className={buttonClass("secondary", "md")}>
-                      Find a scene <ArrowRight className="h-4 w-4" />
+                      Find a scene
                     </a>
                   }
                 />
@@ -201,7 +201,6 @@ function MemberHomePage() {
                         </span>
                         <span className="text-xs text-slate-500">{community.online} online</span>
                       </span>
-                      <ArrowRight className="h-4 w-4 text-slate-400" />
                     </a>
                   ))}
                 </div>

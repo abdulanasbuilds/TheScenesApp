@@ -111,6 +111,18 @@ export async function markAllNotificationsRead(): Promise<NotificationMarkResult
   return { changed, unreadCount };
 }
 
+/** Dismiss a single notification. Returns the caller's fresh unread count. */
+export async function dismissNotification(
+  input: MarkNotificationReadInput,
+): Promise<NotificationMarkResult> {
+  applyPrivateNoStoreResponse();
+  const userId = await requireWriteUserId();
+  const repo = repository();
+  const removed = await guarded(() => repo.dismiss(userId, input.id));
+  const unreadCount = await guarded(() => repo.countUnread(userId));
+  return { changed: removed, unreadCount };
+}
+
 export async function getNotificationPreferences(): Promise<NotificationPreferences> {
   applyPrivateNoStoreResponse();
   const userId = await requireUserId();

@@ -30,24 +30,24 @@ This directory is the durable operating memory for the project.
 24. [Testing and Quality](./TESTING-AND-QUALITY.md) ï¿½ testing strategy
 25. [**Pricing Cost Research** (CRITICAL)](./PRICING-COST-RESEARCH.md) — infrastructure costs & pricing analysis
 26. [Environment and Cost Guardrails](./ENVIRONMENT-AND-COST-GUARDRAILS.md) ï¿½ cost/security safety
-29. [Data Layer and Platform Research](./DATA-LAYER-RESEARCH.md) — current PostgreSQL/provider comparison and proposed data model
-30. [Mandatory Phase Planning Gate](./PHASE-PLANNING-GATE.md) — required planning, scale, security and verification contract before every phase
-31. [Phase 3A Revision 3 Specification](./PHASE-3-REVISION-3-SPEC.md) — founder-approved learning slice; executable local gates remain
-32. [Phase 3A Data and Authorization Contract](./PHASE-3-DATA-AUTHORIZATION-CONTRACT.md) — exact schema, lifecycle, grants and RLS decisions
-33. [Phase 3A Revision 3 Implementation Plan](./PHASE-3-IMPLEMENTATION-PLAN-R3.md) — active build order under lean build + staging mode
-34. [Phase 3A Verification Runbook](./PHASE-3-VERIFICATION-RUNBOOK.md) — executable CI, security, load and recovery gates
-35. [Phase 3 Revision 3 Review](./PHASE-3-REVISION-3-REVIEW.md) — historical findings; executable gates now decide promotion
-36. [Phase 3 Revision 2 Specification (historical)](./PHASE-3-BACKEND-SPEC.md)
-37. [Phase 3 Revision 2 Implementation Plan (historical)](./PHASE-3-IMPLEMENTATION-PLAN.md)
-38. [Phase 3 Revision 2 Plan Review (historical)](./PHASE-3-PLAN-REVIEW.md)
-39. [Security Scan Results](./SECURITY-SCAN-RESULTS.md) — redacted scan evidence and required historical credential response
-40. [Phase 4 Plan](./PHASE-4-PLAN.md) — revision-2; approved for P4-S1 and code/local P4-S2 ... P4-S5 (ADR-042/043/044)
-41. [Phase 4 Plan Review](./PHASE-4-PLAN-REVIEW.md) — planning-gate findings and founder decisions
-42. [Phase 4 Implementation Prompt](./PHASE-4-IMPLEMENTATION-PROMPT.md) — reusable gated execution prompt
-43. [Account Email Setup](./ACCOUNT-EMAIL-SETUP.md) — P4-S1 recovery setup, verification and rollback
-44. [Rate Limiting](./RATE-LIMITING.md) — P4-S2 policies, providers, failure modes and rollback
-45. [Notifications](./NOTIFICATIONS.md) — P4-S3 notification/preference schema, event matrix, allowlist and rollback
-46. [Cloudflare Deployment](./CLOUDFLARE-DEPLOYMENT.md) — runtime configuration contract, variables, verification and rollback (ADR-045)
+27. [Data Layer and Platform Research](./DATA-LAYER-RESEARCH.md) — current PostgreSQL/provider comparison and proposed data model
+28. [Mandatory Phase Planning Gate](./PHASE-PLANNING-GATE.md) — required planning, scale, security and verification contract before every phase
+29. [Phase 3A Revision 3 Specification](./PHASE-3-REVISION-3-SPEC.md) — founder-approved learning slice; executable local gates remain
+30. [Phase 3A Data and Authorization Contract](./PHASE-3-DATA-AUTHORIZATION-CONTRACT.md) — exact schema, lifecycle, grants and RLS decisions
+31. [Phase 3A Revision 3 Implementation Plan](./PHASE-3-IMPLEMENTATION-PLAN-R3.md) — active build order under lean build + staging mode
+32. [Phase 3A Verification Runbook](./PHASE-3-VERIFICATION-RUNBOOK.md) — executable CI, security, load and recovery gates
+33. [Phase 3 Revision 3 Review](./PHASE-3-REVISION-3-REVIEW.md) — historical findings; executable gates now decide promotion
+34. [Phase 3 Revision 2 Specification (historical)](./PHASE-3-BACKEND-SPEC.md)
+35. [Phase 3 Revision 2 Implementation Plan (historical)](./PHASE-3-IMPLEMENTATION-PLAN.md)
+36. [Phase 3 Revision 2 Plan Review (historical)](./PHASE-3-PLAN-REVIEW.md)
+37. [Security Scan Results](./SECURITY-SCAN-RESULTS.md) — redacted scan evidence and required historical credential response
+38. [Phase 4 Plan](./PHASE-4-PLAN.md) — revision-2; approved for P4-S1 and code/local P4-S2 ... P4-S5 (ADR-042/043/044)
+39. [Phase 4 Plan Review](./PHASE-4-PLAN-REVIEW.md) — planning-gate findings and founder decisions
+40. [Phase 4 Implementation Prompt](./PHASE-4-IMPLEMENTATION-PROMPT.md) — reusable gated execution prompt
+41. [Account Email Setup](./ACCOUNT-EMAIL-SETUP.md) — P4-S1 recovery setup, verification and rollback
+42. [Rate Limiting](./RATE-LIMITING.md) — P4-S2 policies, providers, failure modes and rollback
+43. [Notifications](./NOTIFICATIONS.md) — P4-S3 notification/preference schema, event matrix, allowlist and rollback
+44. [Cloudflare Deployment](./CLOUDFLARE-DEPLOYMENT.md) — runtime configuration contract, variables, verification and rollback (ADR-045)
 
 ## Documentation hierarchy
 

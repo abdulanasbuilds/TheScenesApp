@@ -12,21 +12,21 @@ process. No credential value, token, cookie, password, or raw provider output is
 
 ## Verification
 
-| Check | Result |
-|---|---|
-| Loopback stack start | passed; API and PostgreSQL listeners bound to `127.0.0.1`; `isolated: true` |
-| Migration and seed reset | passed; all 18 migrations and deterministic seed executed |
-| Focused pgTAP | 5 files, 239 tests passed, 0 failed |
-| Deterministic resets | both fingerprints `3dfef29769540bdd5896bcb5ba8ec659` |
-| Complete database gate | passed: two resets, pgTAP, lint, generated-type drift |
-| Generated types | `db/database.types.ts` matches the local schema exactly |
-| Real API integration | 7 tests passed, 0 failed, 117 assertions |
-| Wrapper/unit checks | 127 tests passed, 0 failed |
-| TypeScript | passed, including `db/database.types.ts` |
-| ESLint | passed; generated provider output is excluded from formatting lint and remains drift/type checked |
-| Production build | passed |
-| Diff whitespace check | passed |
-| Stack cleanup | passed; zero project containers remain |
+| Check                    | Result                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------- |
+| Loopback stack start     | passed; API and PostgreSQL listeners bound to `127.0.0.1`; `isolated: true`                       |
+| Migration and seed reset | passed; all 18 migrations and deterministic seed executed                                         |
+| Focused pgTAP            | 5 files, 239 tests passed, 0 failed                                                               |
+| Deterministic resets     | both fingerprints `3dfef29769540bdd5896bcb5ba8ec659`                                              |
+| Complete database gate   | passed: two resets, pgTAP, lint, generated-type drift                                             |
+| Generated types          | `db/database.types.ts` matches the local schema exactly                                           |
+| Real API integration     | 7 tests passed, 0 failed, 117 assertions                                                          |
+| Wrapper/unit checks      | 127 tests passed, 0 failed                                                                        |
+| TypeScript               | passed, including `db/database.types.ts`                                                          |
+| ESLint                   | passed; generated provider output is excluded from formatting lint and remains drift/type checked |
+| Production build         | passed                                                                                            |
+| Diff whitespace check    | passed                                                                                            |
+| Stack cleanup            | passed; zero project containers remain                                                            |
 
 ## Security evidence
 

@@ -48,7 +48,7 @@ export function LearnerGettingStarted() {
             </p>
           </div>
           <a href="/onboarding" className={buttonClass("primary", "md")}>
-            Start setup <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Start setup
           </a>
         </div>
       </Card>
@@ -153,7 +153,6 @@ export function LearnerGettingStarted() {
           </div>
           <Button onClick={() => void start()} disabled={busy} className="shrink-0">
             {busy ? "Opening..." : "Start first lesson"}{" "}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       ) : (
@@ -291,7 +290,6 @@ export function CreatorFirstCourseChecklist() {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-
       <div className="mt-3 flex items-center justify-between gap-3">
         <Badge tone={completed === steps.length ? "green" : "outline"}>
           {completed} of {steps.length} complete
@@ -305,7 +303,6 @@ export function CreatorFirstCourseChecklist() {
         className="mt-2"
         label={`First course ${completed} of ${steps.length} complete`}
       />
-
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {steps.map((step) => {
           const complete = done.includes(step.id);

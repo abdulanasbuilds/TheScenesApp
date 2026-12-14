@@ -53,24 +53,30 @@ import {
 import { cn, formatCompact, formatDate, formatTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
 import type { ConnectedEvent, EventMutationResult } from "./contracts";
+import { EVENT_PROVIDER_LABELS, SELECTABLE_EVENT_PROVIDERS } from "./contracts";
 import {
   createEvent,
   deleteEvent,
   getCommunityEvents,
+  saveLiveSession,
   setEventStatus,
   updateEvent,
 } from "./events.functions";
 
 type ConnectedStatus = ConnectedEvent["status"];
 
-const statusTone: Record<ConnectedStatus, "green" | "slate" | "clay"> = {
+const statusTone: Record<ConnectedStatus, "green" | "slate" | "clay" | "amber"> = {
+  draft: "amber",
   scheduled: "green",
+  live: "clay",
   completed: "slate",
   cancelled: "clay",
 };
 
 const statusLabels: Record<ConnectedStatus, string> = {
+  draft: "Draft",
   scheduled: "Scheduled",
+  live: "Live now",
   completed: "Completed",
   cancelled: "Cancelled",
 };
@@ -178,7 +184,9 @@ export function EventManagementConnected() {
 
   const counts = useMemo(
     () => ({
+      draft: events.filter((event) => event.status === "draft").length,
       scheduled: events.filter((event) => event.status === "scheduled").length,
+      live: events.filter((event) => event.status === "live").length,
       completed: events.filter((event) => event.status === "completed").length,
       cancelled: events.filter((event) => event.status === "cancelled").length,
     }),
@@ -296,7 +304,7 @@ export function EventManagementConnected() {
               description="Events are scheduled inside a community. Set up your community, then come back to plan your first session."
               action={
                 <a href="/dashboard/creator" className={buttonClass("primary", "md")}>
-                  Open creator home <ArrowRight className="h-4 w-4" />
+                  Open creator home
                 </a>
               }
             />
@@ -334,7 +342,6 @@ export function EventManagementConnected() {
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Stat label="Upcoming" value={counts.scheduled} hint="Scheduled and visible to members" />
@@ -346,7 +353,6 @@ export function EventManagementConnected() {
           />
           <Stat label="Cancelled" value={counts.cancelled} hint="Removed from the calendar" />
         </div>
-
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -374,15 +380,14 @@ export function EventManagementConnected() {
             <option value="meetup">Meetup</option>
           </Select>
         </div>
-
         <div className="mt-5">
           <Tabs value={tab} onValueChange={(value) => setTab(value as ConnectedStatus)}>
             <TabsList>
               <TabsTrigger value="scheduled">Upcoming ({counts.scheduled})</TabsTrigger>
+              <TabsTrigger value="draft">Drafts ({counts.draft})</TabsTrigger>
               <TabsTrigger value="completed">Past ({counts.completed})</TabsTrigger>
               <TabsTrigger value="cancelled">Cancelled ({counts.cancelled})</TabsTrigger>
             </TabsList>
-
             <TabsContent value={tab}>
               <Card className="mt-4 overflow-hidden">
                 {visible.length ? (
@@ -434,8 +439,16 @@ export function EventManagementConnected() {
                                       <span>{kindLabels[event.kind]}</span>
                                       <span aria-hidden="true">·</span>
                                       <span className="truncate">
-                                        {event.location ?? "Online session"}
+                                        {event.location ?? EVENT_PROVIDER_LABELS[event.provider]}
                                       </span>
+                                      {event.provider !== "external" ? (
+                                        <Badge tone="indigo">
+                                          {EVENT_PROVIDER_LABELS[event.provider]}
+                                        </Badge>
+                                      ) : null}
+                                      {event.visibility === "members" ? (
+                                        <Badge tone="slate">Members only</Badge>
+                                      ) : null}
                                       {recurrenceLabel ? (
                                         <Badge tone="indigo">
                                           <Repeat2 className="h-3 w-3" /> {recurrenceLabel}
@@ -595,7 +608,6 @@ export function EventManagementConnected() {
             </TabsContent>
           </Tabs>
         </div>
-
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
           <p className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -672,7 +684,6 @@ export function EventManagementConnected() {
           </div>
         </div>
       </Modal>
-
       <Modal
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => (!open ? setDeleteTarget(null) : undefined)}
@@ -747,6 +758,22 @@ function ConnectedEventFormModal({
     parseRecurrence(event?.recurrence ?? undefined),
   );
   const [reminderEnabled, setReminderEnabled] = useState(Boolean(event?.reminderEnabled));
+  const [provider, setProvider] = useState<ConnectedEvent["provider"]>(
+    event?.provider ?? "external",
+  );
+  const [visibility, setVisibility] = useState<ConnectedEvent["visibility"]>(
+    event?.visibility ?? "public",
+  );
+  const [membersOnly, setMembersOnly] = useState(event?.membersOnly ?? false);
+  const [registrationRequired, setRegistrationRequired] = useState(
+    event?.registrationRequired ?? false,
+  );
+  const [sessionStatus, setSessionStatus] = useState<"draft" | "scheduled">(
+    event?.status === "draft" ? "draft" : "scheduled",
+  );
+  const [reminderOffsets] = useState<number[]>(
+    event?.reminderOffsets?.length ? event.reminderOffsets : [1440, 60, 15],
+  );
   const [timezone] = useState(resolvedTimezone);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
@@ -785,28 +812,69 @@ function ConnectedEventFormModal({
     }
     const endDate = new Date(startDate.getTime() + durationValue * 60000);
 
-    const payload = {
-      communityId,
-      title: title.trim(),
-      description: description.trim(),
-      startAt: startDate.toISOString(),
-      endAt: endDate.toISOString(),
-      timezone,
-      location: venueMode === "in-person" ? address.trim() : null,
-      meetingUrl:
-        venueMode === "online" && isValidMeetingUrl(meetingUrl) ? meetingUrl.trim() : null,
-      kind,
-      capacity: capacityValue,
-      recurrence: recurrence === "none" ? null : recurrence,
-      reminderEnabled,
-    };
+    const validMeetingUrl =
+      venueMode === "online" && isValidMeetingUrl(meetingUrl) ? meetingUrl.trim() : null;
 
     setSaving(true);
     try {
       const result =
-        mode === "create"
-          ? await createEvent({ data: payload })
-          : await updateEvent({ data: { ...payload, eventId: event!.id } });
+        venueMode === "online"
+          ? await saveLiveSession({
+              data: {
+                sessionId: mode === "create" ? null : event!.id,
+                communityId,
+                title: title.trim(),
+                description: description.trim(),
+                kind,
+                provider,
+                meetingUrl: validMeetingUrl,
+                startAt: startDate.toISOString(),
+                endAt: endDate.toISOString(),
+                durationMinutes: durationValue,
+                timezone,
+                visibility,
+                membersOnly,
+                registrationRequired,
+                capacity: capacityValue,
+                // A session with no link yet is saved as a draft rather than pretending it is live.
+                status: validMeetingUrl ? sessionStatus : "draft",
+                reminderOffsets,
+              },
+            })
+          : mode === "create"
+            ? await createEvent({
+                data: {
+                  communityId,
+                  title: title.trim(),
+                  description: description.trim(),
+                  startAt: startDate.toISOString(),
+                  endAt: endDate.toISOString(),
+                  timezone,
+                  location: address.trim(),
+                  meetingUrl: null,
+                  kind,
+                  capacity: capacityValue,
+                  recurrence: recurrence === "none" ? null : recurrence,
+                  reminderEnabled,
+                },
+              })
+            : await updateEvent({
+                data: {
+                  communityId,
+                  title: title.trim(),
+                  description: description.trim(),
+                  startAt: startDate.toISOString(),
+                  endAt: endDate.toISOString(),
+                  timezone,
+                  location: address.trim(),
+                  meetingUrl: null,
+                  kind,
+                  capacity: capacityValue,
+                  recurrence: recurrence === "none" ? null : recurrence,
+                  reminderEnabled,
+                  eventId: event!.id,
+                },
+              });
       if (!result.ok) {
         setFormError(result.error.message);
         return;
@@ -1007,20 +1075,98 @@ function ConnectedEventFormModal({
             />
           </Field>
         )}
+        {venueMode === "online" ? (
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Hosting platform" htmlFor="connected-event-provider">
+                <Select
+                  id="connected-event-provider"
+                  value={provider}
+                  onChange={(inputEvent) =>
+                    setProvider(inputEvent.target.value as ConnectedEvent["provider"])
+                  }
+                >
+                  {SELECTABLE_EVENT_PROVIDERS.map((value) => (
+                    <option key={value} value={value}>
+                      {EVENT_PROVIDER_LABELS[value]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Who can see it" htmlFor="connected-event-visibility">
+                <Select
+                  id="connected-event-visibility"
+                  value={visibility}
+                  onChange={(inputEvent) =>
+                    setVisibility(inputEvent.target.value as ConnectedEvent["visibility"])
+                  }
+                >
+                  <option value="public">Public on the community page</option>
+                  <option value="members">Members of this community only</option>
+                </Select>
+              </Field>
+              <Field
+                label="Status"
+                htmlFor="connected-event-status"
+                hint={
+                  isValidMeetingUrl(meetingUrl)
+                    ? undefined
+                    : "A session with no link saves as a draft."
+                }
+              >
+                <Select
+                  id="connected-event-status"
+                  value={sessionStatus}
+                  onChange={(inputEvent) =>
+                    setSessionStatus(inputEvent.target.value as "draft" | "scheduled")
+                  }
+                >
+                  <option value="draft">Save as draft</option>
+                  <option value="scheduled">Publish (scheduled)</option>
+                </Select>
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Checkbox
+                id="connected-event-members-only"
+                checked={membersOnly}
+                onChange={setMembersOnly}
+                label="Restrict attendance to members"
+                description="Only active members receive the meeting link."
+              />
+              <Checkbox
+                id="connected-event-registration"
+                checked={registrationRequired}
+                onChange={setRegistrationRequired}
+                label="Ask members to register"
+                description="Recorded against the session for planning."
+              />
+            </div>
+            <div className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+              <p className="font-semibold text-slate-800">Create the meeting where it lives</p>
+              <p className="mt-1">
+                When you host on Zoom, Google Meet, YouTube Live, Microsoft Teams or another
+                provider, create the meeting there and paste its https:// link above. The Scenes
+                does not create the room automatically, so the link is exactly the one you pasted.
+              </p>
+            </div>
+          </div>
+        ) : null}
         <div className="flex items-end pb-2">
           <Checkbox
             id="connected-event-reminder"
             checked={reminderEnabled}
             onChange={setReminderEnabled}
-            label="Remind members 1 day before"
-            description="Saved with the event. Email delivery is not connected yet."
+            label="Reminders in the notification centre"
+            description="Sends in-app reminders 24 h, 1 h and 15 min before the session."
           />
         </div>
         <div className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
           <p className="font-semibold text-slate-800">What is real here</p>
           <p className="mt-1">
-            This event is saved to your community and appears on the member calendar with RSVPs.
-            Email invitations, calendar sync and live rooms are not connected yet.
+            The session is saved to your community and appears on the member calendar with RSVPs.
+            Members who can access it receive the meeting link, and in-app reminders are scheduled
+            24 h, 1 h and 15 min before it starts. The Scenes does not host the video room itself.
           </p>
         </div>
       </form>

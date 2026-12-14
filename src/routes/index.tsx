@@ -49,7 +49,6 @@ function Home() {
   return (
     <PublicShell>
       <StageHero
-        eyebrow="Built in Africa · open to the world"
         title={
           <>
             A home for what
@@ -59,9 +58,7 @@ function Home() {
         description="The Scenes brings your community, courses and live sessions into one place — so people can learn from you, not just watch you."
         actions={
           <>
-            <StageAction href="/register?role=creator">
-              Start a scene <ArrowRight className="h-4 w-4" />
-            </StageAction>
+            <StageAction href="/register?role=creator">Start a scene</StageAction>
             <StageAction href="/explore" variant="ghost">
               <Compass className="h-4 w-4" /> Explore communities
             </StageAction>
@@ -71,11 +68,8 @@ function Home() {
       >
         <CategoryStrip categories={categories} />
       </StageHero>
-
       <ProductShowcase />
-
       <EditorialTiles
-        eyebrow="What lives here"
         title={
           <>
             The room, the course,
@@ -104,9 +98,7 @@ function Home() {
           },
         ]}
       />
-
       <FeatureSplit
-        eyebrow="Community"
         title="The discussion stays with the work."
         body={
           <>
@@ -130,9 +122,7 @@ function Home() {
         visual={<CommunityFrontDoorPreview />}
         note="Screenshot of a public community page in The Scenes, captured from the running app with example content."
       />
-
       <FeatureSplit
-        eyebrow="Learning"
         title="A course with a next step."
         body={
           <>
@@ -157,11 +147,8 @@ function Home() {
         note="Screenshot of a lesson in The Scenes, captured from the running app with example content."
         tone="indigo"
       />
-
       <CreatorBand />
-
       <FaqSection />
-
       <FinalCTA />
     </PublicShell>
   );

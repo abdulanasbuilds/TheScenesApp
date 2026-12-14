@@ -1,6 +1,15 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, CalendarDays, Check, Globe2, Lock, MessagesSquare, Users } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  Check,
+  Globe2,
+  Lock,
+  MessagesSquare,
+  Users,
+} from "lucide-react";
 import { EventCard } from "@/components/domain/cards";
 import { PublicShell } from "@/components/layout/public-shell";
 import {
@@ -23,11 +32,15 @@ import {
   getCommunityBranding,
   getCommunityJoinQuestions,
   getCommunityLinks,
+  getMyCommunityMembership,
   joinCommunityWithAnswers,
+  requestCommunityMembership,
 } from "@/features/community/community.functions";
 import type { CommunityLink, MembershipQuestion } from "@/features/community/community-wire";
 import type { PublicBranding } from "@/features/community/community-wire";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
+import { publicCommunityToCommunity } from "@/features/learning/catalog-adapter";
+import { getPublicCommunityBySlug } from "@/features/learning/learning.functions";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 
 import { formatCompact } from "@/lib/utils";
@@ -36,26 +49,51 @@ import { useApp, useToast } from "@/store/app-store";
 export const Route = createFileRoute("/communities/$communityId")({
   loader: async ({ params }) => {
     const catalog = await loadCatalogForRoute();
-    const community = catalog.communities.find((item) => item.slug === params.communityId);
-    if (!community) throw notFound();
+    let community = catalog.communities.find((item) => item.slug === params.communityId);
+    let publishedCourses = community
+      ? catalog.courses.filter(
+          (course) => course.communitySlug === community!.slug && course.status === "published",
+        )
+      : [];
+    if (!community) {
+      // Visibility does not decide whether a community has a homepage. A published community reached
+      // through a direct link (unlisted, or a private invitation page) still renders.
+      const direct = await getPublicCommunityBySlug({ data: { slug: params.communityId } });
+      if (!direct.ok || !direct.data.community) throw notFound();
+      community = publicCommunityToCommunity(direct.data.community);
+      publishedCourses = [];
+    }
     const mode = await resolveRuntimeDataMode();
     let publicEvents: EventItem[] = [];
     let branding: PublicBranding | null = null;
     let links: CommunityLink[] = [];
     let questions: MembershipQuestion[] = [];
+    let myMembership: { status: string | null } = { status: null };
     if (mode !== "fixtures") {
       const result = await getPublicCommunityEvents({ data: { communityId: community.id } });
       publicEvents = result.ok ? toEventItems(result.data.events, community.slug) : [];
-      const [brandingResult, linksResult, questionsResult] = await Promise.all([
+      const [brandingResult, linksResult, questionsResult, membershipResult] = await Promise.all([
         getCommunityBranding({ data: { communityId: community.id } }),
         getCommunityLinks({ data: { communityId: community.id } }),
         getCommunityJoinQuestions({ data: { communityId: community.id } }),
+        getMyCommunityMembership({ data: { communityId: community.id } }),
       ]);
       branding = brandingResult.ok ? brandingResult.data : null;
       links = linksResult.ok ? linksResult.data : [];
       questions = questionsResult.ok ? questionsResult.data : [];
+      myMembership = membershipResult.ok
+        ? { status: membershipResult.data.status }
+        : { status: null };
     }
-    return { community, publicEvents, branding, links, questions };
+    return {
+      community,
+      publicEvents,
+      branding,
+      links,
+      questions,
+      courses: publishedCourses,
+      myMembership,
+    };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.community.name ?? "Community"} — The Scenes` }],
@@ -64,7 +102,8 @@ export const Route = createFileRoute("/communities/$communityId")({
 });
 
 function PublicCommunityPage() {
-  const { community, publicEvents, branding, links, questions } = Route.useLoaderData();
+  const { community, publicEvents, branding, links, questions, courses, myMembership } =
+    Route.useLoaderData();
   const { state, currentMember, joinCommunity, leaveCommunity, dataMode } = useApp();
   const router = useRouter();
   const connected = dataMode !== "fixtures";
@@ -83,7 +122,11 @@ function PublicCommunityPage() {
   const { toast } = useToast();
   const [tab, setTab] = useState("about");
   const [membershipPending, setMembershipPending] = useState(false);
-  const joined = state.joined.includes(community.slug);
+  const membershipStatus = connected ? myMembership.status : null;
+  const joined = connected ? membershipStatus === "active" : state.joined.includes(community.slug);
+  const requestPending = connected && membershipStatus === "pending";
+  const requiresRequest =
+    connected && (community.privacy === "private" || community.joinPolicy === "invite");
   const screeningQuestions = connected
     ? questions.map((question) => ({
         id: question.id,
@@ -117,18 +160,28 @@ function PublicCommunityPage() {
         for (const question of screeningQuestions) {
           answers[question.id] = screeningAnswers[screeningQuestions.indexOf(question)] ?? "";
         }
-        const result = await joinCommunityWithAnswers({
-          data: { communityId: community.id, answers },
-        });
-        if (!result.ok) throw new Error(result.error.message);
-        setShowScreening(false);
-        setScreeningAnswers([]);
-        toast(
-          "Welcome to the scene",
-          result.data.active === false
-            ? "Your request was sent. You will get access once a moderator approves it."
-            : "You are a member. Your answers were sent to the moderators.",
-        );
+        if (requiresRequest) {
+          const result = await requestCommunityMembership({
+            data: { communityId: community.id, answers, message: "" },
+          });
+          if (!result.ok) throw new Error(result.error.message);
+          setShowScreening(false);
+          setScreeningAnswers([]);
+          toast("Request sent", "A moderator will review your request and you will be notified.");
+        } else {
+          const result = await joinCommunityWithAnswers({
+            data: { communityId: community.id, answers },
+          });
+          if (!result.ok) throw new Error(result.error.message);
+          setShowScreening(false);
+          setScreeningAnswers([]);
+          toast(
+            "Welcome to the scene",
+            result.data.active === false
+              ? "Your request was sent. You will get access once a moderator approves it."
+              : "You are a member. Your answers were sent to the moderators.",
+          );
+        }
         await router.invalidate();
       } else {
         await joinCommunity(community.slug);
@@ -160,6 +213,21 @@ function PublicCommunityPage() {
     }
     if (screeningQuestions.length && !screeningReady) return;
     void toggleJoin();
+  };
+
+  const share = async () => {
+    const url = `${window.location.origin}/communities/${community.slug}`;
+    const shareData = { title: community.name, text: community.tagline, url };
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast("Link copied", "Share this community anywhere.");
+    } catch {
+      toast("Could not share automatically", url);
+    }
   };
 
   // The storefront reads the creator's own copy first: their About opening paragraph, then the
@@ -198,7 +266,6 @@ function PublicCommunityPage() {
               label=""
             />
           </div>
-
           <div className="grid gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +333,6 @@ function PublicCommunityPage() {
                 ) : null}
               </div>
             </div>
-
             <Card className="p-4 lg:relative lg:z-10 lg:shadow-lg">
               <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
                 {joined ? "You are inside" : "Join this scene"}
@@ -281,16 +347,20 @@ function PublicCommunityPage() {
                 size="lg"
                 variant={joined ? "secondary" : "primary"}
                 onClick={requestMembership}
-                disabled={membershipPending || (!joined && community.privacy === "private")}
+                disabled={membershipPending || requestPending}
               >
                 {joined ? <Check className="h-4 w-4" /> : null}
                 {joined
                   ? "Joined"
-                  : community.privacy === "private"
-                    ? "Invite only"
-                    : screeningQuestions.length
-                      ? "Answer questions to join free"
-                      : "Join community"}
+                  : requestPending
+                    ? "Request pending"
+                    : requiresRequest
+                      ? screeningQuestions.length
+                        ? "Answer questions to request access"
+                        : "Request to join"
+                      : screeningQuestions.length
+                        ? "Answer questions to join free"
+                        : "Join community"}
               </Button>
               {!joined && connected && !currentMember ? (
                 <p className="mt-3 text-center text-xs leading-5 text-slate-500">
@@ -363,15 +433,18 @@ function PublicCommunityPage() {
                   </Button>
                 </div>
               ) : null}
+              <Button variant="secondary" className="mt-3 w-full" onClick={() => void share()}>
+                Share community
+              </Button>
             </Card>
           </div>
         </div>
       </section>
-
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
+            <TabsTrigger value="courses">Courses · {courses.length}</TabsTrigger>
             <TabsTrigger value="events">Events · {communityEvents.length}</TabsTrigger>
           </TabsList>
           <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -483,6 +556,54 @@ function PublicCommunityPage() {
                       </div>
                     </div>
                   ) : null}
+                  {community.rules.length ? (
+                    <div className="mt-8">
+                      <h3 className="text-sm font-bold text-slate-900">Community rules</h3>
+                      <ul className="mt-2 space-y-1.5">
+                        {community.rules.map((rule) => (
+                          <li key={rule} className="flex gap-2 text-sm leading-6 text-slate-700">
+                            <Check
+                              className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600"
+                              aria-hidden="true"
+                            />
+                            {rule}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  <div className="mt-8">
+                    <h3 className="text-sm font-bold text-slate-900">Membership requirements</h3>
+                    <ul className="mt-2 space-y-1.5 text-sm leading-6 text-slate-700">
+                      <li className="flex gap-2">
+                        <Check
+                          className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600"
+                          aria-hidden="true"
+                        />
+                        {community.privacy === "private"
+                          ? "This is a private community. Membership is by invitation from the creator."
+                          : "Anyone with an account can join this community."}
+                      </li>
+                      {screeningQuestions.length ? (
+                        <li className="flex gap-2">
+                          <Check
+                            className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600"
+                            aria-hidden="true"
+                          />
+                          Answering {screeningQuestions.length}{" "}
+                          {screeningQuestions.length === 1 ? "question" : "questions"} is required
+                          to join.
+                        </li>
+                      ) : null}
+                      <li className="flex gap-2">
+                        <Check
+                          className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600"
+                          aria-hidden="true"
+                        />
+                        A free The Scenes account is required to join, comment and RSVP.
+                      </li>
+                    </ul>
+                  </div>
                   {connected ? (
                     <p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
                       Open the community to read the latest conversations in the feed.
@@ -537,6 +658,47 @@ function PublicCommunityPage() {
                     <p className="mt-2 text-sm leading-6 text-slate-600">
                       This community has not scheduled a public session yet. Join to hear when one
                       is announced.
+                    </p>
+                  </Card>
+                )}
+              </TabsContent>
+              <TabsContent value="courses">
+                {courses.length ? (
+                  <div className="space-y-3">
+                    {courses.map((course) => (
+                      <Card key={course.id} className="p-5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone="outline">{course.level}</Badge>
+                          <Badge tone="slate">{course.hours} h</Badge>
+                        </div>
+                        <h3 className="mt-2 font-display text-lg font-extrabold text-slate-900">
+                          {course.title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">{course.subtitle}</p>
+                        <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700">
+                          <BookOpen className="h-4 w-4" aria-hidden="true" />
+                          {course.modules.length} modules ·{" "}
+                          {course.modules.reduce(
+                            (total, module) => total + module.lessons.length,
+                            0,
+                          )}{" "}
+                          lessons
+                        </p>
+                      </Card>
+                    ))}
+                    <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                      Join this community to open the classroom and start learning.
+                    </p>
+                  </div>
+                ) : (
+                  <Card className="p-8 text-center">
+                    <Badge tone="slate">Courses</Badge>
+                    <h2 className="mt-3 font-display text-xl font-extrabold text-slate-900">
+                      No public courses yet
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      This community has not published a course yet. Join to hear when one is
+                      released.
                     </p>
                   </Card>
                 )}

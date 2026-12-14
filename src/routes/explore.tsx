@@ -145,14 +145,11 @@ function ExplorePage() {
               className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
             >
               Open the {categories.find((item) => item.slug === category)?.name} category page
-              <ArrowRight className="h-3.5 w-3.5" />
             </a>
           ) : null}
         </div>
       </section>
-
       <TrendingNow />
-
       <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
           <div className="mr-auto">

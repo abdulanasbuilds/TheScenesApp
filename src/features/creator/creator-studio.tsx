@@ -34,6 +34,7 @@ import {
 import { CreatorShell } from "@/components/layout/creator-shell";
 import { CommunityPostsPanel } from "./community-posts";
 import { CommunityBrandingPanel, MembershipQuestionsPanel } from "./community-branding";
+import { MembershipRequestsPanel } from "./membership-requests";
 import { PostCategoriesPanel } from "./community-categories";
 import { CommunityLinksPanel, LevelRewardsPanel } from "./community-extras";
 import { useCommunityStudioData } from "./community-studio-data";
@@ -374,7 +375,6 @@ function WorkspaceGate({ onCreated }: { onCreated: (value: CreatorWorkspaceSnaps
             </Field>
             <Button type="submit" disabled={busy}>
               {busy ? "Creating..." : "Create workspace"}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </form>
         </Card>
@@ -407,7 +407,7 @@ function OverviewPanel({
         description="Your community and courses are saved to your account. Publish when you are ready for people to find you."
         action={
           <a href="/dashboard/courses" className={buttonClass("primary", "md")}>
-            Manage courses <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Manage courses
           </a>
         }
       />
@@ -440,7 +440,6 @@ function OverviewPanel({
             }
           />
         </div>
-
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <Card className="p-5 sm:p-6">
             <h2 className="font-display text-lg font-extrabold text-slate-900">Next steps</h2>
@@ -471,12 +470,11 @@ function OverviewPanel({
               />
             </ol>
           </Card>
-
           <Card className="p-5 sm:p-6">
             <h2 className="font-display text-lg font-extrabold text-slate-900">What is live</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Community and course publishing are connected. Members can discover, join and enrol as
-              soon as you publish.
+              Community, course and live-session publishing are connected. Members can discover,
+              join, enrol and RSVP as soon as you publish.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-700">
               <li className="flex items-start gap-2">
@@ -487,11 +485,15 @@ function OverviewPanel({
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 Draft lessons and resources stay private to your workspace.
               </li>
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                Live sessions on Zoom, Google Meet, YouTube Live, Microsoft Teams or your own link
+                send in-app reminders automatically.
+              </li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
               <ComingSoonBadge>Analytics</ComingSoonBadge>
               <ComingSoonBadge>Earnings</ComingSoonBadge>
-              <ComingSoonBadge>Live sessions</ComingSoonBadge>
             </div>
           </Card>
         </div>
@@ -534,7 +536,7 @@ function NextStep({
             href={href}
             className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-indigo-700"
           >
-            Open <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            Open
           </a>
         ) : null}
       </span>
@@ -642,7 +644,7 @@ function CategoriesPanel({
               description="Categories describe a community. Create your community, then choose the category that fits it."
               action={
                 <a href="/dashboard/community" className={buttonClass("primary", "md")}>
-                  Create a community <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Create a community
                 </a>
               }
             />
@@ -719,7 +721,7 @@ function MembersPanel({
               description="Members appear here after you create and publish a community for people to join."
               action={
                 <a href="/dashboard/community" className={buttonClass("primary", "md")}>
-                  Create a community <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Create a community
                 </a>
               }
             />
@@ -771,7 +773,6 @@ function MembersPanel({
                 hint="Most recent member"
               />
             </div>
-
             <Card className="mt-5 overflow-hidden">
               <div className="border-b border-slate-200 p-3">
                 <div className="relative">
@@ -841,7 +842,6 @@ function MembersPanel({
                 />
               )}
             </Card>
-
             <p className="mt-3 text-xs leading-5 text-slate-500">
               Member roles are read-only here. Changing a role or removing access requires the
               moderation backend, so no control pretends to do it yet.
@@ -945,6 +945,7 @@ function ConnectedCommunitySettings({
             questions={data.questions}
             onChanged={() => void reload()}
           />
+          <MembershipRequestsPanel communityId={community.id} />
           <CommunityLinksPanel
             communityId={community.id}
             links={data.links}
@@ -1269,7 +1270,6 @@ function CommunityEditor({
           </div>
         ) : null}
       </Card>
-
       <Card className="p-5 sm:p-6">
         <form onSubmit={save} className="space-y-5" noValidate>
           <Field label="One-line promise" htmlFor="edit-tagline" error={errors.tagline} required>
@@ -1756,9 +1756,7 @@ function CourseCard({
           )}
         </div>
       </div>
-
       <CourseReleaseControls key={course.id + String(course.accessLevel ?? 0)} course={course} />
-
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

@@ -134,7 +134,6 @@ function LessonViewerPage() {
           </Button>
         </div>
       </header>
-
       <div className="mx-auto grid max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_330px]">
         <main className="min-w-0 bg-white" aria-labelledby="lesson-title">
           <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
@@ -348,14 +347,13 @@ function LessonViewerPage() {
                     href={`/c/${community.slug}/classroom/${course.slug}/${next.slug ?? next.id}`}
                     className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
                   >
-                    Next <ArrowRight className="h-4 w-4" />
+                    Next
                   </a>
                 ) : null}
               </div>
             </div>
           </div>
         </main>
-
         <aside
           className={cn(
             "border-l border-slate-200 bg-slate-50 lg:block",
@@ -442,7 +440,6 @@ function LessonViewerPage() {
           </div>
         </aside>
       </div>
-
       <FeatureTeaserModal
         open={videoTeaserOpen}
         onOpenChange={setVideoTeaserOpen}

@@ -22,19 +22,19 @@ The security posture is well-documented at the policy and requirements level. `d
 
 ## 2. Security Requirements Coverage (TS-SEC)
 
-| ID | Requirement | Classification | Phase | Documented? | Implemented? |
-|---|---|---|---|---|---|
-| TS-SEC-001 | Authenticated access | CORE LATER | 3 | Yes (Supabase Auth direction) | No |
-| TS-SEC-002 | Object-level authorization | CORE LATER | 3 | Yes | No |
-| TS-SEC-003 | Protected private files | CORE LATER | 4 | Yes (signed URLs) | No |
-| TS-SEC-004 | Signed/controlled access URLs | CORE LATER | 4 | Yes | No |
-| TS-SEC-005 | Creator/member permissions | CORE LATER | 3 | Yes | No |
-| TS-SEC-006 | RLS/database policies | CORE LATER | 3 | Yes | No |
-| TS-SEC-007 | Rate limiting | CORE LATER | 4 | Yes (Redis) | No |
-| TS-SEC-008 | Webhook verification | CORE LATER | 7 | Yes | No |
-| TS-SEC-009 | Audit logging | CORE LATER | 3 | Yes | No |
-| TS-SEC-010 | Input validation | CORE LATER | 3 | Yes (Zod in deps) | No |
-| TS-SEC-011 | Secure secret management | CORE LATER | 3 | Yes (ADR-017) | No |
+| ID         | Requirement                   | Classification | Phase | Documented?                   | Implemented? |
+| ---------- | ----------------------------- | -------------- | ----- | ----------------------------- | ------------ |
+| TS-SEC-001 | Authenticated access          | CORE LATER     | 3     | Yes (Supabase Auth direction) | No           |
+| TS-SEC-002 | Object-level authorization    | CORE LATER     | 3     | Yes                           | No           |
+| TS-SEC-003 | Protected private files       | CORE LATER     | 4     | Yes (signed URLs)             | No           |
+| TS-SEC-004 | Signed/controlled access URLs | CORE LATER     | 4     | Yes                           | No           |
+| TS-SEC-005 | Creator/member permissions    | CORE LATER     | 3     | Yes                           | No           |
+| TS-SEC-006 | RLS/database policies         | CORE LATER     | 3     | Yes                           | No           |
+| TS-SEC-007 | Rate limiting                 | CORE LATER     | 4     | Yes (Redis)                   | No           |
+| TS-SEC-008 | Webhook verification          | CORE LATER     | 7     | Yes                           | No           |
+| TS-SEC-009 | Audit logging                 | CORE LATER     | 3     | Yes                           | No           |
+| TS-SEC-010 | Input validation              | CORE LATER     | 3     | Yes (Zod in deps)             | No           |
+| TS-SEC-011 | Secure secret management      | CORE LATER     | 3     | Yes (ADR-017)                 | No           |
 
 **Assessment:** All 11 security requirements are documented but none are implemented. Zod (`^4.4.3`) is in `package.json` for input validation, which is good.
 

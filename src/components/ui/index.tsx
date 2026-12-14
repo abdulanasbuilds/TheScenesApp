@@ -284,7 +284,6 @@ export function FeatureTeaserModal({
           </Button>
           <a href={requestHref} className={buttonClass("primary", "md")}>
             <Sparkles className="h-4 w-4" aria-hidden="true" /> {requestLabel}
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
       }
@@ -772,9 +771,7 @@ export function CoverArt({
             <rect width="400" height="260" />
           </clipPath>
         </defs>
-
         <rect width="400" height="260" fill={`url(#${id}-base)`} />
-
         <g clipPath={`url(#${id}-clip)`}>
           {variant === 0 ? (
             <>

@@ -105,11 +105,11 @@ server-only variables plus optional overrides:
 
 | Name                    | Kind     | Notes                                                                        |
 | ----------------------- | -------- | ---------------------------------------------------------------------------- |
-| `NOTION_API_KEY`        | Secret   | Internal integration token; the database must be shared with the integration  |
-| `NOTION_DATABASE_ID`    | Variable | Master feedback database id (32-character id in the database URL)             |
-| `NOTION_DATA_SOURCE_ID` | Variable | Optional; pin the data source when a database has more than one               |
-| `NOTION_API_BASE`       | Variable | Optional; defaults to `https://api.notion.com`                                |
-| `NOTION_API_VERSION`    | Variable | Optional; defaults to `2026-12-01`                                            |
+| `NOTION_API_KEY`        | Secret   | Internal integration token; the database must be shared with the integration |
+| `NOTION_DATABASE_ID`    | Variable | Master feedback database id (32-character id in the database URL)            |
+| `NOTION_DATA_SOURCE_ID` | Variable | Optional; pin the data source when a database has more than one              |
+| `NOTION_API_BASE`       | Variable | Optional; defaults to `https://api.notion.com`                               |
+| `NOTION_API_VERSION`    | Variable | Optional; defaults to `2026-12-01`                                           |
 
 The server reports the feedback channel `ready` only when all required values are present, and
 `misconfigured` (fail-closed) when any is missing; it never silently falls back to the memory inbox.
