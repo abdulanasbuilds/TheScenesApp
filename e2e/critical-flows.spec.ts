@@ -1,28 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { waitForApp } from "./helpers";
 
-test("landing search honestly reports an empty catalogue", async ({ page }) => {
-  await page.goto("/");
+test("search honestly reports an empty catalogue", async ({ page }) => {
+  await page.goto("/search?q=agent");
   await waitForApp(page);
 
-  const search = page.getByRole("search");
-  await search.getByRole("searchbox").fill("agent");
-  await search.getByRole("button", { name: "Explore The Scenes" }).click();
-
-  await expect(page).toHaveURL(/\/search\?.*q=agent/);
   await expect(page.getByRole("heading", { name: "Find a community or a course." })).toBeVisible();
-
-  await page.getByRole("button", { name: "Courses", exact: true }).click();
   // The catalogue is genuinely empty, so the honest empty state invites the first creator.
   await expect(page.getByText("Be the first to publish")).toBeVisible();
 });
 
-test("landing page shows honest empty states instead of fabricated content", async ({ page }) => {
+test("landing page shows honest positioning instead of fabricated content", async ({ page }) => {
   await page.goto("/");
   await waitForApp(page);
 
-  await expect(page.getByText("No communities yet")).toBeVisible();
-  await expect(page.getByText("No courses yet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A home for what you teach." })).toBeVisible();
+  await expect(page.getByText("Free to join · no payment setup today")).toBeVisible();
 });
 
 test("pricing path sends visitors to free signup with no plan tags", async ({ page }) => {
@@ -88,18 +81,16 @@ test("marketplace stays honest without sample products", async ({ page }) => {
   await page.goto("/marketplace");
   await waitForApp(page);
 
-  await expect(
-    page.getByRole("heading", { name: "Useful resources deserve a good home." }),
-  ).toBeVisible();
-  await expect(page.getByText("Not available yet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Buy the work, not the hype." })).toBeVisible();
+  await expect(page.getByText("Nothing is listed yet")).toBeVisible();
 
-  // The previously fabricated sample product is no longer routable; it redirects here.
+  // An unknown listing renders an honest unavailable state; no product is fabricated for it.
   await page.goto("/marketplace/agent-blueprint-pack");
   await waitForApp(page);
+  await expect(page.getByRole("heading", { name: "This listing is not available" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to the marketplace" }).click();
   await expect(page).toHaveURL(/\/marketplace$/);
-  await expect(
-    page.getByRole("heading", { name: "Useful resources deserve a good home." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Buy the work, not the hype." })).toBeVisible();
 });
 
 test("onboarding hands a new learner to the home surface", async ({ page }) => {

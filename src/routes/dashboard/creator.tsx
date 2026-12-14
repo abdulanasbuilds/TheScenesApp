@@ -12,6 +12,7 @@ import { CreatorShell } from "@/components/layout/creator-shell";
 import { Badge, EmptyState, Progress, buttonClass } from "@/components/ui";
 import { getCurrentViewer } from "@/features/auth/auth.functions";
 import { CreatorStudio } from "@/features/creator/creator-studio";
+import { SandboxWorkspaceSnapshot } from "@/features/creator/sandbox-snapshot";
 import { CreatorFirstCourseChecklist } from "@/features/onboarding/getting-started";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { EARLY_ACCESS } from "@/lib/early-access";
@@ -211,9 +212,10 @@ function CreatorDashboardLocalDashboard() {
           </ol>
         </section>
         <p className="mt-6 text-center text-[11px] text-slate-500">
-          Live analytics, payments and payouts are coming soon. This workspace never shows
-          fabricated numbers.
+          Sandbox figures come from this browser only. A connected workspace replaces them with your
+          real account data.
         </p>
+        <SandboxWorkspaceSnapshot />
       </div>
     </CreatorShell>
   );

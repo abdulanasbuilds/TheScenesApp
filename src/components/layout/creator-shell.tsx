@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import {
+  BarChart3,
   Bell,
   BookOpen,
   CalendarDays,
@@ -8,10 +9,14 @@ import {
   CreditCard,
   Gift,
   LayoutDashboard,
+  ListChecks,
+  Rocket,
   Tags,
   LogOut,
   Menu,
   MessageSquareText,
+  MessagesSquare,
+  PlugZap,
   Send,
   Settings,
   Store,
@@ -39,10 +44,15 @@ type CreatorSection =
   | "community"
   | "members"
   | "courses"
+  | "assessments"
+  | "discussions"
   | "events"
   | "commerce"
+  | "analytics"
+  | "growth"
   | "referrals"
-  | "categories";
+  | "categories"
+  | "integrations";
 
 const navigation: Array<{
   id: CreatorSection;
@@ -55,9 +65,19 @@ const navigation: Array<{
   { id: "categories", label: "Categories", href: "/dashboard/categories", icon: Tags },
   { id: "members", label: "Members", href: "/dashboard/members", icon: Users },
   { id: "courses", label: "Courses", href: "/dashboard/courses", icon: BookOpen },
+  { id: "assessments", label: "Assessments", href: "/dashboard/assessments", icon: ListChecks },
+  {
+    id: "discussions",
+    label: "Discussions",
+    href: "/dashboard/discussions",
+    icon: MessagesSquare,
+  },
   { id: "events", label: "Events", href: "/dashboard/events", icon: CalendarDays },
   { id: "commerce", label: "Commerce", href: "/dashboard/commerce", icon: CreditCard },
+  { id: "analytics", label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+  { id: "growth", label: "Growth", href: "/dashboard/growth", icon: Rocket },
   { id: "referrals", label: "Referrals", href: "/dashboard/referrals", icon: Gift },
+  { id: "integrations", label: "Integrations", href: "/dashboard/integrations", icon: PlugZap },
 ];
 
 export function CreatorShell({

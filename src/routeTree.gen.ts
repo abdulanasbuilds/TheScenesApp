@@ -17,7 +17,6 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MyLearningRouteImport } from './routes/my-learning'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -26,24 +25,44 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as AssessmentsIndexRouteImport } from './routes/assessments/index'
+import { Route as AssessmentsQuizIdRouteImport } from './routes/assessments/$quizId'
 import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
 import { Route as CategoriesSlugRouteImport } from './routes/categories/$slug'
+import { Route as CertificatesIndexRouteImport } from './routes/certificates/index'
+import { Route as CertificatesCodeRouteImport } from './routes/certificates/$code'
+import { Route as CheckoutCompleteRouteImport } from './routes/checkout/complete'
 import { Route as CommunitiesCommunityIdRouteImport } from './routes/communities/$communityId'
 import { Route as CreatorsHandleRouteImport } from './routes/creators/$handle'
+import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard/analytics'
+import { Route as DashboardAssessmentsRouteImport } from './routes/dashboard/assessments'
 import { Route as DashboardCategoriesRouteImport } from './routes/dashboard/categories'
 import { Route as DashboardCommerceRouteImport } from './routes/dashboard/commerce'
 import { Route as DashboardCommunityRouteImport } from './routes/dashboard/community'
 import { Route as DashboardCoursesRouteImport } from './routes/dashboard/courses'
 import { Route as DashboardCreatorRouteImport } from './routes/dashboard/creator'
+import { Route as DashboardDiscussionsRouteImport } from './routes/dashboard/discussions'
 import { Route as DashboardEventsRouteImport } from './routes/dashboard/events'
+import { Route as DashboardGrowthRouteImport } from './routes/dashboard/growth'
+import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard/integrations'
 import { Route as DashboardMembersRouteImport } from './routes/dashboard/members'
 import { Route as DashboardReferralsRouteImport } from './routes/dashboard/referrals'
+import { Route as DiscussionsIndexRouteImport } from './routes/discussions/index'
+import { Route as DiscussionsPostIdRouteImport } from './routes/discussions/$postId'
+import { Route as LSlugRouteImport } from './routes/l/$slug'
+import { Route as LibraryIndexRouteImport } from './routes/library/index'
+import { Route as LibrarySlugRouteImport } from './routes/library/$slug'
+import { Route as MarketplaceIndexRouteImport } from './routes/marketplace/index'
 import { Route as MarketplaceProductIdRouteImport } from './routes/marketplace/$productId'
+import { Route as MessagesIndexRouteImport } from './routes/messages/index'
+import { Route as MessagesConversationIdRouteImport } from './routes/messages/$conversationId'
 import { Route as VariantsIndexRouteImport } from './routes/variants/index'
 import { Route as VariantsCallSheetRouteImport } from './routes/variants/call-sheet'
 import { Route as VariantsCatalogueRouteImport } from './routes/variants/catalogue'
 import { Route as VariantsNightStudioRouteImport } from './routes/variants/night-studio'
 import { Route as VariantsScreenOneRouteImport } from './routes/variants/screen-one'
+import { Route as ApiWebhooksFlutterwaveRouteImport } from './routes/api/webhooks/flutterwave'
+import { Route as ApiWebhooksPaystackRouteImport } from './routes/api/webhooks/paystack'
 import { Route as CCommunityIdIndexRouteImport } from './routes/c/$communityId/index'
 import { Route as CCommunityIdCalendarRouteImport } from './routes/c/$communityId/calendar'
 import { Route as CCommunityIdClassroomRouteImport } from './routes/c/$communityId/classroom'
@@ -96,11 +115,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MarketplaceRoute = MarketplaceRouteImport.update({
-  id: '/marketplace',
-  path: '/marketplace',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MyLearningRoute = MyLearningRouteImport.update({
   id: '/my-learning',
   path: '/my-learning',
@@ -141,6 +155,16 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssessmentsIndexRoute = AssessmentsIndexRouteImport.update({
+  id: '/assessments/',
+  path: '/assessments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssessmentsQuizIdRoute = AssessmentsQuizIdRouteImport.update({
+  id: '/assessments/$quizId',
+  path: '/assessments/$quizId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/auth/confirm',
   path: '/auth/confirm',
@@ -151,6 +175,21 @@ const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
   path: '/categories/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CertificatesIndexRoute = CertificatesIndexRouteImport.update({
+  id: '/certificates/',
+  path: '/certificates/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CertificatesCodeRoute = CertificatesCodeRouteImport.update({
+  id: '/certificates/$code',
+  path: '/certificates/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutCompleteRoute = CheckoutCompleteRouteImport.update({
+  id: '/checkout/complete',
+  path: '/checkout/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommunitiesCommunityIdRoute = CommunitiesCommunityIdRouteImport.update({
   id: '/communities/$communityId',
   path: '/communities/$communityId',
@@ -159,6 +198,16 @@ const CommunitiesCommunityIdRoute = CommunitiesCommunityIdRouteImport.update({
 const CreatorsHandleRoute = CreatorsHandleRouteImport.update({
   id: '/creators/$handle',
   path: '/creators/$handle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardAnalyticsRoute = DashboardAnalyticsRouteImport.update({
+  id: '/dashboard/analytics',
+  path: '/dashboard/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardAssessmentsRoute = DashboardAssessmentsRouteImport.update({
+  id: '/dashboard/assessments',
+  path: '/dashboard/assessments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardCategoriesRoute = DashboardCategoriesRouteImport.update({
@@ -186,9 +235,24 @@ const DashboardCreatorRoute = DashboardCreatorRouteImport.update({
   path: '/dashboard/creator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardDiscussionsRoute = DashboardDiscussionsRouteImport.update({
+  id: '/dashboard/discussions',
+  path: '/dashboard/discussions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardEventsRoute = DashboardEventsRouteImport.update({
   id: '/dashboard/events',
   path: '/dashboard/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardGrowthRoute = DashboardGrowthRouteImport.update({
+  id: '/dashboard/growth',
+  path: '/dashboard/growth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardIntegrationsRoute = DashboardIntegrationsRouteImport.update({
+  id: '/dashboard/integrations',
+  path: '/dashboard/integrations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardMembersRoute = DashboardMembersRouteImport.update({
@@ -201,10 +265,50 @@ const DashboardReferralsRoute = DashboardReferralsRouteImport.update({
   path: '/dashboard/referrals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiscussionsIndexRoute = DiscussionsIndexRouteImport.update({
+  id: '/discussions/',
+  path: '/discussions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscussionsPostIdRoute = DiscussionsPostIdRouteImport.update({
+  id: '/discussions/$postId',
+  path: '/discussions/$postId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LSlugRoute = LSlugRouteImport.update({
+  id: '/l/$slug',
+  path: '/l/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryIndexRoute = LibraryIndexRouteImport.update({
+  id: '/library/',
+  path: '/library/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibrarySlugRoute = LibrarySlugRouteImport.update({
+  id: '/library/$slug',
+  path: '/library/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketplaceIndexRoute = MarketplaceIndexRouteImport.update({
+  id: '/marketplace/',
+  path: '/marketplace/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MarketplaceProductIdRoute = MarketplaceProductIdRouteImport.update({
-  id: '/$productId',
-  path: '/$productId',
-  getParentRoute: () => MarketplaceRoute,
+  id: '/marketplace/$productId',
+  path: '/marketplace/$productId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesIndexRoute = MessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesConversationIdRoute = MessagesConversationIdRouteImport.update({
+  id: '/messages/$conversationId',
+  path: '/messages/$conversationId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const VariantsIndexRoute = VariantsIndexRouteImport.update({
   id: '/variants/',
@@ -229,6 +333,16 @@ const VariantsNightStudioRoute = VariantsNightStudioRouteImport.update({
 const VariantsScreenOneRoute = VariantsScreenOneRouteImport.update({
   id: '/variants/screen-one',
   path: '/variants/screen-one',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksFlutterwaveRoute = ApiWebhooksFlutterwaveRouteImport.update({
+  id: '/api/webhooks/flutterwave',
+  path: '/api/webhooks/flutterwave',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksPaystackRoute = ApiWebhooksPaystackRouteImport.update({
+  id: '/api/webhooks/paystack',
+  path: '/api/webhooks/paystack',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CCommunityIdIndexRoute = CCommunityIdIndexRouteImport.update({
@@ -300,7 +414,6 @@ export interface FileRoutesByFullPath {
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
-  '/marketplace': typeof MarketplaceRouteWithChildren
   '/my-learning': typeof MyLearningRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -309,24 +422,44 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/assessments/$quizId': typeof AssessmentsQuizIdRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/categories/$slug': typeof CategoriesSlugRoute
+  '/certificates/$code': typeof CertificatesCodeRoute
+  '/checkout/complete': typeof CheckoutCompleteRoute
   '/communities/$communityId': typeof CommunitiesCommunityIdRoute
   '/creators/$handle': typeof CreatorsHandleRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/assessments': typeof DashboardAssessmentsRoute
   '/dashboard/categories': typeof DashboardCategoriesRoute
   '/dashboard/commerce': typeof DashboardCommerceRoute
   '/dashboard/community': typeof DashboardCommunityRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/creator': typeof DashboardCreatorRoute
+  '/dashboard/discussions': typeof DashboardDiscussionsRoute
   '/dashboard/events': typeof DashboardEventsRoute
+  '/dashboard/growth': typeof DashboardGrowthRoute
+  '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/discussions/$postId': typeof DiscussionsPostIdRoute
+  '/l/$slug': typeof LSlugRoute
+  '/library/$slug': typeof LibrarySlugRoute
   '/marketplace/$productId': typeof MarketplaceProductIdRoute
+  '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
   '/variants/screen-one': typeof VariantsScreenOneRoute
+  '/assessments/': typeof AssessmentsIndexRoute
+  '/certificates/': typeof CertificatesIndexRoute
+  '/discussions/': typeof DiscussionsIndexRoute
+  '/library/': typeof LibraryIndexRoute
+  '/marketplace/': typeof MarketplaceIndexRoute
+  '/messages/': typeof MessagesIndexRoute
   '/variants/': typeof VariantsIndexRoute
+  '/api/webhooks/flutterwave': typeof ApiWebhooksFlutterwaveRoute
+  '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
   '/c/$communityId/leaderboard': typeof CCommunityIdLeaderboardRoute
@@ -348,7 +481,6 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
-  '/marketplace': typeof MarketplaceRouteWithChildren
   '/my-learning': typeof MyLearningRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -357,24 +489,44 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/assessments/$quizId': typeof AssessmentsQuizIdRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/categories/$slug': typeof CategoriesSlugRoute
+  '/certificates/$code': typeof CertificatesCodeRoute
+  '/checkout/complete': typeof CheckoutCompleteRoute
   '/communities/$communityId': typeof CommunitiesCommunityIdRoute
   '/creators/$handle': typeof CreatorsHandleRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/assessments': typeof DashboardAssessmentsRoute
   '/dashboard/categories': typeof DashboardCategoriesRoute
   '/dashboard/commerce': typeof DashboardCommerceRoute
   '/dashboard/community': typeof DashboardCommunityRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/creator': typeof DashboardCreatorRoute
+  '/dashboard/discussions': typeof DashboardDiscussionsRoute
   '/dashboard/events': typeof DashboardEventsRoute
+  '/dashboard/growth': typeof DashboardGrowthRoute
+  '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/discussions/$postId': typeof DiscussionsPostIdRoute
+  '/l/$slug': typeof LSlugRoute
+  '/library/$slug': typeof LibrarySlugRoute
   '/marketplace/$productId': typeof MarketplaceProductIdRoute
+  '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
   '/variants/screen-one': typeof VariantsScreenOneRoute
+  '/assessments': typeof AssessmentsIndexRoute
+  '/certificates': typeof CertificatesIndexRoute
+  '/discussions': typeof DiscussionsIndexRoute
+  '/library': typeof LibraryIndexRoute
+  '/marketplace': typeof MarketplaceIndexRoute
+  '/messages': typeof MessagesIndexRoute
   '/variants': typeof VariantsIndexRoute
+  '/api/webhooks/flutterwave': typeof ApiWebhooksFlutterwaveRoute
+  '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
   '/c/$communityId/leaderboard': typeof CCommunityIdLeaderboardRoute
@@ -397,7 +549,6 @@ export interface FileRoutesById {
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
-  '/marketplace': typeof MarketplaceRouteWithChildren
   '/my-learning': typeof MyLearningRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -406,24 +557,44 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/assessments/$quizId': typeof AssessmentsQuizIdRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/categories/$slug': typeof CategoriesSlugRoute
+  '/certificates/$code': typeof CertificatesCodeRoute
+  '/checkout/complete': typeof CheckoutCompleteRoute
   '/communities/$communityId': typeof CommunitiesCommunityIdRoute
   '/creators/$handle': typeof CreatorsHandleRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/assessments': typeof DashboardAssessmentsRoute
   '/dashboard/categories': typeof DashboardCategoriesRoute
   '/dashboard/commerce': typeof DashboardCommerceRoute
   '/dashboard/community': typeof DashboardCommunityRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/creator': typeof DashboardCreatorRoute
+  '/dashboard/discussions': typeof DashboardDiscussionsRoute
   '/dashboard/events': typeof DashboardEventsRoute
+  '/dashboard/growth': typeof DashboardGrowthRoute
+  '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/discussions/$postId': typeof DiscussionsPostIdRoute
+  '/l/$slug': typeof LSlugRoute
+  '/library/$slug': typeof LibrarySlugRoute
   '/marketplace/$productId': typeof MarketplaceProductIdRoute
+  '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/variants/call-sheet': typeof VariantsCallSheetRoute
   '/variants/catalogue': typeof VariantsCatalogueRoute
   '/variants/night-studio': typeof VariantsNightStudioRoute
   '/variants/screen-one': typeof VariantsScreenOneRoute
+  '/assessments/': typeof AssessmentsIndexRoute
+  '/certificates/': typeof CertificatesIndexRoute
+  '/discussions/': typeof DiscussionsIndexRoute
+  '/library/': typeof LibraryIndexRoute
+  '/marketplace/': typeof MarketplaceIndexRoute
+  '/messages/': typeof MessagesIndexRoute
   '/variants/': typeof VariantsIndexRoute
+  '/api/webhooks/flutterwave': typeof ApiWebhooksFlutterwaveRoute
+  '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/c/$communityId/calendar': typeof CCommunityIdCalendarRoute
   '/c/$communityId/classroom': typeof CCommunityIdClassroomRouteWithChildren
   '/c/$communityId/leaderboard': typeof CCommunityIdLeaderboardRoute
@@ -447,7 +618,6 @@ export interface FileRouteTypes {
     | '/help'
     | '/home'
     | '/login'
-    | '/marketplace'
     | '/my-learning'
     | '/notifications'
     | '/onboarding'
@@ -456,24 +626,44 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/settings'
+    | '/assessments/$quizId'
     | '/auth/confirm'
     | '/categories/$slug'
+    | '/certificates/$code'
+    | '/checkout/complete'
     | '/communities/$communityId'
     | '/creators/$handle'
+    | '/dashboard/analytics'
+    | '/dashboard/assessments'
     | '/dashboard/categories'
     | '/dashboard/commerce'
     | '/dashboard/community'
     | '/dashboard/courses'
     | '/dashboard/creator'
+    | '/dashboard/discussions'
     | '/dashboard/events'
+    | '/dashboard/growth'
+    | '/dashboard/integrations'
     | '/dashboard/members'
     | '/dashboard/referrals'
+    | '/discussions/$postId'
+    | '/l/$slug'
+    | '/library/$slug'
     | '/marketplace/$productId'
+    | '/messages/$conversationId'
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
     | '/variants/screen-one'
+    | '/assessments/'
+    | '/certificates/'
+    | '/discussions/'
+    | '/library/'
+    | '/marketplace/'
+    | '/messages/'
     | '/variants/'
+    | '/api/webhooks/flutterwave'
+    | '/api/webhooks/paystack'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
     | '/c/$communityId/leaderboard'
@@ -495,7 +685,6 @@ export interface FileRouteTypes {
     | '/help'
     | '/home'
     | '/login'
-    | '/marketplace'
     | '/my-learning'
     | '/notifications'
     | '/onboarding'
@@ -504,24 +693,44 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/settings'
+    | '/assessments/$quizId'
     | '/auth/confirm'
     | '/categories/$slug'
+    | '/certificates/$code'
+    | '/checkout/complete'
     | '/communities/$communityId'
     | '/creators/$handle'
+    | '/dashboard/analytics'
+    | '/dashboard/assessments'
     | '/dashboard/categories'
     | '/dashboard/commerce'
     | '/dashboard/community'
     | '/dashboard/courses'
     | '/dashboard/creator'
+    | '/dashboard/discussions'
     | '/dashboard/events'
+    | '/dashboard/growth'
+    | '/dashboard/integrations'
     | '/dashboard/members'
     | '/dashboard/referrals'
+    | '/discussions/$postId'
+    | '/l/$slug'
+    | '/library/$slug'
     | '/marketplace/$productId'
+    | '/messages/$conversationId'
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
     | '/variants/screen-one'
+    | '/assessments'
+    | '/certificates'
+    | '/discussions'
+    | '/library'
+    | '/marketplace'
+    | '/messages'
     | '/variants'
+    | '/api/webhooks/flutterwave'
+    | '/api/webhooks/paystack'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
     | '/c/$communityId/leaderboard'
@@ -543,7 +752,6 @@ export interface FileRouteTypes {
     | '/help'
     | '/home'
     | '/login'
-    | '/marketplace'
     | '/my-learning'
     | '/notifications'
     | '/onboarding'
@@ -552,24 +760,44 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/settings'
+    | '/assessments/$quizId'
     | '/auth/confirm'
     | '/categories/$slug'
+    | '/certificates/$code'
+    | '/checkout/complete'
     | '/communities/$communityId'
     | '/creators/$handle'
+    | '/dashboard/analytics'
+    | '/dashboard/assessments'
     | '/dashboard/categories'
     | '/dashboard/commerce'
     | '/dashboard/community'
     | '/dashboard/courses'
     | '/dashboard/creator'
+    | '/dashboard/discussions'
     | '/dashboard/events'
+    | '/dashboard/growth'
+    | '/dashboard/integrations'
     | '/dashboard/members'
     | '/dashboard/referrals'
+    | '/discussions/$postId'
+    | '/l/$slug'
+    | '/library/$slug'
     | '/marketplace/$productId'
+    | '/messages/$conversationId'
     | '/variants/call-sheet'
     | '/variants/catalogue'
     | '/variants/night-studio'
     | '/variants/screen-one'
+    | '/assessments/'
+    | '/certificates/'
+    | '/discussions/'
+    | '/library/'
+    | '/marketplace/'
+    | '/messages/'
     | '/variants/'
+    | '/api/webhooks/flutterwave'
+    | '/api/webhooks/paystack'
     | '/c/$communityId/calendar'
     | '/c/$communityId/classroom'
     | '/c/$communityId/leaderboard'
@@ -592,7 +820,6 @@ export interface RootRouteChildren {
   HelpRoute: typeof HelpRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
-  MarketplaceRoute: typeof MarketplaceRouteWithChildren
   MyLearningRoute: typeof MyLearningRoute
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -601,23 +828,44 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  AssessmentsQuizIdRoute: typeof AssessmentsQuizIdRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   CategoriesSlugRoute: typeof CategoriesSlugRoute
+  CertificatesCodeRoute: typeof CertificatesCodeRoute
+  CheckoutCompleteRoute: typeof CheckoutCompleteRoute
   CommunitiesCommunityIdRoute: typeof CommunitiesCommunityIdRoute
   CreatorsHandleRoute: typeof CreatorsHandleRoute
+  DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
+  DashboardAssessmentsRoute: typeof DashboardAssessmentsRoute
   DashboardCategoriesRoute: typeof DashboardCategoriesRoute
   DashboardCommerceRoute: typeof DashboardCommerceRoute
   DashboardCommunityRoute: typeof DashboardCommunityRoute
   DashboardCoursesRoute: typeof DashboardCoursesRoute
   DashboardCreatorRoute: typeof DashboardCreatorRoute
+  DashboardDiscussionsRoute: typeof DashboardDiscussionsRoute
   DashboardEventsRoute: typeof DashboardEventsRoute
+  DashboardGrowthRoute: typeof DashboardGrowthRoute
+  DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
   DashboardMembersRoute: typeof DashboardMembersRoute
   DashboardReferralsRoute: typeof DashboardReferralsRoute
+  DiscussionsPostIdRoute: typeof DiscussionsPostIdRoute
+  LSlugRoute: typeof LSlugRoute
+  LibrarySlugRoute: typeof LibrarySlugRoute
+  MarketplaceProductIdRoute: typeof MarketplaceProductIdRoute
+  MessagesConversationIdRoute: typeof MessagesConversationIdRoute
   VariantsCallSheetRoute: typeof VariantsCallSheetRoute
   VariantsCatalogueRoute: typeof VariantsCatalogueRoute
   VariantsNightStudioRoute: typeof VariantsNightStudioRoute
   VariantsScreenOneRoute: typeof VariantsScreenOneRoute
+  AssessmentsIndexRoute: typeof AssessmentsIndexRoute
+  CertificatesIndexRoute: typeof CertificatesIndexRoute
+  DiscussionsIndexRoute: typeof DiscussionsIndexRoute
+  LibraryIndexRoute: typeof LibraryIndexRoute
+  MarketplaceIndexRoute: typeof MarketplaceIndexRoute
+  MessagesIndexRoute: typeof MessagesIndexRoute
   VariantsIndexRoute: typeof VariantsIndexRoute
+  ApiWebhooksFlutterwaveRoute: typeof ApiWebhooksFlutterwaveRoute
+  ApiWebhooksPaystackRoute: typeof ApiWebhooksPaystackRoute
   CCommunityIdCalendarRoute: typeof CCommunityIdCalendarRoute
   CCommunityIdClassroomRoute: typeof CCommunityIdClassroomRouteWithChildren
   CCommunityIdLeaderboardRoute: typeof CCommunityIdLeaderboardRoute
@@ -686,13 +934,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/marketplace': {
-      id: '/marketplace'
-      path: '/marketplace'
-      fullPath: '/marketplace'
-      preLoaderRoute: typeof MarketplaceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/my-learning': {
       id: '/my-learning'
       path: '/my-learning'
@@ -749,6 +990,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assessments/': {
+      id: '/assessments/'
+      path: '/assessments'
+      fullPath: '/assessments/'
+      preLoaderRoute: typeof AssessmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assessments/$quizId': {
+      id: '/assessments/$quizId'
+      path: '/assessments/$quizId'
+      fullPath: '/assessments/$quizId'
+      preLoaderRoute: typeof AssessmentsQuizIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/confirm': {
       id: '/auth/confirm'
       path: '/auth/confirm'
@@ -763,6 +1018,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/certificates/': {
+      id: '/certificates/'
+      path: '/certificates'
+      fullPath: '/certificates/'
+      preLoaderRoute: typeof CertificatesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/certificates/$code': {
+      id: '/certificates/$code'
+      path: '/certificates/$code'
+      fullPath: '/certificates/$code'
+      preLoaderRoute: typeof CertificatesCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout/complete': {
+      id: '/checkout/complete'
+      path: '/checkout/complete'
+      fullPath: '/checkout/complete'
+      preLoaderRoute: typeof CheckoutCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/communities/$communityId': {
       id: '/communities/$communityId'
       path: '/communities/$communityId'
@@ -775,6 +1051,20 @@ declare module '@tanstack/react-router' {
       path: '/creators/$handle'
       fullPath: '/creators/$handle'
       preLoaderRoute: typeof CreatorsHandleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/analytics': {
+      id: '/dashboard/analytics'
+      path: '/dashboard/analytics'
+      fullPath: '/dashboard/analytics'
+      preLoaderRoute: typeof DashboardAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/assessments': {
+      id: '/dashboard/assessments'
+      path: '/dashboard/assessments'
+      fullPath: '/dashboard/assessments'
+      preLoaderRoute: typeof DashboardAssessmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/categories': {
@@ -812,11 +1102,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCreatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/discussions': {
+      id: '/dashboard/discussions'
+      path: '/dashboard/discussions'
+      fullPath: '/dashboard/discussions'
+      preLoaderRoute: typeof DashboardDiscussionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/events': {
       id: '/dashboard/events'
       path: '/dashboard/events'
       fullPath: '/dashboard/events'
       preLoaderRoute: typeof DashboardEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/growth': {
+      id: '/dashboard/growth'
+      path: '/dashboard/growth'
+      fullPath: '/dashboard/growth'
+      preLoaderRoute: typeof DashboardGrowthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/integrations': {
+      id: '/dashboard/integrations'
+      path: '/dashboard/integrations'
+      fullPath: '/dashboard/integrations'
+      preLoaderRoute: typeof DashboardIntegrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/members': {
@@ -833,12 +1144,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReferralsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/discussions/': {
+      id: '/discussions/'
+      path: '/discussions'
+      fullPath: '/discussions/'
+      preLoaderRoute: typeof DiscussionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discussions/$postId': {
+      id: '/discussions/$postId'
+      path: '/discussions/$postId'
+      fullPath: '/discussions/$postId'
+      preLoaderRoute: typeof DiscussionsPostIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/l/$slug': {
+      id: '/l/$slug'
+      path: '/l/$slug'
+      fullPath: '/l/$slug'
+      preLoaderRoute: typeof LSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library/': {
+      id: '/library/'
+      path: '/library'
+      fullPath: '/library/'
+      preLoaderRoute: typeof LibraryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library/$slug': {
+      id: '/library/$slug'
+      path: '/library/$slug'
+      fullPath: '/library/$slug'
+      preLoaderRoute: typeof LibrarySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marketplace/': {
+      id: '/marketplace/'
+      path: '/marketplace'
+      fullPath: '/marketplace/'
+      preLoaderRoute: typeof MarketplaceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/marketplace/$productId': {
       id: '/marketplace/$productId'
-      path: '/$productId'
+      path: '/marketplace/$productId'
       fullPath: '/marketplace/$productId'
       preLoaderRoute: typeof MarketplaceProductIdRouteImport
-      parentRoute: typeof MarketplaceRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/': {
+      id: '/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof MessagesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/$conversationId': {
+      id: '/messages/$conversationId'
+      path: '/messages/$conversationId'
+      fullPath: '/messages/$conversationId'
+      preLoaderRoute: typeof MessagesConversationIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/variants/': {
       id: '/variants/'
@@ -873,6 +1240,20 @@ declare module '@tanstack/react-router' {
       path: '/variants/screen-one'
       fullPath: '/variants/screen-one'
       preLoaderRoute: typeof VariantsScreenOneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/flutterwave': {
+      id: '/api/webhooks/flutterwave'
+      path: '/api/webhooks/flutterwave'
+      fullPath: '/api/webhooks/flutterwave'
+      preLoaderRoute: typeof ApiWebhooksFlutterwaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/paystack': {
+      id: '/api/webhooks/paystack'
+      path: '/api/webhooks/paystack'
+      fullPath: '/api/webhooks/paystack'
+      preLoaderRoute: typeof ApiWebhooksPaystackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/c/$communityId/': {
@@ -955,18 +1336,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface MarketplaceRouteChildren {
-  MarketplaceProductIdRoute: typeof MarketplaceProductIdRoute
-}
-
-const MarketplaceRouteChildren: MarketplaceRouteChildren = {
-  MarketplaceProductIdRoute: MarketplaceProductIdRoute,
-}
-
-const MarketplaceRouteWithChildren = MarketplaceRoute._addFileChildren(
-  MarketplaceRouteChildren,
-)
-
 interface CCommunityIdClassroomCourseIdRouteChildren {
   CCommunityIdClassroomCourseIdLessonIdRoute: typeof CCommunityIdClassroomCourseIdLessonIdRoute
 }
@@ -1016,7 +1385,6 @@ const rootRouteChildren: RootRouteChildren = {
   HelpRoute: HelpRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
-  MarketplaceRoute: MarketplaceRouteWithChildren,
   MyLearningRoute: MyLearningRoute,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
@@ -1025,23 +1393,44 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  AssessmentsQuizIdRoute: AssessmentsQuizIdRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   CategoriesSlugRoute: CategoriesSlugRoute,
+  CertificatesCodeRoute: CertificatesCodeRoute,
+  CheckoutCompleteRoute: CheckoutCompleteRoute,
   CommunitiesCommunityIdRoute: CommunitiesCommunityIdRoute,
   CreatorsHandleRoute: CreatorsHandleRoute,
+  DashboardAnalyticsRoute: DashboardAnalyticsRoute,
+  DashboardAssessmentsRoute: DashboardAssessmentsRoute,
   DashboardCategoriesRoute: DashboardCategoriesRoute,
   DashboardCommerceRoute: DashboardCommerceRoute,
   DashboardCommunityRoute: DashboardCommunityRoute,
   DashboardCoursesRoute: DashboardCoursesRoute,
   DashboardCreatorRoute: DashboardCreatorRoute,
+  DashboardDiscussionsRoute: DashboardDiscussionsRoute,
   DashboardEventsRoute: DashboardEventsRoute,
+  DashboardGrowthRoute: DashboardGrowthRoute,
+  DashboardIntegrationsRoute: DashboardIntegrationsRoute,
   DashboardMembersRoute: DashboardMembersRoute,
   DashboardReferralsRoute: DashboardReferralsRoute,
+  DiscussionsPostIdRoute: DiscussionsPostIdRoute,
+  LSlugRoute: LSlugRoute,
+  LibrarySlugRoute: LibrarySlugRoute,
+  MarketplaceProductIdRoute: MarketplaceProductIdRoute,
+  MessagesConversationIdRoute: MessagesConversationIdRoute,
   VariantsCallSheetRoute: VariantsCallSheetRoute,
   VariantsCatalogueRoute: VariantsCatalogueRoute,
   VariantsNightStudioRoute: VariantsNightStudioRoute,
   VariantsScreenOneRoute: VariantsScreenOneRoute,
+  AssessmentsIndexRoute: AssessmentsIndexRoute,
+  CertificatesIndexRoute: CertificatesIndexRoute,
+  DiscussionsIndexRoute: DiscussionsIndexRoute,
+  LibraryIndexRoute: LibraryIndexRoute,
+  MarketplaceIndexRoute: MarketplaceIndexRoute,
+  MessagesIndexRoute: MessagesIndexRoute,
   VariantsIndexRoute: VariantsIndexRoute,
+  ApiWebhooksFlutterwaveRoute: ApiWebhooksFlutterwaveRoute,
+  ApiWebhooksPaystackRoute: ApiWebhooksPaystackRoute,
   CCommunityIdCalendarRoute: CCommunityIdCalendarRoute,
   CCommunityIdClassroomRoute: CCommunityIdClassroomRouteWithChildren,
   CCommunityIdLeaderboardRoute: CCommunityIdLeaderboardRoute,

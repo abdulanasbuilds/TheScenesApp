@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   CalendarPlus,
@@ -14,15 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import { CommunityShell } from "@/components/layout/community-shell";
-import {
-  Avatar,
-  AvatarStack,
-  Badge,
-  Button,
-  Card,
-  CoverArt,
-  FeatureTeaserModal,
-} from "@/components/ui";
+import { Avatar, AvatarStack, Badge, Button, Card, CoverArt, buttonClass } from "@/components/ui";
 import { getCreator, getEvent as getFixtureEvent, members } from "@/data/seed";
 import type { EventItem } from "@/data/types";
 import { toEventItem } from "@/features/events/event-adapter";
@@ -137,7 +129,7 @@ export const Route = createFileRoute("/c/$communityId/events/$eventId")({
       ...(adapted.recurrence ? { recurrence: adapted.recurrence } : {}),
       reminderEnabled: adapted.reminderEnabled ?? false,
       replay: false,
-      liveRoom: Boolean(connectedEvent.meetingUrl),
+      liveRoom: false,
       connected: true,
       rsvpState: connectedEvent.me,
       hostHandle: connectedEvent.hostHandle ?? "",
@@ -168,7 +160,12 @@ function EventDetailsPage() {
   const full = hasCapacity && event.attendees >= event.capacity;
   const pending = pendingId === event.id;
   const [reminder, setReminder] = useState(event.reminderEnabled);
-  const [liveTeaserOpen, setLiveTeaserOpen] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const copyEventLink = async () => {
     const url = window.location.href;
@@ -181,6 +178,13 @@ function EventDetailsPage() {
   };
 
   const meetingUrl = event.meetingUrl;
+  const startsAt = new Date(event.start).getTime();
+  const rawEndsAt = new Date(event.end).getTime();
+  const endsAt =
+    Number.isFinite(rawEndsAt) && rawEndsAt > startsAt ? rawEndsAt : startsAt + 2 * 60 * 60 * 1000;
+  const joinOpensAt = startsAt - 5 * 60 * 1000;
+  const joinWindowOpen = now >= joinOpensAt && now <= endsAt;
+  const joinHasEnded = now > endsAt;
 
   const handleRsvp = () => {
     if (connected) {
@@ -301,13 +305,12 @@ function EventDetailsPage() {
             <div className="mt-3 space-y-4 text-sm leading-7 text-slate-700">
               <p>
                 This session belongs to the {community.name} event programme. Members can RSVP and
-                keep the event on their calendar
-                {connected ? " from here." : " for this preview."}
+                keep the event on their own calendar.
               </p>
               <p>
-                Your reminder preference is saved
-                {connected ? " for this visit." : " for this preview."} Email reminders, live rooms
-                and attendance tracking are coming soon.
+                {connected
+                  ? "In-app reminders are sent to attendees 24 hours, 1 hour and 15 minutes before the session. The video room itself is hosted on the provider the creator chose, so joining opens that external meeting link."
+                  : "Email reminders and hosted live rooms are not part of this preview."}
               </p>
             </div>
           </section>
@@ -356,45 +359,68 @@ function EventDetailsPage() {
             <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
               Reminders &amp; access
             </p>
-            <p className="mt-2 text-xs leading-5 text-slate-600">
-              Your reminder preference is saved for this visit. Email reminders are coming soon.
-            </p>
-            <Button
-              variant={reminder ? "secondary" : "primary"}
-              size="sm"
-              className="mt-3 w-full"
-              aria-pressed={reminder}
-              onClick={() => {
-                setReminder((value) => !value);
-                toast(
-                  reminder ? "Reminder turned off" : "Reminder set locally",
-                  "No email service or calendar provider was contacted.",
-                );
-              }}
-            >
-              <Bell className="h-4 w-4" />{" "}
-              {reminder ? "Reminder on · 1 day before" : "Remind me 1 day before"}
-            </Button>
-            {meetingUrl ? (
-              <a
-                href={meetingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800"
-              >
-                <ExternalLink className="h-3.5 w-3.5" /> Join online
-              </a>
-            ) : null}
-            {event.liveRoom && !event.replay ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2 w-full"
-                onClick={() => setLiveTeaserOpen(true)}
-              >
-                <Video className="h-4 w-4" /> Join live room
-              </Button>
-            ) : null}
+            {connected ? (
+              <>
+                <p className="mt-2 text-xs leading-5 text-slate-600">
+                  In-app reminders are scheduled 24 hours, 1 hour and 15 minutes before the session.
+                  Change delivery channels in your notification settings.
+                </p>
+                {meetingUrl ? (
+                  joinWindowOpen ? (
+                    <a
+                      href={meetingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${buttonClass("primary", "sm")} mt-3 w-full`}
+                    >
+                      <Video className="h-4 w-4" /> Join session
+                    </a>
+                  ) : (
+                    <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                      {joinHasEnded
+                        ? "This session has ended, so the meeting link is closed."
+                        : `Join opens 5 minutes before the ${formatTime(event.start)} start.`}
+                    </div>
+                  )
+                ) : (
+                  <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                    The host has not added a meeting link yet.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-xs leading-5 text-slate-600">
+                  Your reminder preference is saved for this visit. Email reminders are coming soon.
+                </p>
+                <Button
+                  variant={reminder ? "secondary" : "primary"}
+                  size="sm"
+                  className="mt-3 w-full"
+                  aria-pressed={reminder}
+                  onClick={() => {
+                    setReminder((value) => !value);
+                    toast(
+                      reminder ? "Reminder turned off" : "Reminder set locally",
+                      "No email service or calendar provider was contacted.",
+                    );
+                  }}
+                >
+                  <Bell className="h-4 w-4" />{" "}
+                  {reminder ? "Reminder on · 1 day before" : "Remind me 1 day before"}
+                </Button>
+                {meetingUrl ? (
+                  <a
+                    href={meetingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> Join online
+                  </a>
+                ) : null}
+              </>
+            )}
           </Card>
           <Card className="p-4">
             <p className="text-[11px] font-bold tracking-[0.12em] text-slate-500 uppercase">
@@ -448,19 +474,6 @@ function EventDetailsPage() {
           </Card>
         </aside>
       </div>
-
-      <FeatureTeaserModal
-        open={liveTeaserOpen}
-        onOpenChange={setLiveTeaserOpen}
-        feature="Live streaming"
-        title="Live streaming is coming soon"
-        description="This session links out to a meeting room; The Scenes does not host the video."
-        points={[
-          "Native live delivery needs a dedicated provider, capacity and cost decision.",
-          "At launch, sessions can point to an external live link instead.",
-          "Joining here does not connect you to a room or email a host.",
-        ]}
-      />
     </CommunityShell>
   );
 }

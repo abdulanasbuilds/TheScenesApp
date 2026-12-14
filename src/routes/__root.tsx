@@ -10,7 +10,11 @@ import {
 import { BrandMark } from "@/components/brand/brand-mark";
 import { InternalNavigationBridge } from "@/components/internal-navigation-bridge";
 import { ConnectivityBanner, DegradedNotice } from "@/components/feedback/route-states";
+import { AssessmentProvider } from "@/features/assessments/store";
+import { DiscussionProvider } from "@/features/discussions/store";
 import { getCurrentViewer } from "@/features/auth/auth.functions";
+import { CommerceProvider } from "@/features/commerce/store";
+import { MessagingProvider } from "@/features/messaging/store";
 import { signedInRedirectTarget } from "@/features/auth/lock";
 import { getConnectedCatalog, getLearningState } from "@/features/learning/learning.functions";
 import { getNotificationUnreadCount } from "@/features/notifications/notifications.functions";
@@ -133,17 +137,25 @@ function RootComponent() {
           learningState={learningState}
           notificationSummary={notificationSummary}
         >
-          <InternalNavigationBridge />
-          <a
-            href="#main-content"
-            className="fixed top-3 left-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
-          >
-            Skip to content
-          </a>
-          <ConnectivityBanner />
-          <DegradedNotice sources={degraded} />
-          <Outlet />
-          <PwaExperience mode={pwaMode} />
+          <CommerceProvider>
+            <AssessmentProvider>
+              <MessagingProvider>
+                <DiscussionProvider>
+                  <InternalNavigationBridge />
+                  <a
+                    href="#main-content"
+                    className="fixed top-3 left-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
+                  >
+                    Skip to content
+                  </a>
+                  <ConnectivityBanner />
+                  <DegradedNotice sources={degraded} />
+                  <Outlet />
+                  <PwaExperience mode={pwaMode} />
+                </DiscussionProvider>
+              </MessagingProvider>
+            </AssessmentProvider>
+          </CommerceProvider>
         </AppProvider>
       </ToastProvider>
     </RootDocument>

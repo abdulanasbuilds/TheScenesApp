@@ -3,7 +3,8 @@ import { useRouter } from "@tanstack/react-router";
 import { CheckCircle2, EyeOff, MessageCircle, Pin, PinOff, Plus, Send, Trash2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
 import { RichContent } from "@/components/domain/rich-content";
-import type { Community } from "@/data/types";
+import { EventCard } from "@/components/domain/cards";
+import type { Community, EventItem } from "@/data/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { useToast } from "@/store/app-store";
 import type { CommunityFeed, CommunityFeedPost } from "./community-wire";
@@ -20,9 +21,10 @@ const REACTIONS = ["👍", "❤️", "🎉"] as const;
 type Props = Readonly<{
   community: Community;
   feed: CommunityFeed;
+  nextEvent?: EventItem | null;
 }>;
 
-export function ConnectedCommunityFeed({ community, feed }: Props) {
+export function ConnectedCommunityFeed({ community, feed, nextEvent = null }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [activeCategory, setActiveCategory] = useState<string>("all");
@@ -149,6 +151,22 @@ export function ConnectedCommunityFeed({ community, feed }: Props) {
             About this scene
           </a>
         </Card>
+        {nextEvent ? (
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">
+                Next session
+              </h2>
+              <a
+                href={`/c/${community.slug}/calendar`}
+                className="text-xs font-semibold text-indigo-700"
+              >
+                View calendar
+              </a>
+            </div>
+            <EventCard event={nextEvent} compact />
+          </div>
+        ) : null}
         <Card className="p-4">
           <h2 className="text-xs font-bold tracking-[0.12em] text-slate-500 uppercase">Posting</h2>
           <ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600">

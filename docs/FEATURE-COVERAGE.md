@@ -1,0 +1,113 @@
+# The Scenes — Feature Coverage Matrix
+
+**Last updated:** 14 December 2026
+**Purpose:** Map every item in the five product pillars to where it is implemented and to the
+evidence that proves it works. This is a **status and evidence** document, not a plan. It does not
+override `AGENTS.md` or `docs/PROJECT-STATUS.md`.
+
+## How to read this
+
+| Status | Meaning |
+| --- | --- |
+| **Live (connected)** | Implemented against the server/Supabase surface. Full end-to-end proof runs in the hosted connected suite (`VITE_DATA_MODE=supabase-staging`); in the default fixture preview the catalogue is empty, so catalogue-backed routes 404 by design. |
+| **Sandbox (local)** | A fully working local preview slice (fixture catalogue, `localStorage`). It is real, testable code but charges nothing, sends nothing and stores nothing server-side. Every surface says so on the page. |
+| **Partial** | Part is working; the remainder is a named, honest gap. |
+| **Gap** | Not implemented. Requires a separately approved server slice. |
+
+Evidence column names the test file or command. Unit tests run with `bun run test:unit`; browser
+tests run with `npx playwright test` (desktop / tablet / mobile).
+
+---
+
+## Priority 1 — Creator monetisation
+
+Implemented as the local sandbox commerce ledger (`src/features/commerce/`, `localStorage` key
+`the-scenes-commerce-v1`). Money is integer minor units (`GHS`). No provider is contacted.
+
+| Item | Where | Status | Evidence |
+| --- | --- | --- | --- |
+| Free and paid communities | `Product` kind `community`; free listing shows "Free" | Sandbox (local) | `tests/unit/commerce-domain.test.ts` (`priceLabel`, free-community quote) · `e2e/commerce.spec.ts` → "sells individual lessons and free or paid communities as products" |
+| Paid courses and individual lessons | `Product` kinds `course` + `lesson`; `/marketplace`, `/marketplace/$productId` checkout | Sandbox (local) | same e2e/unit evidence |
+| Recurring memberships | `MembershipPlan`, `Subscription`; Memberships tab | Sandbox (local) | `e2e/commerce.spec.ts` (membership MRR in analytics) · `analyticsSnapshot` unit test |
+| Creator subscription plans | `memberships-panel.tsx` (plans + pause/activate) | Sandbox (local) | `e2e/commerce.spec.ts`, `tests/unit/commerce-domain.test.ts` |
+| Digital product marketplace | `/marketplace`, `/marketplace/$productId`; `/library`, `/library/$slug` | Sandbox (local) | `e2e/commerce.spec.ts` (buy → library unlocks → refund revokes) · `tests/unit/commerce-domain.test.ts` (`libraryItems`, `hasProductAccess`) |
+| Purchases unlock content (entitlements) | `libraryItems`/`hasProductAccess` derive access from the order ledger; `/library` + `/library/$slug` | Sandbox (local) | `tests/unit/commerce-domain.test.ts` (paid grants, abandoned never grants, refund revokes) · `e2e/commerce.spec.ts` |
+| Coupons and promotional campaigns | `Coupon`, `checkCoupon`; Coupons & affiliates tab | Sandbox (local) | `tests/unit/commerce-domain.test.ts` (coupon rules) · `e2e/commerce.spec.ts` (−GH₵50) |
+| Affiliate programme | `Affiliate`, `findAffiliate`, `?ref=` capture | Sandbox (local) | `e2e/commerce.spec.ts` (GH₵120 net after commission) |
+| Creator earnings dashboard | `/dashboard/commerce` overview + `/dashboard/analytics` | Sandbox (local) | `e2e/commerce.spec.ts` |
+| Refund management | `refundOrder`, `netReversalForRefund`, `refundStateAfter` | Sandbox (local) | `tests/unit/commerce-domain.test.ts` · `e2e/commerce.spec.ts` |
+| Withdrawals and transaction history | `Payouts` tab, `checkWithdrawal`, ledger | Sandbox (local) | `tests/unit/commerce-domain.test.ts` · `e2e/commerce.spec.ts` (requested → processing → paid) |
+
+## Priority 2 — Community infrastructure
+
+| Item | Where | Status | Evidence |
+| --- | --- | --- | --- |
+| Community feeds | `src/features/community/connected-feed.tsx`, `community.functions.ts` | Live (connected) | `tests/unit/community-parity-schemas.test.ts` · `e2e/connected-public.spec.ts` (hosted) |
+| Posts, comments and replies | `connected-post-thread.tsx`; `createCommunityPostSchema`, `commentSchema` | Live (connected) | `tests/unit/creator-community-posts.test.ts`; post routes `c/$communityId/posts/*` |
+| Likes and reactions | `reactionSchema`, `toggleCommunityPostReaction` | Live (connected) | `tests/unit/community-parity-schemas.test.ts` · `e2e/connected-public.spec.ts` |
+| Member profiles | `c/$communityId/members/$memberId.tsx`, `members.tsx` | Live (connected) | `tests/unit/creator-member-directory.test.ts` |
+| Direct messaging | `src/features/messaging/`, routes `/messages`, `/messages/$conversationId` | Sandbox (local) | `tests/unit/messaging-domain.test.ts` · `e2e/messaging.spec.ts` |
+| Events and live sessions | `src/features/events/`, `c/$communityId/events/$eventId.tsx`, `/dashboard/events` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts`, `event-ics.test.ts` |
+| Member roles and permissions | `membershipDecisionSchema`, `myMembershipResultSchema.role`; `/dashboard/members` role filter; `c/.../members` | Live (connected) | `tests/unit/mvp-membership-requests.test.ts`, `creator-member-directory.test.ts` |
+| Moderation tools | Course-board pin/delete/remove plus learner reports and a creator review queue (`discussions/domain.ts`, `creator-panel.tsx`); connected pin/moderate in `connected-post-thread.tsx` | Sandbox (local) + Live (connected) | `tests/unit/discussions-domain.test.ts` (report rules) · `e2e/discussions.spec.ts` (report → remove/dismiss) |
+| Notifications | `src/features/notifications/`, `/notifications` | Live (connected) | `tests/unit/p4-s3-notifications.test.ts`, `mvp-live-sessions-notifications.test.ts`; Web Push `p4-s6-web-push.test.ts` |
+| Search and discovery | `/search`, `/explore`, `src/features/discovery/trending.tsx` | Live (connected) | `tests/unit/mvp-discovery-and-headers.test.ts` · `e2e/critical-flows.spec.ts` (search honesty) |
+
+## Priority 3 — Learning infrastructure
+
+| Item | Where | Status | Evidence |
+| --- | --- | --- | --- |
+| Course modules and lessons | `src/features/learning/contracts.ts`; `c/$communityId/classroom/$courseId` | Live (connected) | `tests/unit/wave4-learning-schemas.test.ts` |
+| Video and document resources | `connectedLessonBlockSchema` (video + `resources`) | Live (connected) | `tests/unit/wave4-learning-schemas.test.ts` |
+| Course progress tracking | `completedLessons` in `app-store.tsx`; `/my-learning`; classroom progress | Live (connected) | `e2e/critical-flows.spec.ts`; progress math in classroom route |
+| Quizzes and assessments | `src/features/assessments/`, routes `/assessments`, `/assessments/$quizId` | Sandbox (local) | `tests/unit/assessments-domain.test.ts` · `e2e/assessments.spec.ts` |
+| Certificates | `/certificates`, `/certificates/$code`; `buildCertificate`, `certificateCode` | Sandbox (local) | `tests/unit/assessments-domain.test.ts` · `e2e/assessments.spec.ts` |
+| Course discussions | `src/features/discussions/`, routes `/discussions`, `/discussions/$postId`; creator moderation at `/dashboard/discussions` | Sandbox (local) | `tests/unit/discussions-domain.test.ts` · `e2e/discussions.spec.ts` |
+| Learning paths | Assessments group quizzes by `courseSlug`; `/assessments` path cards; connected courses | Sandbox (local) + Live (connected) | `e2e/assessments.spec.ts` · `tests/unit/wave4-learning-schemas.test.ts` |
+| Drip content | `lessonReleaseSchema.unlockAfterDays`; `dashboard/courses.tsx` drip control; lesson lock UI | Live (connected) | `tests/unit/wave4-learning-schemas.test.ts` |
+
+## Priority 4 — Creator business tools
+
+Implemented in the commerce sandbox panels (`analytics-panel.tsx`, `growth-panel.tsx`,
+`marketing-panel.tsx`, `orders-panel.tsx`).
+
+| Item | Where | Status | Evidence |
+| --- | --- | --- | --- |
+| Sales analytics | `/dashboard/analytics`; `analyticsSnapshot`, `revenueSeries`, `topProducts` | Sandbox (local) | `tests/unit/commerce-domain.test.ts` · `e2e/commerce.spec.ts` |
+| Customer management | `buildCustomers`; Customers table; `saveCustomerNote` (tags + note) | Sandbox (local) | `tests/unit/commerce-domain.test.ts` · `e2e/commerce.spec.ts` |
+| Revenue reports | Overview + analytics summaries (`summariseSales`, refund rate, MRR) | Sandbox (local) | `tests/unit/commerce-domain.test.ts` · `e2e/commerce.spec.ts` |
+| Landing pages | `/dashboard/growth`; public `/l/$slug` with visit/conversion tracking | Sandbox (local) | `e2e/commerce.spec.ts` → "publishes a landing page and tracks its visit" |
+| Custom domains | `CommerceSettings.customDomain` / `domainStatus` in growth panel | Sandbox (local) | `e2e/commerce.spec.ts` → "configures channels…" (Save domain → Pending DNS → Verified; DNS is not changed) |
+| Email/WhatsApp notifications | `Automation.channel` (`email`/`whatsapp`/`in-app`) in growth panel | Sandbox (local) | same e2e test (sender and WhatsApp number saved, channels shown Ready) |
+| Abandoned checkout recovery | `recordAbandonment` on email blur; `AbandonedCheckout`; `sendRecovery` closes the queue | Sandbox (local) | same e2e test (2 waiting → recovered 2 · GH₵360) |
+| Integrations and webhooks | `Webhook`, `WebhookEvent`; add + send-test in growth panel | Sandbox (local) | same e2e test (endpoint added → Send test → Delivered · 1 test delivery) |
+
+---
+
+## Boundary (why some things are sandbox-only)
+
+`TheScenesApp/AGENTS.md` forbids production payments, production webhooks, the production
+marketplace, provider wiring and new secrets. The monetisation, messaging, assessments and discussion
+slices above are therefore **local previews**: they use deterministic data a visitor loads on purpose
+and persist to `localStorage`. No card is charged, no money moves, no message is delivered, no
+certificate is emailed or stored server-side, no content report is reviewed by a real moderator, and
+no order, quiz, DM, discussion post or report is written to a database.
+
+## Known gaps (each needs its own approved server slice)
+
+1. Server-side records for orders, refunds, withdrawals, attempts, certificates, messages and
+   course-discussion posts.
+2. Server-side entitlement enforcement. The sandbox library derives access from the local order
+   ledger, but a real build must enforce it in the database/API, not the browser.
+3. Report/abuse moderation backend.
+4. Live payment/provider integration and real message/email/WhatsApp delivery.
+
+## How to reproduce the evidence
+
+```bash
+bun run typecheck
+bun run test:unit            # domain + schema tests
+bun run lint
+bun run build
+npx playwright test          # desktop, tablet, mobile
+```

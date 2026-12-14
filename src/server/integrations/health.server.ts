@@ -8,6 +8,7 @@ import { describeFeedbackProvider, readFeedbackConfig } from "../feedback/feedba
 import { readPwaMode } from "../pwa/pwa-config.server";
 import { isMediaStorageConfigured } from "../storage/r2.server";
 import { readWebPushConfiguration, WEB_PUSH_VARIABLES } from "../push/push-config.server";
+import { readPaymentConfig } from "../payments/payment-config.server";
 
 /**
  * Non-leaking integration health for the current deployment.
@@ -26,6 +27,8 @@ export type IntegrationName =
   | "application-email"
   | "web-push"
   | "object-storage"
+  | "payment-paystack"
+  | "payment-flutterwave"
   | "pwa";
 
 export type IntegrationState =
@@ -375,9 +378,44 @@ function objectStorageHealth(environment: RuntimeEnvSource): IntegrationHealth {
   });
 }
 
+function paymentHealth(
+  provider: ReturnType<typeof readPaymentConfig>["providers"][number],
+  integrationName: "payment-paystack" | "payment-flutterwave",
+): IntegrationHealth {
+  const base = {
+    name: integrationName,
+    label: provider.label,
+    requiredVariables: provider.requiredVariables,
+  };
+  if (provider.state === "ready") {
+    return Object.freeze({
+      ...base,
+      state: "configured-unverified" as const,
+      detail:
+        "Keys are present. A real low-value test charge and one webhook delivery are still required before this is treated as verified.",
+      missingVariables: Object.freeze([]),
+    });
+  }
+  if (provider.state === "misconfigured") {
+    return Object.freeze({
+      ...base,
+      state: "misconfigured" as const,
+      detail: provider.detail,
+      missingVariables: provider.missingVariables,
+    });
+  }
+  return Object.freeze({
+    ...base,
+    state: "disabled" as const,
+    detail: provider.detail,
+    missingVariables: provider.missingVariables,
+  });
+}
+
 export function inspectIntegrations(source?: RuntimeEnvSource): IntegrationsReport {
   const environment = source ?? readRuntimeEnv();
   const configuration = inspectServerConfiguration(environment);
+  const payments = readPaymentConfig(environment);
   const integrations = Object.freeze([
     supabaseHealth(configuration),
     rateLimitHealth(configuration, environment),
@@ -395,6 +433,8 @@ export function inspectIntegrations(source?: RuntimeEnvSource): IntegrationsRepo
     }),
     webPushHealth(configuration, environment),
     objectStorageHealth(environment),
+    paymentHealth(payments.paystack, "payment-paystack"),
+    paymentHealth(payments.flutterwave, "payment-flutterwave"),
   ]);
 
   const ok = integrations.every(

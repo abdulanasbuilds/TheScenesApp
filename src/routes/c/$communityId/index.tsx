@@ -8,6 +8,8 @@ import type { Community } from "@/data/types";
 import { events, getCreator } from "@/data/seed";
 import { ConnectedCommunityFeed, ConnectedFeedEmpty } from "@/features/community/connected-feed";
 import { getCommunityFeed } from "@/features/community/community.functions";
+import { toEventItem } from "@/features/events/event-adapter";
+import { getPublicCommunityEvents } from "@/features/events/events.functions";
 import { loadCatalogForRoute } from "@/features/learning/catalog-loader";
 import { resolveRuntimeDataMode } from "@/features/shared/runtime-mode";
 import { formatCompact } from "@/lib/utils";
@@ -22,10 +24,16 @@ export const Route = createFileRoute("/c/$communityId/")({
       return { community, connected: false as const, feed: null };
     }
     const result = await getCommunityFeed({ data: { communityId: community.id } });
+    const eventsResult = await getPublicCommunityEvents({ data: { communityId: community.id } });
+    const nextEvent =
+      eventsResult.ok && eventsResult.data.events.length
+        ? toEventItem(eventsResult.data.events[0], community.slug)
+        : null;
     return {
       community,
       connected: true as const,
       feed: result.ok ? result.data : null,
+      nextEvent,
     };
   },
   head: ({ loaderData }) => ({
@@ -44,7 +52,11 @@ function CommunityFeedPage() {
     return (
       <CommunityShell community={data.community} active="feed">
         {data.feed ? (
-          <ConnectedCommunityFeed community={data.community} feed={data.feed} />
+          <ConnectedCommunityFeed
+            community={data.community}
+            feed={data.feed}
+            nextEvent={data.nextEvent}
+          />
         ) : (
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <ConnectedFeedUnavailable community={data.community} />

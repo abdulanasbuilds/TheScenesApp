@@ -13,6 +13,66 @@ real and currently empty — the account and content were reset to zero on found
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
 
+## Sandbox learning, messaging and business-tools slices — 14 December 2026
+
+Working from the five product pillars in the founder's request, two further **local sandbox** slices
+were added on top of the existing commerce sandbox, plus documentation/verification clean-up. These
+are **fixture/preview surfaces only** and sit explicitly inside the current contract: they use
+deterministic sample data that a visitor must load on purpose, store state in `localStorage`, and say
+on the page that nothing is stored on a server, sent to another person or charged.
+
+- **Learning assessments and certificates (P3).** A new `src/features/assessments` slice adds
+  multiple-choice quizzes, deterministic scoring, pass thresholds, attempt history and automatically
+  issued certificates. Learner routes `/assessments` and `/assessments/$quizId`; certificate routes
+  `/certificates` and `/certificates/$code`; a creator workspace at `/dashboard/assessments` to build,
+  publish and unpublish quizzes and to review attempts and issued certificates. The course is
+  presented as a "learning path"; drip is already handled by the existing lesson viewer.
+- **Course discussions (P3).** A new `src/features/discussions` slice attaches a discussion board to
+  each course learning path. Learner routes `/discussions` (searchable board with per-course groups,
+  pinned threads and a composer) and `/discussions/$postId` (thread with replies). A creator workspace
+  at `/dashboard/discussions` pins helpful threads, removes posts or replies, and reviews learner
+  reports. A learner can report a post or a single reply with a reason and a note; the report lands in
+  the creator review queue where it can be dismissed (content stays up) or removed (content is taken
+  down and the report closed). Posts and reports are stored in the browser only and every surface says
+  so.
+- **Community direct messaging (P2).** A new `src/features/messaging` slice adds a two-pane inbox at
+  `/messages` and `/messages/$conversationId`: conversation list with search and unread indicators,
+  threads, a composer, and a new-conversation dialog. A sandbox notice states messages are stored in
+  the browser only and never delivered.
+- **Monetisation completion (P1).** The commerce sandbox now also sells **single lessons**
+  (`ProductKind: "lesson"`) and **communities** (`ProductKind: "community"`), including a free
+  community that shows "Free" instead of a misleading `GH₵0` (`priceLabel`). The sample business
+  carries a lesson and a free/paid community so per-lesson and community sales are exercised end to
+  end in the browser tests.
+- **Sandbox library and entitlements (P1).** A new `/library` and `/library/$slug` surface unlocks
+  exactly what the order ledger says was paid for. Access is derived from orders (`libraryItems`,
+  `hasProductAccess`) rather than stored separately, so a purchase and its access can never disagree:
+  abandoned checkouts never unlock, a paid order unlocks every item on it, and a full refund keeps the
+  purchase history but revokes access. The amount shown as paid is the order total allocated to the
+  line, so a coupon discount is reflected rather than showing the pre-discount list price. The
+  analytics "Top products" revenue uses the same discount- and refund-aware line amount, so it matches
+  the revenue chart, and the "net earnings / net after fees" figures subtract the creator share
+  reversed by refunds (using recorded refund entries when available) so they are no longer overstated. The checkout receipt links straight into the library, and the creator overview now
+  shows a live sandbox snapshot (gross/net, orders, customers, attempts, replies) instead of a
+  "coming soon" placeholder.
+- **Feature coverage matrix.** `docs/FEATURE-COVERAGE.md` maps every item in the five pillars to its
+  implementation location and its test evidence, and names the remaining server-dependent gaps.
+- **Navigation.** The member shell gained Assessments, Discussions, Messages (with an unread badge)
+  and My library; the mobile bottom bar keeps five primary destinations. The creator workspace gained
+  Assessments and Discussions entries.
+- **Verification.** `bun run typecheck`, `bun run lint`, `bun run verify:client-boundary`, the full unit
+  suite (**526 tests, 0 fail** — including new assessment, messaging, discussion report and library
+  tests) and `bun run build` all pass. The full Playwright suite passes locally (**121 passed, 23
+  skipped, 0 failed** across desktop, tablet and mobile), including `e2e/assessments.spec.ts`,
+  `e2e/messaging.spec.ts`, `e2e/discussions.spec.ts` (5 tests, including learner report → creator
+  review) and the commerce suite (8 tests, including the library unlock/refund case).
+- **Stale test fix.** Two `critical-flows` tests still asserted a landing-page search box and
+  "No communities yet" copy that no longer exist; they were corrected to the real landing and search
+  copy (`/search?q=agent` empty catalogue, landing hero). They had been failing before this slice.
+- **Boundary.** No real payment processing, production webhook, provider account, server-side
+  certificate/attempt store, message delivery or email is introduced. These features are not part of
+  the live `thescenes.app` production surface until a later, separately approved server slice.
+
 ## Live sessions, reminders and membership requests shipped — 14 December 2026
 
 On founder authorization, migrations `mvp_0032`–`mvp_0035` were validated inside rolled-back

@@ -5,6 +5,10 @@ import {
   Compass,
   Home,
   LayoutGrid,
+  Library,
+  ListChecks,
+  MessageSquareText,
+  MessagesSquare,
   Search,
   Send,
   Settings,
@@ -13,22 +17,53 @@ import {
 } from "lucide-react";
 import { Avatar, Badge } from "@/components/ui";
 import { CommandPalette, openCommandPalette } from "@/components/command-palette";
+import { useMessaging } from "@/features/messaging/store";
 import { Brand } from "./public-shell";
 import { cn, initials } from "@/lib/utils";
 import { useApp } from "@/store/app-store";
 
-type MemberSection = "home" | "explore" | "learning" | "notifications" | "marketplace" | "settings";
+type MemberSection =
+  | "home"
+  | "explore"
+  | "learning"
+  | "assessments"
+  | "discussions"
+  | "messages"
+  | "notifications"
+  | "marketplace"
+  | "library"
+  | "settings";
 
 const nav = [
   { id: "home" as const, label: "Home", href: "/home", icon: Home },
   { id: "explore" as const, label: "Explore", href: "/explore", icon: Compass },
   { id: "learning" as const, label: "My learning", href: "/my-learning", icon: BookOpen },
+  { id: "assessments" as const, label: "Assessments", href: "/assessments", icon: ListChecks },
+  {
+    id: "discussions" as const,
+    label: "Discussions",
+    href: "/discussions",
+    icon: MessagesSquare,
+  },
+  { id: "messages" as const, label: "Messages", href: "/messages", icon: MessageSquareText },
   { id: "notifications" as const, label: "Notifications", href: "/notifications", icon: Bell },
   { id: "marketplace" as const, label: "Marketplace", href: "/marketplace", icon: ShoppingBag },
+  { id: "library" as const, label: "My library", href: "/library", icon: Library },
 ];
+
+/** The five destinations kept in the mobile bottom bar; the rest stay in the desktop sidebar. */
+const mobileSectionIds = new Set<MemberSection>([
+  "home",
+  "explore",
+  "learning",
+  "messages",
+  "marketplace",
+]);
+const mobileNav = nav.filter((item) => mobileSectionIds.has(item.id));
 
 export function MemberShell({ active, children }: { active: MemberSection; children: ReactNode }) {
   const { currentMember, unreadCount, state, dataMode } = useApp();
+  const { unreadCount: messageUnread } = useMessaging();
   return (
     <div className="min-h-screen bg-slate-50">
       <CommandPalette />
@@ -111,6 +146,11 @@ export function MemberShell({ active, children }: { active: MemberSection; child
                       {unreadCount}
                     </span>
                   ) : null}
+                  {item.id === "messages" && messageUnread ? (
+                    <span className="ml-auto rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] text-white">
+                      {messageUnread}
+                    </span>
+                  ) : null}
                 </a>
               );
             })}
@@ -177,7 +217,7 @@ export function MemberShell({ active, children }: { active: MemberSection; child
         aria-label="Mobile application navigation"
       >
         <div className="mx-auto flex max-w-lg justify-around">
-          {nav.slice(0, 5).map((item) => {
+          {mobileNav.map((item) => {
             const Icon = item.icon;
             return (
               <a
@@ -189,7 +229,15 @@ export function MemberShell({ active, children }: { active: MemberSection; child
                   active === item.id ? "text-indigo-700" : "text-slate-500",
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <span className="relative">
+                  <Icon className="h-5 w-5" />
+                  {item.id === "messages" && messageUnread ? (
+                    <span
+                      className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-clay-600 ring-2 ring-white"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </span>
                 <span>
                   {item.id === "notifications" ? "Alerts" : item.label.replace("My ", "")}
                 </span>

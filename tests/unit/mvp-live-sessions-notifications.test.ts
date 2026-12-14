@@ -24,6 +24,7 @@ const readMigration = (name: string) =>
 
 const liveSessions = readMigration("20261214120000_mvp_0032_live_sessions.sql");
 const scheduled = readMigration("20261214130000_mvp_0033_scheduled_notifications.sql");
+const deleteReminders = readMigration("20261214190000_mvp_0039_event_delete_reminders.sql");
 
 describe("live session contracts", () => {
   test("accepts a fully specified external session and applies safe defaults", () => {
@@ -231,6 +232,23 @@ describe("live session + reminder migration contract (static)", () => {
     expect(scheduled).toContain("grant delete on public.notifications to authenticated;");
     expect(scheduled).toContain("create policy notifications_delete_own on public.notifications");
     expect(scheduled).not.toMatch(/grant[^;]*on public\.notifications[^;]*to anon/i);
+  });
+
+  test("deleting a session cancels its pending reminders and the dispatcher guards orphans", () => {
+    expect(deleteReminders).toContain(
+      "create or replace function private.cleanup_event_notification_jobs()",
+    );
+    expect(deleteReminders).toContain("after delete on public.events");
+    expect(deleteReminders).toContain("and source_id = old.id");
+    expect(deleteReminders).toContain("and status = 'pending'");
+    expect(deleteReminders).toContain("and e.status in ('scheduled', 'live')");
+    expect(deleteReminders).toContain("set status = 'cancelled', updated_at = now()");
+    expect(deleteReminders).toContain(
+      "grant execute on function public.dispatch_due_notification_jobs(integer) to service_role;",
+    );
+    expect(deleteReminders).not.toMatch(
+      /grant execute on function public\.dispatch_due_notification_jobs[^;]*to (anon|authenticated)/i,
+    );
   });
 });
 

@@ -86,7 +86,7 @@ const faqs: { category: Exclude<FaqCategory, "All topics">; question: string; an
     category: "Creators & commerce",
     question: "Can learners pay for courses today?",
     answer:
-      "Checkout, subscriptions, marketplace sales and creator payouts are not available yet. We will only enable them after payment confirmation, refunds, disputes, verification and payout handling have been tested.",
+      "Checkout, marketplace sales, refunds and creator payouts are built and ready, but they only switch on once the platform operator adds the live Paystack and Flutterwave keys. Until then the storefront shows its real not-configured state and no charge can be taken.",
   },
   {
     category: "Creators & commerce",
@@ -130,6 +130,20 @@ const statusRows = [
       "Community calendar, RSVPs, capacity and an .ics add-to-calendar file. Sessions meet through an external link.",
   },
   {
+    service: "Live sessions with reminders",
+    status: "Live now",
+    tone: "green" as const,
+    detail:
+      "Creators pick Zoom, Google Meet, YouTube Live, Microsoft Teams or another link, publish a session and attendees get in-app reminders at 24 hours, 1 hour and 15 minutes before it starts.",
+  },
+  {
+    service: "Direct messages",
+    status: "Live now",
+    tone: "green" as const,
+    detail:
+      "Private one-to-one conversations saved to your account, with unread counts and in-app alerts. Delivery is inside The Scenes, not SMS or email.",
+  },
+  {
     service: "Points, levels and leaderboards",
     status: "Live now",
     tone: "green" as const,
@@ -147,6 +161,20 @@ const statusRows = [
     status: "Live now",
     tone: "green" as const,
     detail: "Notifications inside The Scenes. Browser push delivery is not connected.",
+  },
+  {
+    service: "Marketplace, checkout and payouts",
+    status: "Ready for keys",
+    tone: "amber" as const,
+    detail:
+      "Creator listings, Paystack and Flutterwave checkout, receipts, refunds and payout requests are built and integration-ready. They switch on once the platform operator adds the provider keys.",
+  },
+  {
+    service: "Integrations (WhatsApp, email, custom domains)",
+    status: "Coming Soon",
+    tone: "amber" as const,
+    detail:
+      "These run on the creator's own accounts, so they are marked Coming Soon instead of being faked with a platform-managed connection.",
   },
   {
     service: "Installable web app",
@@ -171,7 +199,8 @@ const statusRows = [
     service: "Native video and live rooms",
     status: "Later",
     tone: "slate" as const,
-    detail: "No hosted video or in-app live rooms. Events use an external meeting link.",
+    detail:
+      "The Scenes does not host video. Live sessions point to the creator's chosen external provider (Zoom, Meet, Teams, YouTube Live or another link).",
   },
   {
     service: "Platform-managed lesson files",
@@ -180,28 +209,16 @@ const statusRows = [
     detail: "Lesson resources link out. Profile and post images can be uploaded.",
   },
   {
-    service: "Marketplace and checkout",
+    service: "Browser push notifications",
     status: "Later",
     tone: "slate" as const,
-    detail: "Creator listings, secure purchases and customer receipts.",
-  },
-  {
-    service: "Creator payouts",
-    status: "Later",
-    tone: "slate" as const,
-    detail: "Verification, earnings reconciliation, refunds and scheduled settlements.",
+    detail: "In-app notifications work today. Opt-in push delivery to a device is not connected.",
   },
   {
     service: "AI tools and advanced analytics",
     status: "Later",
     tone: "slate" as const,
     detail: "Creator assistance, audience insights and deeper reporting.",
-  },
-  {
-    service: "Private messaging and browser push",
-    status: "Later",
-    tone: "slate" as const,
-    detail: "Direct messages and opt-in push notifications delivered to a device.",
   },
 ];
 
@@ -481,8 +498,8 @@ function HelpPage() {
             Explore
           </a>
           <span className="inline-flex items-center gap-1">
-            <Bell className="h-3.5 w-3.5" /> Private messaging and browser push are not available
-            yet
+            <Bell className="h-3.5 w-3.5" /> In-app notifications and direct messages are live;
+            browser push is not connected yet
           </span>
         </div>
       </div>

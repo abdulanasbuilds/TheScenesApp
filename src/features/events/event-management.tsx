@@ -59,7 +59,7 @@ import {
   deleteEvent,
   getCommunityEvents,
   saveLiveSession,
-  setEventStatus,
+  setLiveSessionStatus,
   updateEvent,
 } from "./events.functions";
 
@@ -235,6 +235,22 @@ export function EventManagementConnected() {
     [load, toast],
   );
 
+  const changeStatus = useCallback(
+    (
+      event: ConnectedEvent,
+      status: ConnectedEvent["status"],
+      success: string,
+      description?: string,
+    ) =>
+      runAction(
+        event.id,
+        () => setLiveSessionStatus({ data: { sessionId: event.id, status } }),
+        success,
+        description,
+      ),
+    [runAction],
+  );
+
   const copyLink = async (event: ConnectedEvent) => {
     const url = `${window.location.origin}/c/${communitySlug}/events/${event.id}`;
     try {
@@ -384,6 +400,7 @@ export function EventManagementConnected() {
           <Tabs value={tab} onValueChange={(value) => setTab(value as ConnectedStatus)}>
             <TabsList>
               <TabsTrigger value="scheduled">Upcoming ({counts.scheduled})</TabsTrigger>
+              <TabsTrigger value="live">Live now ({counts.live})</TabsTrigger>
               <TabsTrigger value="draft">Drafts ({counts.draft})</TabsTrigger>
               <TabsTrigger value="completed">Past ({counts.completed})</TabsTrigger>
               <TabsTrigger value="cancelled">Cancelled ({counts.cancelled})</TabsTrigger>
@@ -516,40 +533,79 @@ export function EventManagementConnected() {
                                       <Copy className="h-4 w-4" /> Copy event link
                                     </DropdownItem>
                                     <DropdownSeparator />
+                                    {event.status === "draft" && event.meetingUrl ? (
+                                      <DropdownItem
+                                        onSelect={() =>
+                                          void changeStatus(
+                                            event,
+                                            "scheduled",
+                                            "Session published",
+                                            "Members can now see it on the calendar.",
+                                          )
+                                        }
+                                      >
+                                        <CalendarPlus className="h-4 w-4" /> Publish session
+                                      </DropdownItem>
+                                    ) : null}
                                     {event.status === "scheduled" ? (
                                       <DropdownItem
                                         onSelect={() =>
-                                          void runAction(
-                                            event.id,
-                                            () =>
-                                              setEventStatus({
-                                                data: { eventId: event.id, status: "completed" },
-                                              }),
-                                            "Event marked completed",
+                                          void changeStatus(
+                                            event,
+                                            "live",
+                                            "Session is live",
+                                            "Members can join from the session page.",
+                                          )
+                                        }
+                                      >
+                                        <Radio className="h-4 w-4" /> Go live now
+                                      </DropdownItem>
+                                    ) : null}
+                                    {event.status === "live" ? (
+                                      <DropdownItem
+                                        onSelect={() =>
+                                          void changeStatus(
+                                            event,
+                                            "completed",
+                                            "Session ended",
                                             "It moves to your past events.",
                                           )
                                         }
                                       >
-                                        <Check className="h-4 w-4" /> Mark completed
+                                        <Check className="h-4 w-4" /> End session
                                       </DropdownItem>
-                                    ) : (
+                                    ) : null}
+                                    {(event.status === "completed" ||
+                                      event.status === "cancelled") &&
+                                    event.meetingUrl ? (
                                       <DropdownItem
                                         onSelect={() =>
-                                          void runAction(
-                                            event.id,
-                                            () =>
-                                              setEventStatus({
-                                                data: { eventId: event.id, status: "scheduled" },
-                                              }),
-                                            "Event moved to upcoming",
+                                          void changeStatus(
+                                            event,
+                                            "scheduled",
+                                            "Session moved to upcoming",
                                             "It is visible on the member calendar again.",
                                           )
                                         }
                                       >
                                         <CalendarDays className="h-4 w-4" /> Move to upcoming
                                       </DropdownItem>
-                                    )}
-                                    {event.status === "scheduled" ? (
+                                    ) : null}
+                                    {event.status === "scheduled" || event.status === "live" ? (
+                                      <DropdownItem
+                                        onSelect={() =>
+                                          void changeStatus(
+                                            event,
+                                            "draft",
+                                            "Session moved to draft",
+                                            "It is hidden from the member calendar.",
+                                          )
+                                        }
+                                      >
+                                        <Pencil className="h-4 w-4" /> Move to draft
+                                      </DropdownItem>
+                                    ) : null}
+                                    {event.status === "scheduled" || event.status === "live" ? (
                                       <DropdownItem onSelect={() => setCancelTarget(event)}>
                                         <AlertTriangle className="h-4 w-4" /> Cancel event
                                       </DropdownItem>
@@ -611,8 +667,9 @@ export function EventManagementConnected() {
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
           <p className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            Email reminders, calendar invites and native live rooms are not connected yet. RSVPs and
-            attendance counts below are real.
+            In-app reminders are scheduled 24 h, 1 h and 15 min before each published session and
+            are cancelled or re-dated when you reschedule or cancel. Email invitations and calendar
+            sync are not connected; the video room is hosted on the provider you chose.
           </p>
         </div>
       </div>
@@ -663,7 +720,10 @@ export function EventManagementConnected() {
                 setCancelTarget(null);
                 void runAction(
                   target.id,
-                  () => setEventStatus({ data: { eventId: target.id, status: "cancelled" } }),
+                  () =>
+                    setLiveSessionStatus({
+                      data: { sessionId: target.id, status: "cancelled" },
+                    }),
                   "Event cancelled",
                   "It moved to your cancelled events.",
                 );

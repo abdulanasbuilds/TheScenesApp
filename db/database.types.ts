@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -1442,6 +1442,498 @@ export type Database = {
           },
         ]
       }
+      commerce_entitlements: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          product_id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          product_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          product_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_entitlements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "commerce_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_entitlements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "commerce_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_entitlements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commerce_orders: {
+        Row: {
+          amount_minor: number
+          buyer_id: string
+          created_at: string
+          currency: string
+          customer_email: string
+          customer_name: string
+          id: string
+          net_minor: number
+          paid_at: string | null
+          platform_fee_minor: number
+          product_id: string
+          provider: string
+          provider_reference: string | null
+          reference: string
+          refunded_at: string | null
+          refunded_minor: number
+          status: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          buyer_id: string
+          created_at?: string
+          currency: string
+          customer_email: string
+          customer_name: string
+          id?: string
+          net_minor?: number
+          paid_at?: string | null
+          platform_fee_minor?: number
+          product_id: string
+          provider: string
+          provider_reference?: string | null
+          reference: string
+          refunded_at?: string | null
+          refunded_minor?: number
+          status?: string
+          workspace_id: string
+        }
+        Update: {
+          amount_minor?: number
+          buyer_id?: string
+          created_at?: string
+          currency?: string
+          customer_email?: string
+          customer_name?: string
+          id?: string
+          net_minor?: number
+          paid_at?: string | null
+          platform_fee_minor?: number
+          product_id?: string
+          provider?: string
+          provider_reference?: string | null
+          reference?: string
+          refunded_at?: string | null
+          refunded_minor?: number
+          status?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_orders_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "commerce_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_orders_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commerce_payment_events: {
+        Row: {
+          amount_minor: number | null
+          created_at: string
+          event_type: string
+          id: string
+          order_id: string | null
+          payload: NonNullable<Json>
+          provider: string
+          provider_event_id: string
+          reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor?: number | null
+          created_at?: string
+          event_type: string
+          id?: string
+          order_id?: string | null
+          payload?: NonNullable<Json>
+          provider: string
+          provider_event_id: string
+          reference?: string | null
+        }
+        Update: {
+          amount_minor?: number | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          order_id?: string | null
+          payload?: NonNullable<Json>
+          provider?: string
+          provider_event_id?: string
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "commerce_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commerce_payouts: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          currency: string
+          destination_account: string | null
+          destination_bank_code: string | null
+          destination_label: string
+          destination_ref: string | null
+          destination_type: string
+          id: string
+          processed_at: string | null
+          provider: string
+          provider_reference: string | null
+          requested_by: string
+          status: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          currency: string
+          destination_account?: string | null
+          destination_bank_code?: string | null
+          destination_label: string
+          destination_ref?: string | null
+          destination_type: string
+          id?: string
+          processed_at?: string | null
+          provider: string
+          provider_reference?: string | null
+          requested_by: string
+          status?: string
+          workspace_id: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          currency?: string
+          destination_account?: string | null
+          destination_bank_code?: string | null
+          destination_label?: string
+          destination_ref?: string | null
+          destination_type?: string
+          id?: string
+          processed_at?: string | null
+          provider?: string
+          provider_reference?: string | null
+          requested_by?: string
+          status?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_payouts_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_payouts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commerce_products: {
+        Row: {
+          compare_at_minor: number | null
+          created_at: string
+          created_by: string
+          currency: string
+          delivery_key: string | null
+          delivery_url: string | null
+          description: string
+          id: string
+          includes: string[]
+          kind: string
+          price_minor: number
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          compare_at_minor?: number | null
+          created_at?: string
+          created_by: string
+          currency?: string
+          delivery_key?: string | null
+          delivery_url?: string | null
+          description?: string
+          id?: string
+          includes?: string[]
+          kind: string
+          price_minor?: number
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          compare_at_minor?: number | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          delivery_key?: string | null
+          delivery_url?: string | null
+          description?: string
+          id?: string
+          includes?: string[]
+          kind?: string
+          price_minor?: number
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_products_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_products_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_participants: {
+        Row: {
+          conversation_id: string
+          is_muted: boolean
+          joined_at: string
+          last_read_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          is_muted?: boolean
+          joined_at?: string
+          last_read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          is_muted?: boolean
+          joined_at?: string
+          last_read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_participants_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          conversation_key: string
+          created_at: string
+          created_by: string
+          id: string
+          last_message_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_key: string
+          created_at?: string
+          created_by: string
+          id?: string
+          last_message_at?: string
+        }
+        Update: {
+          conversation_key?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          last_message_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      direct_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_onboarding: {
+        Row: {
+          avatar_hue: number
+          completed_at: string | null
+          created_at: string
+          current_step: number
+          first_course_id: string | null
+          focus_areas: string[]
+          role: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_hue?: number
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          first_course_id?: string | null
+          focus_areas?: string[]
+          role?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_hue?: number
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          first_course_id?: string | null
+          focus_areas?: string[]
+          role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_onboarding_first_course_id_fkey"
+            columns: ["first_course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_onboarding_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2000,6 +2492,142 @@ export type Database = {
           p_unlock_after_days: number
           p_request_id: string
         }
+        Returns: Json
+      }
+      begin_commerce_checkout: {
+        Args: {
+          p_customer_email: string
+          p_customer_name: string
+          p_product_id: string
+          p_provider: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      commerce_apply_refund: {
+        Args: {
+          p_order_id: string
+          p_provider_reference: string
+          p_refund_minor: number
+        }
+        Returns: Json
+      }
+      commerce_fulfill_order: {
+        Args: {
+          p_amount_minor: number
+          p_order_id: string
+          p_provider: string
+          p_provider_reference: string
+        }
+        Returns: Json
+      }
+      commerce_record_payment_event: {
+        Args: {
+          p_amount_minor: number | null
+          p_event_id: string
+          p_event_type: string
+          p_order_id: string | null
+          p_payload: Json
+          p_provider: string
+          p_reference: string | null
+        }
+        Returns: Json
+      }
+      commerce_set_payout_status: {
+        Args: {
+          p_payout_id: string
+          p_provider_reference: string | null
+          p_status: string
+        }
+        Returns: Json
+      }
+      commerce_workspace_available_minor: {
+        Args: { p_workspace_id: string }
+        Returns: number
+      }
+      creator_delete_commerce_product: {
+        Args: { p_product_id: string; p_request_id: string }
+        Returns: Json
+      }
+      creator_list_commerce_orders: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      creator_list_commerce_payouts: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      creator_list_commerce_products: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      creator_request_commerce_payout: {
+        Args: {
+          p_amount_minor: number
+          p_currency: string
+          p_destination_account: string
+          p_destination_bank_code: string
+          p_destination_label: string
+          p_destination_type: string
+          p_provider: string
+          p_request_id: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      creator_save_commerce_product: {
+        Args: {
+          p_compare_at_minor: number | null
+          p_currency: string
+          p_delivery_key: string | null
+          p_delivery_url: string | null
+          p_description: string
+          p_includes: string[]
+          p_kind: string
+          p_price_minor: number
+          p_product_id: string | null
+          p_request_id: string
+          p_slug: string
+          p_status: string
+          p_title: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      creator_set_commerce_product_status: {
+        Args: { p_product_id: string; p_request_id: string; p_status: string }
+        Returns: Json
+      }
+      dispatch_due_notification_jobs: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      get_conversation_messages: {
+        Args: { p_before?: string; p_conversation_id: string; p_limit?: number }
+        Returns: Json
+      }
+      get_marketplace_product: { Args: { p_product_id: string }; Returns: Json }
+      list_marketplace_products: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      list_my_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
+      list_my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      list_my_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      mark_conversation_read: {
+        Args: { p_conversation_id: string }
+        Returns: Json
+      }
+      send_direct_message: {
+        Args: {
+          p_body: string
+          p_conversation_id: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      start_direct_conversation: {
+        Args: { p_participant_id: string; p_request_id: string }
         Returns: Json
       }
     }
