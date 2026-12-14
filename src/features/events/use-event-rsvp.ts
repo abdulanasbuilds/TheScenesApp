@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import { setEventRsvp } from "./events.functions";
 import type { EventRsvpInput, EventRsvpStatus } from "./contracts";
 
@@ -14,6 +15,7 @@ export type EventRsvpMap = Record<string, EventRsvpStatus | null>;
  */
 export function useEventRsvp(initial: EventRsvpMap) {
   const router = useRouter();
+  const posthog = usePostHog();
   const [statuses, setStatuses] = useState<EventRsvpMap>(initial);
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -24,12 +26,17 @@ export function useEventRsvp(initial: EventRsvpMap) {
         const result = await setEventRsvp({ data: { eventId, status } });
         if (!result.ok) throw new Error(result.error.message);
         setStatuses((current) => ({ ...current, [eventId]: result.data.status }));
+        posthog?.capture("event_rsvp_set", {
+          event_id: eventId,
+          requested_status: status,
+          resulting_status: result.data.status,
+        });
         await router.invalidate();
       } finally {
         setPendingId(null);
       }
     },
-    [router],
+    [router, posthog],
   );
 
   return { statuses, pendingId, select };

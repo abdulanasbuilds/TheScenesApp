@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { usePostHog } from "@posthog/react";
 import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/layout/auth-shell";
 import { Button, Checkbox, Field, Input } from "@/components/ui";
@@ -20,6 +21,7 @@ function RegisterPage() {
   const { role } = Route.useSearch();
   const { signInDemo, dataMode } = useApp();
   const { toast } = useToast();
+  const posthog = usePostHog();
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -70,6 +72,10 @@ function RegisterPage() {
       });
       return;
     }
+    posthog?.capture("user_signed_up", {
+      role,
+      confirmation_required: result.data.confirmationRequired,
+    });
     await router.invalidate();
     setConfirmationRequired(result.data.confirmationRequired);
     setSuccess(true);

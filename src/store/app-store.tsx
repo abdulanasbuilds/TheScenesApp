@@ -5,9 +5,11 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePostHog } from "@posthog/react";
 import type { ViewerDTO } from "@/features/auth/contracts";
 import { signOutCurrentSession } from "@/features/auth/auth.functions";
 import { adaptConnectedCatalog } from "@/features/learning/catalog-adapter";
@@ -407,6 +409,29 @@ export function AppProvider({
     });
   }, [dataMode, learningState, notificationSummary, viewer]);
 
+  // Identify the connected member with PostHog once the session user is known (sign-in, sign-up, or
+  // an already-signed-in page load) and reset when that session ends. The distinct id is the stable
+  // account id, never the email; PII goes on the person. Fixture-mode preview users are not real
+  // accounts, so they stay anonymous.
+  const posthog = usePostHog();
+  const identifiedUserId = useRef<string | null>(null);
+  const sessionUser = state.user;
+  useEffect(() => {
+    if (!posthog?.__loaded) return;
+    const userId = dataMode !== "fixtures" && sessionUser?.id ? sessionUser.id : null;
+    if (userId === identifiedUserId.current) return;
+    // Leaving an identified session (logout or switching accounts) starts the next one clean.
+    if (identifiedUserId.current) posthog.reset();
+    identifiedUserId.current = userId;
+    if (userId && sessionUser) {
+      posthog.identify(userId, {
+        email: sessionUser.email,
+        name: sessionUser.name,
+        handle: sessionUser.handle,
+      });
+    }
+  }, [dataMode, posthog, sessionUser]);
+
   const signInDemo = useCallback((email?: string) => {
     dispatch({ type: "signIn", user: previewUser(email) });
   }, []);
@@ -415,9 +440,12 @@ export function AppProvider({
     if (dataMode !== "fixtures") {
       const result = await signOutCurrentSession({ data: undefined });
       if (!result.ok) throw new Error(result.error.message);
+      // Captured before the state change so the event still belongs to the signed-in member; the
+      // identify effect resets PostHog afterwards.
+      posthog?.capture("user_signed_out");
     }
     dispatch({ type: "signOut" });
-  }, [dataMode]);
+  }, [dataMode, posthog]);
 
   const currentMember = useMemo<Member | undefined>(() => {
     if (!state.user) return undefined;
@@ -462,7 +490,10 @@ export function AppProvider({
           if (!result.ok) throw new Error(result.error.message);
         }
         dispatch({ type: "join", slug });
-        if (dataMode !== "fixtures") await router.invalidate();
+        if (dataMode !== "fixtures") {
+          posthog?.capture("community_joined", { community_slug: slug, requires_approval: false });
+          await router.invalidate();
+        }
       },
       leaveCommunity: async (slug) => {
         if (dataMode !== "fixtures") {
@@ -472,7 +503,10 @@ export function AppProvider({
           if (!result.ok) throw new Error(result.error.message);
         }
         dispatch({ type: "leave", slug });
-        if (dataMode !== "fixtures") await router.invalidate();
+        if (dataMode !== "fixtures") {
+          posthog?.capture("community_left", { community_slug: slug });
+          await router.invalidate();
+        }
       },
       toggleLike: (postId) => dispatch({ type: "toggleLike", postId }),
       addComment: (postId, body) => dispatch({ type: "addComment", postId, body }),
@@ -484,7 +518,10 @@ export function AppProvider({
           if (!result.ok) throw new Error(result.error.message);
         }
         dispatch({ type: "completeLesson", lessonId });
-        if (dataMode !== "fixtures") await router.invalidate();
+        if (dataMode !== "fixtures") {
+          posthog?.capture("lesson_completed", { lesson_id: lessonId });
+          await router.invalidate();
+        }
       },
       enroll: async (courseId) => {
         if (dataMode !== "fixtures") {
@@ -492,7 +529,10 @@ export function AppProvider({
           if (!result.ok) throw new Error(result.error.message);
         }
         dispatch({ type: "enroll", courseId });
-        if (dataMode !== "fixtures") await router.invalidate();
+        if (dataMode !== "fixtures") {
+          posthog?.capture("course_enrolled", { course_id: courseId });
+          await router.invalidate();
+        }
       },
       toggleRsvp: (eventId) => dispatch({ type: "toggleRsvp", eventId }),
       purchase: (productId) => dispatch({ type: "purchase", productId }),
@@ -506,7 +546,17 @@ export function AppProvider({
           : state.connectedUnreadCount,
       currentMember,
     }),
-    [connectedCatalog, connectedData, currentMember, dataMode, router, signInDemo, signOut, state],
+    [
+      connectedCatalog,
+      connectedData,
+      currentMember,
+      dataMode,
+      posthog,
+      router,
+      signInDemo,
+      signOut,
+      state,
+    ],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

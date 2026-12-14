@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { usePostHog } from "@posthog/react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/layout/auth-shell";
 import { Button, Checkbox, Field, Input } from "@/components/ui";
@@ -26,6 +27,7 @@ function LoginPage() {
   const { confirmation, next, reset } = Route.useSearch();
   const { signInDemo, dataMode } = useApp();
   const { toast } = useToast();
+  const posthog = usePostHog();
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -63,6 +65,7 @@ function LoginPage() {
       setErrors({ form: result.error.message });
       return;
     }
+    posthog?.capture("user_logged_in");
     await router.invalidate();
     toast("Signed in", "Your connected session is active.");
     await router.navigate({ href: normalizeAuthNext(next) });
