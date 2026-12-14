@@ -69,6 +69,39 @@ export function ConnectedMessagingWorkspace({ conversations, activeId, messages 
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length, activeId]);
 
+  // Keep the thread current without a heavy socket. On a low-bandwidth connection we refresh on
+  // window focus and on a slow, visibility-gated timer so new messages arrive without a manual
+  // navigation. The timer pauses while the tab is hidden, so a background tab costs nothing.
+  useEffect(() => {
+    let timer: number | undefined;
+
+    const refresh = () => {
+      if (document.visibilityState === "visible") void router.invalidate();
+    };
+    const start = () => {
+      window.clearInterval(timer);
+      timer = window.setInterval(refresh, 12_000);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        refresh();
+        start();
+      } else {
+        window.clearInterval(timer);
+      }
+    };
+
+    start();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [router]);
+
   const handleSend = async (event: FormEvent) => {
     event.preventDefault();
     if (!active || !composer.trim() || sending) return;
