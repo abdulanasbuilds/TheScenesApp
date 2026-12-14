@@ -18,7 +18,7 @@ export function getPostHogClient(): PostHog | null {
     if (!import.meta.env.PROD && env.NODE_ENV !== "production" && !hasWarnedMissingToken) {
       hasWarnedMissingToken = true;
       console.warn(
-        "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
+        "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This warning stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
       );
     }
     return null;

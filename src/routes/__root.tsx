@@ -188,10 +188,12 @@ const posthogHost =
     ? rawPosthogHost.trim()
     : "https://us.i.posthog.com";
 
-// Only emit the browser console error on the client in development when the token is unconfigured.
+// Only emit a browser console warning on the client in development when the token is unconfigured.
+// This matches the server-side missing-token handling, which warns rather than errors: a missing
+// analytics token must never be reported as a runtime page error.
 if (typeof window !== "undefined" && !posthogToken && import.meta.env.DEV) {
-  console.error(
-    "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
+  console.warn(
+    "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This warning stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
   );
 }
 
