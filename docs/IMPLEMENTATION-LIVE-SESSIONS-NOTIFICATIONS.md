@@ -104,10 +104,12 @@ reached through a direct link render a homepage while discovery stays limited to
 ## Verification
 
 - `node ./node_modules/typescript/bin/tsc --noEmit` (app and `tsconfig.scripts.json`): pass.
-- `bun test tests/unit`: **345 passed, 0 failed** (26 files), including the new
-  `tests/unit/mvp-live-sessions-notifications.test.ts` and `tests/unit/mvp-membership-requests.test.ts`.
+- `bun test tests/unit`: **348 passed, 0 failed** (27 files), including the new
+  `tests/unit/mvp-live-sessions-notifications.test.ts`, `tests/unit/mvp-membership-requests.test.ts`
+  and `tests/unit/public-route-ssr.test.ts`.
 - `bun run build`: pass.
-- Targeted ESLint on every changed file: pass.
+- Repo-wide ESLint: pass (the previous 82k errors came from ESLint crawling generated Wrangler
+  bundles; `.wrangler`, `.tanstack` and scratch probe folders are now ignored).
 
 ### Hosted verification (THE SCENES, 14 December 2026)
 
@@ -127,11 +129,39 @@ reached through a direct link render a homepage while discovery stays limited to
   returns `status: null`.
 - Advisors: only the intentional anon `SECURITY DEFINER` public reads are flagged; no new criticals.
 
-## What must still be configured before this is live
+## Deployment (14 December 2026)
 
-1. **Deploy the application build** (the hosted schema is ahead of the deployed bundle).
-2. **Deploy the scheduled dispatcher Worker** with `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` to
-   run reminders. Web Push additionally needs VAPID keys and `PUSH_DELIVERY_ENABLED=true`.
+- GitHub `main`: `6f88488` (feature work) then `eec4550` (SSR fix).
+- Cloudflare Worker `thescenesapp` version `fce1dfb3-6656-44f1-870e-6ad52d9fa366`, serving
+  `https://thescenes.app` and `https://thescenesapp.abdulanas.workers.dev`.
+- Cloudflare Worker `thescenes-push-dispatcher` version `b9bcaefc-f7da-4c54-8265-eb0fa0107ad1`
+  with cron `*/1 * * * *`. Without its Supabase secrets it no-ops safely; it is deployed so setting
+  the secrets is the only remaining step.
+- Production smoke test: `/` 200; `/explore` 200 after its query-parameter redirect;
+  `/categories/{ai,design,web-product,business-freelancing,content}` 200; unknown community,
+  `/c/*`, category and creator URLs return **404** with the designed not-found page.
+
+### SSR bug found and fixed by the deployment smoke test
+
+`loadCatalogForRoute` was wrapped in `createClientOnlyFn`. Route loaders run on the server for the
+initial document request, so every catalogue-backed route (`/communities/:slug`, all `/c/:id`
+surfaces, `/categories/:slug`, `/creators/:handle`) threw
+`createClientOnlyFn() functions can only be called on the client` and returned HTTP 500. The wrapper
+was unnecessary because `captureCatalogue()` already returns `undefined` when `window` is absent.
+The loader is now a normal async function; `tests/unit/public-route-ssr.test.ts` guards against a
+client-only route-loader helper returning.
+
+## Remaining configuration (founder-side)
+
+1. **Set the dispatcher secrets** on the already-deployed Worker:
+   `wrangler secret put SUPABASE_URL -c wrangler.push-dispatcher.jsonc` and
+   `wrangler secret put SUPABASE_SERVICE_ROLE_KEY -c wrangler.push-dispatcher.jsonc`.
+   Until then the cron runs and no-ops; no reminders are delivered.
+2. **Web Push** additionally needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
+   `PUSH_SUBSCRIPTION_ENCRYPTION_KEY` and `PUSH_DELIVERY_ENABLED=true`.
+3. **Publish the first community.** The hosted catalogue currently has 0 communities, so the
+   connected community homepage, request-to-join and session flows await real content. The 404 and
+   catalogue-backed SSR paths are verified in production.
 
 ## Known remaining gaps
 

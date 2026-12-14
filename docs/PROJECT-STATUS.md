@@ -1,6 +1,6 @@
 # The Scenes — Current Project Status
 
-**Last updated:** 8 December 2026
+**Last updated:** 14 December 2026
 **Current stage:** public launch of the connected production experience on `thescenes.app`, on explicit
 founder authorization and with Wave 5 capacity/recovery evidence deferred (ADR-041). Phase 4 P4-S6
 Web Push is implemented code/local (ADR-050) and its additive schema is applied to the hosted project
@@ -12,6 +12,32 @@ real and currently empty — the account and content were reset to zero on found
 
 This is the one current plain-English checkpoint. Plans, audits and evidence files preserve history,
 but their old status paragraphs do not override this page, `AGENTS.md` or accepted ADRs.
+
+## Live sessions, reminders and membership requests shipped — 14 December 2026
+
+On founder authorization, migrations `mvp_0032`–`mvp_0035` were validated inside rolled-back
+transactions and then applied to THE SCENES (`okdzuqgzgnmmbtjxdaci`). Hosted migration history is now
+35 entries. The application was pushed to `main` and deployed to Cloudflare.
+
+- **Schema:** live-session columns and creator RPCs, a private scheduled-notification queue with an
+  idempotent dispatcher function, a public community-by-slug read for direct links, and community
+  membership request/approve/decline commands.
+- **Product:** provider/visibility/reminder controls in the session editor, community rules and
+  published courses on the public homepage, Join / Request to join / pending states, a creator
+  membership-request panel, and notification category filters plus dismissal.
+- **Deployment:** `main` at `eec4550`; Worker `thescenesapp` version
+  `fce1dfb3-6656-44f1-870e-6ad52d9fa366` serves `thescenes.app`; Worker
+  `thescenes-push-dispatcher` version `b9bcaefc-f7da-4c54-8265-eb0fa0107ad1` runs every minute.
+- **Verification:** 348 unit tests, TypeScript, repo-wide ESLint and the production build pass.
+  Production smoke: `/`, `/explore` and all `/categories/*` return 200; unknown community, `/c/*`,
+  category and creator URLs return 404 with the designed not-found page.
+- **Fixed during deployment:** `loadCatalogForRoute` was wrapped in `createClientOnlyFn`, which made
+  every catalogue-backed route return HTTP 500 on its initial server render. It is now a normal async
+  loader, with a regression test.
+- **Remaining founder-side:** set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` on
+  `thescenes-push-dispatcher` so reminders fire (Web Push also needs VAPID keys and
+  `PUSH_DELIVERY_ENABLED=true`); publish the first community, because the hosted catalogue is still
+  empty and the connected community/request flows therefore have no content to exercise.
 
 ## Feedback moved to a Notion command center — 8 December 2026 (ADR-054)
 
