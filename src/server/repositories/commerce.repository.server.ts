@@ -66,8 +66,12 @@ type ProductRow = {
   compare_at_minor: number | null;
   currency: string;
   status: string;
-  delivery_url: string | null;
-  delivery_key: string | null;
+  /**
+   * The paid delivery location. Absent on the public marketplace read (mvp_0040 withholds these
+   * columns from client roles), so a missing value maps to `null` rather than failing the schema.
+   */
+  delivery_url?: string | null;
+  delivery_key?: string | null;
   includes: string[];
   created_at: string;
   updated_at: string;
@@ -85,8 +89,8 @@ function mapProductRow(row: ProductRow): CommerceProduct | null {
     compareAtMinor: row.compare_at_minor,
     currency: row.currency,
     status: row.status,
-    deliveryUrl: row.delivery_url,
-    deliveryKey: row.delivery_key,
+    deliveryUrl: row.delivery_url ?? null,
+    deliveryKey: row.delivery_key ?? null,
     includes: row.includes ?? [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -136,12 +140,16 @@ export class CommerceRepository {
    * A direct indexed select is used rather than an RPC because the marketplace links by slug and the
    * published-product select policy already restricts visibility. Draft and archived products are
    * filtered out, so a guessed slug can never reveal an unpublished listing.
+   *
+   * The paid delivery columns are deliberately not selected: mvp_0040 withholds delivery_url and
+   * delivery_key from client roles, and a marketplace visitor must never receive them. A buyer's own
+   * delivery location comes from `list_my_entitlements` instead.
    */
   async getPublishedProductBySlug(slug: string): Promise<CommerceProduct | null> {
     const { data, error } = await this.client
       .from("commerce_products")
       .select(
-        "id, workspace_id, title, slug, kind, description, price_minor, compare_at_minor, currency, status, delivery_url, delivery_key, includes, created_at, updated_at",
+        "id, workspace_id, title, slug, kind, description, price_minor, compare_at_minor, currency, status, includes, created_at, updated_at",
       )
       .eq("slug", slug)
       .eq("status", "published")
