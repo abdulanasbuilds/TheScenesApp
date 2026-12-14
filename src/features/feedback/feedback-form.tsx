@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePostHog } from "@posthog/react";
 import { Check, Loader2, Send, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Badge, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import {
@@ -50,6 +51,7 @@ function newSubmissionId(): string {
 }
 
 export function FeedbackForm({ route }: Readonly<{ route: string }>) {
+  const posthog = usePostHog();
   const [category, setCategory] = useState<FeedbackCategory>("general");
   const [subject, setSubject] = useState("");
   const [area, setArea] = useState<FeedbackArea>("other");
@@ -152,6 +154,12 @@ export function FeedbackForm({ route }: Readonly<{ route: string }>) {
         return;
       }
       setReceipt({ delivery: result.data.delivery });
+      posthog?.capture("feedback_submitted", {
+        category,
+        area,
+        delivery: result.data.delivery,
+        has_reply_email: Boolean(trimmedEmail),
+      });
       if (result.data.delivery === "provider") {
         // The note is safely delivered; clear the fields but keep the same id until a new note starts.
         setSubject("");

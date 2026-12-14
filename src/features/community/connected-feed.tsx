@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import { CheckCircle2, EyeOff, MessageCircle, Pin, PinOff, Plus, Send, Trash2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
 import { RichContent } from "@/components/domain/rich-content";
@@ -174,6 +175,7 @@ function PostComposer({
   onError: (error: { message: string }) => void;
 }) {
   const { toast } = useToast();
+  const posthog = usePostHog();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -212,6 +214,13 @@ function PostComposer({
       onError(result.error);
       return;
     }
+    posthog?.capture("community_post_published", {
+      community_id: community.id,
+      has_category: Boolean(categoryId),
+      is_action: isAction,
+      is_pinned: feed.canModerate ? isPinned : false,
+      has_title: Boolean(title.trim()),
+    });
     setTitle("");
     setBody("");
     setCategoryId("");

@@ -31,6 +31,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { usePostHog } from "@posthog/react";
 import { CreatorShell } from "@/components/layout/creator-shell";
 import { CommunityPostsPanel } from "./community-posts";
 import { CommunityBrandingPanel, MembershipQuestionsPanel } from "./community-branding";
@@ -972,6 +973,7 @@ function CommunityCreator({
   busy: boolean;
   run: RunMutation;
 }) {
+  const posthog = usePostHog();
   const [values, setValues] = useState({
     name: "",
     tagline: "",
@@ -1007,10 +1009,18 @@ function CommunityCreator({
       return;
     }
     setErrors({});
-    await run(() => createCreatorCommunity({ data: parsed.data }), {
+    const result = await run(() => createCreatorCommunity({ data: parsed.data }), {
       title: "Community created",
       description: "Review it, then publish when you are ready.",
     });
+    if (result.ok) {
+      posthog?.capture("creator_community_created", {
+        privacy: parsed.data.privacy,
+        join_policy: parsed.data.joinPolicy,
+        language_count: parsed.data.languages.length,
+        has_category: Boolean(parsed.data.categoryId),
+      });
+    }
   };
 
   return (
@@ -1437,6 +1447,7 @@ function CreateCourseDialog({
   busy: boolean;
   run: RunMutation;
 }) {
+  const posthog = usePostHog();
   const [values, setValues] = useState({
     title: "",
     subtitle: "",
@@ -1471,7 +1482,13 @@ function CreateCourseDialog({
       title: "Course created",
       description: "Add a module and a lesson next.",
     });
-    if (result.ok) onOpenChange(false);
+    if (result.ok) {
+      posthog?.capture("creator_course_created", {
+        community_id: communityId,
+        level: parsed.data.level,
+      });
+      onOpenChange(false);
+    }
   };
 
   return (

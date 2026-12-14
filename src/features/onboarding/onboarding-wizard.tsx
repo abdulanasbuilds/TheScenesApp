@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -140,6 +141,7 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
     enroll,
   } = useApp();
   const { toast } = useToast();
+  const posthog = usePostHog();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const advanceTimer = useRef<number | null>(null);
 
@@ -302,6 +304,11 @@ export function OnboardingWizard({ initialRole }: { initialRole: OnboardingRole 
     // The connected server save is authoritative. Keep only a same-session in-memory mirror; do not
     // write onboarding state to browser storage in production.
     saveOnboardingProfile(profile, false);
+    posthog?.capture("onboarding_completed", {
+      role,
+      focus_area_count: focusAreas.length,
+      has_first_course: Boolean(selectedCourse),
+    });
     await router.invalidate();
     toast(
       "Profile updated",

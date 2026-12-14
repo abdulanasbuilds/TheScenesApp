@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { usePostHog } from "@posthog/react";
 import {
   ArrowRight,
   BookOpen,
@@ -120,6 +121,7 @@ function PublicCommunityPage() {
     ? []
     : posts.filter((post) => post.communitySlug === community.slug);
   const { toast } = useToast();
+  const posthog = usePostHog();
   const [tab, setTab] = useState("about");
   const [membershipPending, setMembershipPending] = useState(false);
   const membershipStatus = connected ? myMembership.status : null;
@@ -173,6 +175,11 @@ function PublicCommunityPage() {
             data: { communityId: community.id, answers },
           });
           if (!result.ok) throw new Error(result.error.message);
+          posthog?.capture("community_joined", {
+            community_slug: community.slug,
+            requires_approval: result.data.active === false,
+            screening_question_count: screeningQuestions.length,
+          });
           setShowScreening(false);
           setScreeningAnswers([]);
           toast(

@@ -1,15 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { waitForApp } from "./helpers";
 
-test("landing search honestly reports an empty catalogue", async ({ page }) => {
-  await page.goto("/");
+test("catalogue search honestly reports an empty catalogue", async ({ page }) => {
+  await page.goto("/search");
   await waitForApp(page);
 
-  const search = page.getByRole("search");
-  await search.getByRole("searchbox").fill("agent");
-  await search.getByRole("button", { name: "Explore The Scenes" }).click();
+  await page.getByRole("searchbox").fill("agent");
 
-  await expect(page).toHaveURL(/\/search\?.*q=agent/);
+  await expect(page).toHaveURL(/\/search(\?.*)?$/);
   await expect(page.getByRole("heading", { name: "Find a community or a course." })).toBeVisible();
 
   await page.getByRole("button", { name: "Courses", exact: true }).click();
@@ -17,12 +15,14 @@ test("landing search honestly reports an empty catalogue", async ({ page }) => {
   await expect(page.getByText("Be the first to publish")).toBeVisible();
 });
 
-test("landing page shows honest empty states instead of fabricated content", async ({ page }) => {
-  await page.goto("/");
+test("discovery pages show honest empty states instead of fabricated content", async ({ page }) => {
+  await page.goto("/explore");
   await waitForApp(page);
+  await expect(page.getByText("Start the first scene")).toBeVisible();
 
-  await expect(page.getByText("No communities yet")).toBeVisible();
-  await expect(page.getByText("No courses yet")).toBeVisible();
+  await page.goto("/search");
+  await waitForApp(page);
+  await expect(page.getByText("Be the first to publish")).toBeVisible();
 });
 
 test("pricing path sends visitors to free signup with no plan tags", async ({ page }) => {

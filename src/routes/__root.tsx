@@ -7,6 +7,7 @@ import {
   createRootRoute,
   redirect,
 } from "@tanstack/react-router";
+import { PostHogProvider } from "@posthog/react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { InternalNavigationBridge } from "@/components/internal-navigation-bridge";
 import { ConnectivityBanner, DegradedNotice } from "@/components/feedback/route-states";
@@ -176,14 +177,55 @@ function ConfigurationNotice() {
   );
 }
 
+const rawPosthogToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
+const posthogToken =
+  typeof rawPosthogToken === "string" && rawPosthogToken.trim()
+    ? rawPosthogToken.trim()
+    : undefined;
+const rawPosthogHost = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
+const posthogHost =
+  typeof rawPosthogHost === "string" && rawPosthogHost.trim()
+    ? rawPosthogHost.trim()
+    : "https://us.i.posthog.com";
+
+// Only emit a browser console warning on the client in development when the token is unconfigured.
+// This matches the server-side missing-token handling, which warns rather than errors: a missing
+// analytics token must never be reported as a runtime page error.
+if (typeof window !== "undefined" && !posthogToken && import.meta.env.DEV) {
+  console.warn(
+    "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This warning stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
+  );
+}
+
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+  // Skip PostHogProvider when the project token is missing instead of passing an empty apiKey.
+  const content = posthogToken ? (
+    <PostHogProvider
+      apiKey={posthogToken}
+      options={{
+        api_host: posthogHost,
+        ui_host: posthogHost.includes("eu.") ? "https://eu.posthog.com" : "https://us.posthog.com",
+        defaults: "2026-08-30",
+        capture_exceptions: true,
+        debug: import.meta.env.DEV,
+        // Adds X-POSTHOG-SESSION-ID and X-POSTHOG-DISTINCT-ID to same-origin requests so server-side
+        // events join the same session. Guarded for SSR, where window is undefined.
+        tracing_headers: typeof window !== "undefined" ? [window.location.hostname] : [],
+      }}
+    >
+      {children}
+    </PostHogProvider>
+  ) : (
+    children
+  );
+
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body className="min-h-screen bg-slate-50 text-slate-900">
-        {children}
+        {content}
         <Scripts />
       </body>
     </html>

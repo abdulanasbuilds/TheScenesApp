@@ -6,9 +6,11 @@ import { createMiddleware } from "@tanstack/react-start";
  * These are set on every document and server-function response. The policy is deliberately
  * conservative but compatible with the production bundle:
  *
- * - No external script origins are allowed; only same-origin scripts and the inline bootstrapping
- *   scripts that TanStack Start emits are permitted.
- * - Connections are limited to the same origin and the Supabase project (REST + realtime).
+ * - No external script origins are allowed except PostHog (`*.posthog.com`, for the lazy-loaded SDK
+ *   bundles); otherwise only same-origin scripts and the inline bootstrapping scripts that TanStack
+ *   Start emits are permitted.
+ * - Connections are limited to the same origin, the Supabase project (REST + realtime) and PostHog
+ *   (`*.posthog.com`, event ingestion and project configuration).
  * - The app may be framed by nobody (`frame-ancestors 'none'`), cannot be used as a base URL
  *   (`base-uri 'self'`), and cannot submit forms to a third party (`form-action 'self'`).
  * - Plugins, objects and embedded frames are blocked; images, fonts and media may be served from
@@ -20,12 +22,12 @@ import { createMiddleware } from "@tanstack/react-start";
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "content-security-policy": [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://*.posthog.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "media-src 'self' blob: https:",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.posthog.com",
     "worker-src 'self' blob:",
     "frame-src 'none'",
     "object-src 'none'",

@@ -4,6 +4,7 @@ import type { FeedbackReceipt } from "../../features/feedback/contracts";
 import type { FeedbackSubmissionInput } from "../../features/feedback/schemas";
 import { PublicAppError } from "../../features/shared/safe-handler";
 import { logServerEvent } from "../http/logger.server";
+import { emitPostHogLog } from "../posthog-logs.server";
 import { readRuntimeEnv } from "../runtime-env.server";
 import {
   assertRateLimit,
@@ -111,6 +112,9 @@ export async function submitFeedback(
 
   if (config.provider === "misconfigured") {
     log("warn", "feedback_provider_misconfigured", { problems: config.problems });
+    emitPostHogLog("warn", "feedback_provider_misconfigured", {
+      problem_count: config.problems.length,
+    });
     throw new PublicAppError(
       "UNAVAILABLE",
       "Feedback is temporarily unavailable. Please try again shortly.",
@@ -154,6 +158,11 @@ export async function submitFeedback(
       signedIn: principal !== null,
       hasReplyAddress: message.email !== null,
     });
+    emitPostHogLog("info", "feedback_accepted", {
+      provider: provider.kind,
+      delivery: result.delivery,
+      signed_in: principal !== null,
+    });
     return Object.freeze({
       accepted: true as const,
       delivery: result.delivery,
@@ -167,6 +176,10 @@ export async function submitFeedback(
       cause,
       // Bounded and non-secret: an error name and transport code, only when one was captured.
       ...(providerError?.detail ? { detail: providerError.detail } : {}),
+    });
+    emitPostHogLog("warn", "feedback_provider_failed", {
+      provider: provider.kind,
+      cause,
     });
     throw new PublicAppError(
       "UNAVAILABLE",

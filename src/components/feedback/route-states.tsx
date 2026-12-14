@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { Button, Skeleton } from "@/components/ui";
 import { InlineBanner } from "./banner";
@@ -42,7 +43,14 @@ export function RoutePending() {
 export function RouteError({ error, reset }: { error: unknown; reset: () => void }) {
   // Never render a raw loader or provider message: it can contain schema or stack detail. The
   // request id is carried in a response header and logged server-side instead.
-  void error;
+  const posthog = usePostHog();
+  // This is the router's single default error boundary, so route render/loader errors that the
+  // browser-level exception autocapture cannot see are reported to PostHog from here. Reporting is
+  // skipped when PostHog is not configured (the provider is not mounted without a token).
+  useEffect(() => {
+    if (!import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim()) return;
+    posthog?.captureException(error);
+  }, [error, posthog]);
   return (
     <main
       id="main-content"
