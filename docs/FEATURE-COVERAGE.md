@@ -22,7 +22,8 @@ tests run with `npx playwright test` (desktop / tablet / mobile).
 ## Priority 1 — Creator monetisation
 
 Implemented as the local sandbox commerce ledger (`src/features/commerce/`, `localStorage` key
-`the-scenes-commerce-v1`). Money is integer minor units (`GHS`). No provider is contacted.
+`the-scenes-commerce-v1`). Money is integer minor units (`GHS`). No provider is contacted. A connected,
+server-backed equivalent now runs in parallel — see **Connected server layer** below.
 
 | Item | Where | Status | Evidence |
 | --- | --- | --- | --- |
@@ -46,7 +47,7 @@ Implemented as the local sandbox commerce ledger (`src/features/commerce/`, `loc
 | Posts, comments and replies | `connected-post-thread.tsx`; `createCommunityPostSchema`, `commentSchema` | Live (connected) | `tests/unit/creator-community-posts.test.ts`; post routes `c/$communityId/posts/*` |
 | Likes and reactions | `reactionSchema`, `toggleCommunityPostReaction` | Live (connected) | `tests/unit/community-parity-schemas.test.ts` · `e2e/connected-public.spec.ts` |
 | Member profiles | `c/$communityId/members/$memberId.tsx`, `members.tsx` | Live (connected) | `tests/unit/creator-member-directory.test.ts` |
-| Direct messaging | `src/features/messaging/`, routes `/messages`, `/messages/$conversationId` | Sandbox (local) | `tests/unit/messaging-domain.test.ts` · `e2e/messaging.spec.ts` |
+| Direct messaging | Connected: `src/server/services/messaging.service.server.ts`, `src/features/messaging/connected-workspace.tsx`, routes `/messages`, `/messages/$conversationId` branch on `resolveRuntimeDataMode()`. Sandbox preview retained. | Live (connected) + Sandbox (local) | `tests/unit/messaging-domain.test.ts`, `messaging-wire.test.ts` · `e2e/messaging.spec.ts` (sandbox) |
 | Events and live sessions | `src/features/events/`, `c/$communityId/events/$eventId.tsx`, `/dashboard/events` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts`, `event-ics.test.ts` |
 | Member roles and permissions | `membershipDecisionSchema`, `myMembershipResultSchema.role`; `/dashboard/members` role filter; `c/.../members` | Live (connected) | `tests/unit/mvp-membership-requests.test.ts`, `creator-member-directory.test.ts` |
 | Moderation tools | Course-board pin/delete/remove plus learner reports and a creator review queue (`discussions/domain.ts`, `creator-panel.tsx`); connected pin/moderate in `connected-post-thread.tsx` | Sandbox (local) + Live (connected) | `tests/unit/discussions-domain.test.ts` (report rules) · `e2e/discussions.spec.ts` (report → remove/dismiss) |
@@ -84,23 +85,44 @@ Implemented in the commerce sandbox panels (`analytics-panel.tsx`, `growth-panel
 
 ---
 
-## Boundary (why some things are sandbox-only)
+## Connected server layer (added 14 December 2026)
 
-`TheScenesApp/AGENTS.md` forbids production payments, production webhooks, the production
-marketplace, provider wiring and new secrets. The monetisation, messaging, assessments and discussion
-slices above are therefore **local previews**: they use deterministic data a visitor loads on purpose
-and persist to `localStorage`. No card is charged, no money moves, no message is delivered, no
-certificate is emailed or stored server-side, no content report is reviewed by a real moderator, and
-no order, quiz, DM, discussion post or report is written to a database.
+A server-backed implementation now runs in parallel with each sandbox slice. The connected routes
+branch on `resolveRuntimeDataMode()`: in `fixtures` mode they keep the local preview; in a connected
+mode they read and write Supabase. Migrations `mvp_0036`–`mvp_0039` are applied to the staging
+project.
 
-## Known gaps (each needs its own approved server slice)
+| Area | Where | Status | Evidence |
+| --- | --- | --- | --- |
+| Marketplace & checkout | `src/features/commerce/connected.tsx`, `src/server/services/commerce.service.server.ts`, `/marketplace`, `/marketplace/$productId`, `/checkout/complete` | Integration-ready | `tests/unit/commerce-domain.test.ts`, `payment-provider.test.ts` · `bun run typecheck` |
+| Payment providers | `src/server/payments/payment-provider.server.ts` (Paystack + Flutterwave adapters) | Integration-ready | `tests/unit/payment-provider.test.ts` (money conversion, HMAC/webhook verify) |
+| Webhooks | `src/routes/api/webhooks/paystack.ts`, `flutterwave.ts` | Integration-ready | routes answer `503` while unconfigured so the provider retries |
+| Refunds, payouts & entitlements | `creator_request_commerce_payout`, `commerce_*` RPCs (service-role only) | Integration-ready | `supabase/migrations/2026121417*_mvp_0037_commerce.sql`, `..._0038_...` |
+| Commerce media | `src/server/r2.server.ts`, `media.service.server.ts`, `MEDIA` R2 binding | Live (binding) | `wrangler.jsonc` (`thescenes-media`) |
+| Live-session provider + reminders | `src/features/events/event-management.tsx`, `mvp_0032`, `mvp_0033`, `mvp_0039` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts` |
+| Integrations page | `src/routes/dashboard/integrations.tsx`, `src/features/integrations/` | Live (connected) | `bun run typecheck`, `npx eslint . --quiet` |
 
-1. Server-side records for orders, refunds, withdrawals, attempts, certificates, messages and
-   course-discussion posts.
-2. Server-side entitlement enforcement. The sandbox library derives access from the local order
-   ledger, but a real build must enforce it in the database/API, not the browser.
+"Integration-ready" means the code, environment contract, adapters, migrations and tests exist and
+fail closed while unconfigured. Live charges begin only after the platform operator adds
+`PAYSTACK_*`, `FLUTTERWAVE_*` and `SUPABASE_SERVICE_ROLE_KEY` to the ignored env file / platform
+secret store. No fake provider success is ever produced.
+
+## Boundary
+
+`TheScenesApp/AGENTS.md` (pre-request) forbade production payments, webhooks and the marketplace. The
+founder's current explicit request supersedes that for this build; the connected layer is written to
+that request. The **sandbox previews** described above still exist and still charge nothing, send
+nothing and store nothing server-side. The **connected layer** writes real rows to Supabase and calls
+the real provider APIs — it stays inactive until the operator supplies provider keys, so no card is
+charged and no money moves in the current unconfigured state.
+
+## Known gaps (each needs its own approved slice or operator input)
+
+1. Live payment charges require operator-supplied Paystack/Flutterwave keys and the service-role key.
+2. Fulfilment, refunds and payout transitions are service-role only; they have no admin UI yet.
 3. Report/abuse moderation backend.
-4. Live payment/provider integration and real message/email/WhatsApp delivery.
+4. WhatsApp, email and custom-domain integrations are deliberately **Coming Soon** (creator-owned
+   accounts) and are shown as such on `/dashboard/integrations` and `/help`.
 
 ## How to reproduce the evidence
 
