@@ -3340,6 +3340,24 @@ export type Database = {
         }
         Returns: Json
       }
+      payment_create_payout_attempt: {
+        Args: {
+          p_amount_minor: number
+          p_currency: string
+          p_destination_id?: string | null
+          p_destination_label: string
+          p_destination_type: string
+          p_fee_bearer?: string
+          p_fee_minor?: number
+          p_provider: string
+          p_reference: string
+          p_request_id: string
+          p_requested_by: string
+          p_schedule_id?: string | null
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       payment_create_restriction: {
         Args: {
           p_automatic?: boolean
@@ -3459,6 +3477,16 @@ export type Database = {
           p_request_id: string
           p_subaccount_code: string
           p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_set_payout_state: {
+        Args: {
+          p_payout_id: string
+          p_provider_reference?: string | null
+          p_reason?: string
+          p_request_id: string
+          p_status: string
         }
         Returns: Json
       }

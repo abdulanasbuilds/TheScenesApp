@@ -87,6 +87,9 @@ export type OrderPort = Readonly<{
     orderId: string;
     refundMinor: number;
     providerReference: string;
+    reason: string;
+    policyKind: string;
+    actorId: string | null;
   }): Promise<Readonly<{ ok: boolean; code?: string }>>;
 }>;
 
@@ -449,6 +452,9 @@ export async function refundSale(
     orderId: order.id,
     refundMinor: amountMinor,
     providerReference: providerAnswer.providerReference,
+    reason: request.reason,
+    policyKind: order.refundPolicyKind,
+    actorId: order.buyerId,
   });
   if (!recorded.ok) {
     return refundOutcome(

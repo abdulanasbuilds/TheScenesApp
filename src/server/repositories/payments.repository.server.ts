@@ -5,6 +5,7 @@ import type { SupportedCurrency } from "../payments/payment-currency";
 import { normalizeCurrency } from "../payments/payment-currency";
 import type { PaymentProviderId } from "../payments/payment-capabilities";
 import { ledgerAccountCode, type Journal } from "../payments/ledger-core";
+import type { RefundPolicyKind } from "../payments/settlement-rules";
 
 /**
  * Database adapter for the payments core.
@@ -51,6 +52,28 @@ export type ProviderAccountRow = Readonly<{
   statusDetail: string;
   resolvedAccountName: string | null;
   verifiedAt: string | null;
+}>;
+
+export type OrderSettlementRow = Readonly<{
+  id: string;
+  workspaceId: string;
+  productId: string;
+  buyerId: string;
+  reference: string;
+  provider: PaymentProviderId;
+  currency: SupportedCurrency;
+  status: "pending" | "paid" | "refunded" | "failed";
+  amountMinor: number;
+  baseMinor: number;
+  customerFeeMinor: number;
+  commissionMinor: number;
+  providerFeeMinor: number | null;
+  settlementMethod: "managed" | "direct_split";
+  quoteKey: string | null;
+  refundPolicyKind: RefundPolicyKind;
+  paidAt: string | null;
+  refundedMinor: number;
+  subaccountCode: string | null;
 }>;
 
 export type QuoteRow = Readonly<{
@@ -190,6 +213,19 @@ function num(value: unknown): number {
 
 function nullableStr(value: unknown): string | null {
   return typeof value === "string" ? value : null;
+}
+
+function refundPolicyOf(value: unknown): RefundPolicyKind {
+  switch (value) {
+    case "full_before_start":
+      return "full_before_start";
+    case "full_within_7d_no_consumption":
+      return "full_within_7d_no_consumption";
+    case "non_refundable":
+      return "non_refundable";
+    default:
+      return "full_within_24h";
+  }
 }
 
 function providerOf(value: unknown): PaymentProviderId {
@@ -517,6 +553,65 @@ export class PaymentsRepository {
   // ---------------------------------------------------------------------------------------------
   // Refunds.
   // ---------------------------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------------------------
+  // Orders, as the settlement layer needs them.
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Read everything a settlement needs about an order. Service-role only: this crosses workspaces, so
+   * it must never be reachable from a buyer's own session.
+   */
+  async orderById(orderId: string): Promise<OrderSettlementRow | null> {
+    const { data, error } = await this.client
+      .from("commerce_orders")
+      .select("*")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const row = data as Row;
+
+    // A direct split sends the creator's share through the processor, so the subaccount it used is
+    // read from the provider account recorded for that workspace at settlement time.
+    let subaccountCode: string | null = null;
+    if (row.settlement_method === "direct_split") {
+      const { data: account, error: accountError } = await this.client
+        .from("payment_provider_accounts")
+        .select("subaccount_code")
+        .eq("workspace_id", str(row.workspace_id))
+        .eq("provider", str(row.provider))
+        .eq("status", "verified")
+        .maybeSingle();
+      if (accountError) throw accountError;
+      subaccountCode = nullableStr(account?.subaccount_code);
+    }
+
+    return {
+      id: str(row.id),
+      workspaceId: str(row.workspace_id),
+      productId: str(row.product_id),
+      buyerId: str(row.buyer_id),
+      reference: str(row.reference),
+      provider: providerOf(row.provider),
+      currency: currencyOf(str(row.currency, "GHS")),
+      status:
+        row.status === "paid" || row.status === "refunded" || row.status === "failed"
+          ? row.status
+          : "pending",
+      amountMinor: num(row.amount_minor),
+      baseMinor: typeof row.base_minor === "number" ? row.base_minor : num(row.amount_minor),
+      customerFeeMinor: num(row.customer_fee_minor),
+      commissionMinor: num(row.commission_minor),
+      providerFeeMinor: typeof row.provider_fee_minor === "number" ? row.provider_fee_minor : null,
+      settlementMethod: row.settlement_method === "direct_split" ? "direct_split" : "managed",
+      quoteKey: nullableStr(row.quote_key),
+      refundPolicyKind: refundPolicyOf(row.refund_policy_kind),
+      paidAt: nullableStr(row.paid_at),
+      refundedMinor: num(row.refunded_minor),
+      subaccountCode,
+    };
+  }
 
   async refundsForOrder(orderId: string): Promise<RefundRow[]> {
     const { data, error } = await this.client
@@ -918,6 +1013,71 @@ export class PaymentsRepository {
       p_payout_id: input.payoutId,
       p_reason: input.reason,
       p_actor_kind: input.actorKind,
+      p_request_id: input.requestId,
+    });
+    if (error) throw error;
+    return toResult(data);
+  }
+
+  /**
+   * Open a payout attempt *before* the transfer is sent.
+   *
+   * Without this row an interrupted request is invisible: the platform would not know whether money
+   * left, and the only safe options would be to guess or to pay twice. Recording the attempt first
+   * turns "we do not know" into a row that can be reconciled against the processor.
+   */
+  async createPayoutAttempt(input: {
+    workspaceId: string;
+    requestedBy: string;
+    amountMinor: number;
+    feeMinor: number;
+    feeBearer: "creator" | "platform";
+    currency: SupportedCurrency;
+    provider: PaymentProviderId;
+    destinationType: "bank" | "mobile_money";
+    destinationLabel: string;
+    destinationId: string | null;
+    scheduleId: string | null;
+    reference: string;
+    requestId: string;
+  }): Promise<CommandResult & { payoutId?: string; duplicate?: boolean }> {
+    const { data, error } = await this.client.rpc("payment_create_payout_attempt", {
+      p_workspace_id: input.workspaceId,
+      p_requested_by: input.requestedBy,
+      p_amount_minor: input.amountMinor,
+      p_fee_minor: input.feeMinor,
+      p_fee_bearer: input.feeBearer,
+      p_currency: input.currency,
+      p_provider: input.provider,
+      p_destination_type: input.destinationType,
+      p_destination_label: input.destinationLabel,
+      p_destination_id: input.destinationId,
+      p_schedule_id: input.scheduleId,
+      p_reference: input.reference,
+      p_request_id: input.requestId,
+    });
+    if (error) throw error;
+    const result = toResult(data);
+    const payoutId = typeof result.data?.payoutId === "string" ? result.data.payoutId : undefined;
+    return {
+      ...result,
+      ...(payoutId ? { payoutId } : {}),
+      ...(result.data?.duplicate === true ? { duplicate: true } : {}),
+    };
+  }
+
+  async settlePayoutAttempt(input: {
+    payoutId: string;
+    status: "processing" | "paid" | "failed" | "cancelled";
+    providerReference: string | null;
+    reason: string;
+    requestId: string;
+  }): Promise<CommandResult> {
+    const { data, error } = await this.client.rpc("payment_set_payout_state", {
+      p_payout_id: input.payoutId,
+      p_status: input.status,
+      p_provider_reference: input.providerReference,
+      p_reason: input.reason,
       p_request_id: input.requestId,
     });
     if (error) throw error;

@@ -374,6 +374,16 @@ alter table public.commerce_payouts
   add constraint commerce_payouts_fee_bounds check (fee_minor >= 0 and fee_minor < amount_minor),
   add constraint commerce_payouts_attempt_positive check (attempt >= 1);
 
+-- One withdrawal per idempotency reference, so a repeated scheduler tick cannot pay the same window
+-- twice even if it reaches the database concurrently.
+create unique index if not exists commerce_payouts_destination_ref_idx
+  on public.commerce_payouts (destination_ref)
+  where destination_ref is not null;
+
+create index if not exists commerce_payouts_open_idx
+  on public.commerce_payouts (workspace_id)
+  where status in ('pending', 'processing');
+
 create table private.payment_payout_schedules (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces (id) on delete cascade,
@@ -1455,6 +1465,164 @@ $$;
 
 revoke all on function public.payment_save_payout_schedule(uuid, uuid, text, integer, integer, bigint, bigint, integer, bigint, boolean, integer, boolean, uuid) from public;
 grant execute on function public.payment_save_payout_schedule(uuid, uuid, text, integer, integer, bigint, bigint, integer, bigint, boolean, integer, boolean, uuid) to service_role;
+
+-- Open a payout attempt before the transfer leaves.
+--
+-- The row is written first so an interrupted request leaves evidence: a payout nobody can account for
+-- is then reconciled against the processor instead of being guessed, and a second attempt is refused
+-- while the first is still open.
+create or replace function public.payment_create_payout_attempt(
+  p_workspace_id uuid,
+  p_requested_by uuid,
+  p_amount_minor bigint,
+  p_fee_minor bigint,
+  p_fee_bearer text,
+  p_currency text,
+  p_provider text,
+  p_destination_type text,
+  p_destination_label text,
+  p_destination_id uuid,
+  p_schedule_id uuid,
+  p_reference text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_open public.commerce_payouts;
+  v_id uuid;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if p_requested_by is null then
+    return jsonb_build_object('ok', false, 'code', 'not_authenticated');
+  end if;
+  if p_amount_minor is null or p_amount_minor <= 0 then
+    return jsonb_build_object('ok', false, 'code', 'invalid_amount');
+  end if;
+  if coalesce(p_fee_minor, 0) < 0 or coalesce(p_fee_minor, 0) >= p_amount_minor then
+    return jsonb_build_object('ok', false, 'code', 'invalid_fee');
+  end if;
+  if not exists (select 1 from public.workspaces where id = p_workspace_id) then
+    return jsonb_build_object('ok', false, 'code', 'workspace_not_found');
+  end if;
+
+  -- One open payout per workspace. Two overlapping scheduler ticks can never both send money.
+  select * into v_open
+    from public.commerce_payouts
+   where workspace_id = p_workspace_id and status in ('pending', 'processing')
+   limit 1;
+  if found then
+    return jsonb_build_object('ok', false, 'code', 'payout_in_flight', 'payoutId', v_open.id);
+  end if;
+
+  begin
+    insert into public.commerce_payouts (
+      workspace_id, requested_by, amount_minor, fee_minor, fee_bearer, currency, provider,
+      destination_type, destination_label, destination_ref, destination_id, schedule_id, status
+    )
+    values (
+      p_workspace_id, p_requested_by, p_amount_minor, coalesce(p_fee_minor, 0),
+      coalesce(p_fee_bearer, 'creator'), p_currency, p_provider,
+      p_destination_type, coalesce(p_destination_label, ''), p_reference,
+      p_destination_id, p_schedule_id, 'pending'
+    )
+    returning id into v_id;
+  exception when unique_violation then
+    select id into v_id from public.commerce_payouts where destination_ref = p_reference;
+    if v_id is null then
+      raise;
+    end if;
+    return jsonb_build_object('ok', true, 'payoutId', v_id, 'duplicate', true);
+  end;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    p_requested_by, 'payments.payout.created', 'workspace', p_workspace_id, p_request_id,
+    jsonb_build_object('payoutId', v_id, 'amountMinor', p_amount_minor, 'provider', p_provider)
+  );
+
+  return jsonb_build_object('ok', true, 'payoutId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_create_payout_attempt(uuid, uuid, bigint, bigint, text, text, text, text, text, uuid, uuid, text, uuid) from public;
+grant execute on function public.payment_create_payout_attempt(uuid, uuid, bigint, bigint, text, text, text, text, text, uuid, uuid, text, uuid) to service_role;
+
+-- Record what the processor said about an attempt. A settled attempt cannot be re-opened, so a late
+-- or duplicated answer cannot bring a paid payout back into the open-payout check above.
+create or replace function public.payment_set_payout_state(
+  p_payout_id uuid,
+  p_status text,
+  p_provider_reference text,
+  p_reason text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_payout public.commerce_payouts;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if p_status not in ('processing', 'paid', 'failed', 'cancelled') then
+    return jsonb_build_object('ok', false, 'code', 'invalid_status');
+  end if;
+
+  select * into v_payout from public.commerce_payouts where id = p_payout_id for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'payout_not_found');
+  end if;
+  if v_payout.status in ('paid', 'cancelled') then
+    return jsonb_build_object('ok', true, 'changed', false, 'status', v_payout.status);
+  end if;
+  if not (
+    (v_payout.status, p_status) in (
+      ('pending', 'processing'), ('pending', 'paid'), ('pending', 'failed'), ('pending', 'cancelled'),
+      ('processing', 'paid'), ('processing', 'failed'),
+      ('failed', 'processing')
+    )
+  ) then
+    return jsonb_build_object('ok', false, 'code', 'invalid_transition', 'from', v_payout.status);
+  end if;
+
+  update public.commerce_payouts
+     set status = p_status,
+         provider_reference = coalesce(p_provider_reference, provider_reference),
+         failed_reason = case when p_status = 'failed' then coalesce(p_reason, '') else failed_reason end,
+         attempt = case when p_status = 'processing' then attempt + 1 else attempt end,
+         provider_status_checked_at = now(),
+         processed_at = case when p_status in ('paid', 'failed', 'cancelled') then now() else processed_at end
+   where id = p_payout_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(),
+    case p_status
+      when 'paid' then 'payments.payout.sent'
+      when 'failed' then 'payments.payout.retried'
+      when 'cancelled' then 'payments.payout.cancelled'
+      else 'payments.payout.created'
+    end,
+    'workspace', v_payout.workspace_id, p_request_id,
+    jsonb_build_object('payoutId', p_payout_id, 'status', p_status, 'from', v_payout.status,
+                       'reason', coalesce(p_reason, ''))
+  );
+
+  return jsonb_build_object('ok', true, 'changed', true, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.payment_set_payout_state(uuid, text, text, text, uuid) from public;
+grant execute on function public.payment_set_payout_state(uuid, text, text, text, uuid) to service_role;
 
 -- Record a run outcome. The unique (schedule, window) pair turns a second scheduler tick in the same
 -- window into a refusal instead of a second payout.
