@@ -524,7 +524,7 @@ alter table private.audit_events add constraint audit_events_action_values
     'live_session.saved', 'live_session.published', 'live_session.cancelled', 'live_session.deleted',
     'commerce.product_saved', 'commerce.product_published', 'commerce.product_status_changed',
     'commerce.product_deleted', 'commerce.order_paid', 'commerce.order_refunded',
-    'commerce.payout_requested',
+    'commerce.payout_requested', 'commerce.order.created',
     -- MVP 0041: payments ledger, settlement and payouts.
     'payments.ledger.journal_posted', 'payments.ledger.reversal_posted',
     'payments.settlement_config.updated', 'payments.provider_account.linked',

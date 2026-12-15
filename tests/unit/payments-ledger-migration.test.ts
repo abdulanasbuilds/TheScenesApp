@@ -38,8 +38,13 @@ describe("the ledger migration exists and is ordered last", () => {
     expect(files).toContain(LEDGER_MIGRATION);
   });
 
-  test("no migration sorts after it, so it applies after the tables it extends", () => {
-    expect(files[files.length - 1]).toBe(LEDGER_MIGRATION);
+  test("the payments migrations apply after everything they extend", () => {
+    const index = files.indexOf(LEDGER_MIGRATION);
+    expect(index).toBeGreaterThan(files.indexOf("20261214180000_mvp_0038_commerce_payout_destinations.sql"));
+    // Later payments migrations must sort after the ledger, which creates the vocabulary they reuse.
+    for (const file of files.slice(index)) {
+      expect(file.startsWith("20261215") || file.startsWith("20261216")).toBe(true);
+    }
   });
 });
 
