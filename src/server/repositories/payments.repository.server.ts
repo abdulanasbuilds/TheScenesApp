@@ -690,20 +690,31 @@ export class PaymentsRepository {
   // Disputes.
   // ---------------------------------------------------------------------------------------------
 
-  async openDisputeCount(input: {
+  /**
+   * Disputes the processor has opened, on one workspace or on one order. A contested payment pauses
+   * payouts, because paying a creator out of money a bank may claw back loses it twice.
+   */
+  async openDisputes(input: {
     workspaceId: string | null;
     orderId: string | null;
-  }): Promise<number> {
+  }): Promise<DisputeRow[]> {
     const query = this.client
       .from("payment_disputes")
-      .select("id")
+      .select("*")
       .in("state", ["open", "under_review"]);
     const scoped = input.orderId
       ? query.eq("order_id", input.orderId)
       : query.eq("workspace_id", input.workspaceId ?? "");
     const { data, error } = await scoped;
     if (error) throw error;
-    return (data ?? []).length;
+    return ((data ?? []) as Row[]).map(mapDispute);
+  }
+
+  async openDisputeCount(input: {
+    workspaceId: string | null;
+    orderId: string | null;
+  }): Promise<number> {
+    return (await this.openDisputes(input)).length;
   }
 
   async disputesForWorkspace(workspaceId: string, limit = 50): Promise<DisputeRow[]> {

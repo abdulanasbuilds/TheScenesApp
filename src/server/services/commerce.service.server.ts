@@ -24,10 +24,15 @@ import {
   paystackWebhookSecret,
   verifyFlutterwaveHash,
   verifyPaystackSignature,
-  type PayoutDestination,
-  type PayoutResult,
 } from "../payments/payment-provider.server";
 import { readPaymentConfig, type PaymentProviderId } from "../payments/payment-config.server";
+import {
+  payoutCreator,
+  refundOrderPayment,
+  settleOrderPayment,
+} from "../payments/payments-wiring.server";
+import type { PayoutRunOutcome } from "../payments/payments-orchestrator";
+import type { SettleOutcome } from "../payments/payments-orchestrator";
 import type {
   CheckoutOrder,
   CheckoutSession,
@@ -355,31 +360,48 @@ export async function verifyCheckout(reference: string): Promise<CheckoutVerific
     };
   }
 
-  if (verified.amountMinor !== order.amountMinor) {
-    throw new PublicAppError(
-      "CONFLICT",
-      "The paid amount did not match this order, so access was not granted.",
-    );
-  }
-
-  const service = createServiceRoleClient();
-  if (!service) {
-    throw new PublicAppError(
-      "UNAVAILABLE",
-      "Payment was received but order fulfilment needs the server service-role key. Contact the platform owner.",
-    );
-  }
-
-  guard(
-    await new CommerceServiceRepository(service).fulfillOrder({
-      orderId: order.id,
-      provider: order.provider,
+  // Settling goes through the payments orchestrator: it re-checks the reference, the amount and the
+  // currency, writes exactly one journal, and only then marks the order paid. A mismatch is refused
+  // here rather than granted access for an amount that does not match the order.
+  let outcome: SettleOutcome;
+  try {
+    outcome = await settleOrderPayment(order.id, {
+      status: "paid",
       providerReference: verified.providerReference || order.reference,
       amountMinor: verified.amountMinor,
-    }),
-  );
+      currency: order.currency,
+    });
+  } catch (error) {
+    if (error instanceof PaymentProviderError || error instanceof PublicAppError) throw error;
+    throw error;
+  }
 
-  return { reference, status: "paid", productSlug: order.productSlug || null };
+  if (outcome.code === "settled" || outcome.code === "already_settled") {
+    return { reference, status: "paid", productSlug: order.productSlug || null };
+  }
+  throw new PublicAppError("CONFLICT", settleRefusal(outcome.code));
+}
+
+/** Plain-English reason a verified payment could not be settled. */
+function settleRefusal(code: SettleOutcome["code"]): string {
+  switch (code) {
+    case "amount_mismatch":
+      return "The paid amount did not match this order, so access was not granted.";
+    case "currency_mismatch":
+      return "The payment was made in a different currency, so access was not granted.";
+    case "reference_mismatch":
+      return "The processor's answer did not match this order, so access was not granted.";
+    case "not_paid":
+      return "The processor does not report this payment as complete yet.";
+    case "order_not_pending":
+      return "This order is no longer waiting for payment.";
+    case "fulfilment_failed":
+      return "Payment was received but the order could not be opened. Our team has been alerted.";
+    case "ledger_pending":
+      return "Payment was received but could not be recorded yet. Please refresh in a moment.";
+    default:
+      return "This payment could not be confirmed.";
+  }
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -472,59 +494,13 @@ export async function requestPayout(
   const workspaceId = await resolveWorkspaceId(client);
   if (!workspaceId) throw new PublicAppError("CONFLICT", "Create your creator workspace first.");
   const repo = new CommerceRepository(client);
-  const requested = await repo.requestPayout({ ...input, workspaceId, requestId });
-  guard(requested);
-  if (!requested.payoutId) {
-    throw new PublicAppError(
-      "CONFLICT",
-      "The payout could not be identified after it was recorded.",
-    );
+
+  // One payout at a time, decided in the database: an interrupted transfer stays open until it is
+  // reconciled against the processor, so a second click cannot send the money twice.
+  const outcome: PayoutRunOutcome = await payoutCreator(workspaceId, { manualRequest: true });
+  if (outcome.outcome === "skipped" || outcome.outcome === "blocked") {
+    throw new PublicAppError("CONFLICT", outcome.detail);
   }
-  const payoutId = requested.payoutId;
-
-  const serviceRepo = new CommerceServiceRepository(service);
-  const destination: PayoutDestination = {
-    type: input.destinationType,
-    name: input.destinationLabel,
-    accountNumber: input.destinationAccount,
-    bankCode: input.destinationBankCode,
-    currency: input.currency,
-  };
-
-  let outcome: PayoutResult;
-  try {
-    // The payout id doubles as the transfer reference, so the processor echoes it back and a transfer
-    // notification can be matched to this exact payout.
-    outcome = await getPaymentProvider(input.provider).payout({
-      destination,
-      amountMinor: input.amountMinor,
-      currency: input.currency,
-      reason: `The Scenes payout ${payoutId}`,
-      reference: payoutId,
-    });
-  } catch (error) {
-    if (error instanceof PaymentProviderError && !error.retryable) {
-      await serviceRepo
-        .setPayoutStatus({ payoutId, status: "failed", providerReference: null })
-        .catch(() => undefined);
-      throw new PublicAppError(
-        "UNAVAILABLE",
-        "The payment processor rejected this payout, so no money was sent.",
-      );
-    }
-    throw new PublicAppError(
-      "UNAVAILABLE",
-      "The payment processor could not be reached, so the payout may not have been sent. Check your payouts before retrying.",
-    );
-  }
-
-  guard(
-    await serviceRepo.setPayoutStatus({
-      payoutId,
-      status: outcome.status,
-      providerReference: outcome.providerReference,
-    }),
-  );
 
   const [payouts, availableMinor] = await Promise.all([
     repo.listCreatorPayouts(workspaceId),
@@ -571,32 +547,31 @@ export async function refundOrder(input: {
       "This order has no processor reference yet, so it cannot be refunded automatically.",
     );
   }
-
   assertProviderReady(order.provider);
-  const outcome = await getPaymentProvider(order.provider).refund({
-    providerReference: order.providerReference,
+
+  // The product's own refund policy decides whether this refund is allowed, the processor decides
+  // whether the money moved, and the ledger records only what the processor confirmed.
+  const outcome = await refundOrderPayment({
+    orderId: order.id,
     amountMinor: input.amountMinor,
     reason: input.reason,
   });
-  if (outcome.status === "failed") {
-    throw new PublicAppError("UNAVAILABLE", "The processor rejected the refund.");
+  switch (outcome.code) {
+    case "refunded":
+    case "processing":
+      break;
+    case "refused":
+      throw new PublicAppError("CONFLICT", outcome.detail);
+    case "provider_rejected":
+      throw new PublicAppError("UNAVAILABLE", "The processor rejected the refund.");
+    case "ledger_pending":
+      throw new PublicAppError(
+        "UNAVAILABLE",
+        "The processor accepted the refund but recording it needs the server service-role key.",
+      );
+    default:
+      throw new PublicAppError("VALIDATION", "Enter a refund amount within the order total.");
   }
-
-  const service = createServiceRoleClient();
-  if (!service) {
-    throw new PublicAppError(
-      "UNAVAILABLE",
-      "The processor accepted the refund but recording it needs the server service-role key.",
-    );
-  }
-  const serviceRepo = new CommerceServiceRepository(service);
-  guard(
-    await serviceRepo.applyRefund({
-      orderId: order.id,
-      refundMinor: input.amountMinor,
-      providerReference: outcome.providerReference,
-    }),
-  );
 
   return { orders: await repo.listCreatorOrders(order.workspaceId) };
 }
@@ -640,18 +615,30 @@ async function processVerifiedEvent(
   try {
     const verified = await getPaymentProvider(provider).verify(event.reference);
     if (verified.status !== "paid") return { status: 200, body: "not-paid" };
-    if (verified.amountMinor !== order.amountMinor) {
-      return { status: 409, body: "amount-mismatch" };
+    const outcome = await settleOrderPayment(order.id, {
+      status: "paid",
+      providerReference: verified.providerReference || event.providerReference,
+      amountMinor: verified.amountMinor,
+      currency: order.currency,
+    });
+    switch (outcome.code) {
+      case "settled":
+      case "already_settled":
+        return { status: 200, body: "fulfilled" };
+      case "amount_mismatch":
+      case "currency_mismatch":
+      case "reference_mismatch":
+        return { status: 409, body: "mismatch" };
+      case "order_not_pending":
+        return { status: 200, body: "already-paid" };
+      case "ledger_pending":
+      case "fulfilment_failed":
+        // The processor will retry a non-2xx answer, and the retry is safe: the ledger refuses a
+        // duplicate journal and the order can only be paid once.
+        return { status: 503, body: "retry-later" };
+      default:
+        return { status: 200, body: "not-paid" };
     }
-    guard(
-      await repo.fulfillOrder({
-        orderId: order.id,
-        provider,
-        providerReference: verified.providerReference || event.providerReference,
-        amountMinor: verified.amountMinor,
-      }),
-    );
-    return { status: 200, body: "fulfilled" };
   } catch (error) {
     if (error instanceof PaymentProviderError) {
       return { status: error.retryable ? 503 : 400, body: "provider-error" };
