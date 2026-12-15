@@ -34,11 +34,19 @@ function localDate(daysAhead: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** `HH:MM` in the browser's local timezone, `minutesAhead` minutes from now. */
-function localTime(minutesAhead: number): string {
-  const date = new Date(Date.now() + minutesAhead * 60 * 1000);
+/**
+ * The `YYYY-MM-DD` date and `HH:MM` time of one instant in the browser's local timezone, derived from
+ * the *same* `Date`. Deriving date and time separately would let an event scheduled a few minutes
+ * ahead land on the wrong day when the two reads straddle midnight — and it would then be scheduled in
+ * the past, silently closing the join window the test needs.
+ */
+function localDateTime(minutesAhead: number): { date: string; time: string } {
+  const at = new Date(Date.now() + minutesAhead * 60 * 1000);
   const pad = (part: number) => String(part).padStart(2, "0");
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return {
+    date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+  };
 }
 
 /**
@@ -177,7 +185,7 @@ test("the next session shows on the community home and Join opens inside the sta
     .getByLabel("About page")
     .fill("A working community for people who learn in public and ship real work every week.");
   await page.getByRole("button", { name: "Save branding" }).click();
-  await expect(page.getByText("Branding saved.")).toBeVisible();
+  await expect(page.getByText("Branding saved")).toBeVisible();
 
   const publish = page.getByRole("button", { name: "Publish" });
   test.skip(
@@ -193,8 +201,9 @@ test("the next session shows on the community home and Join opens inside the sta
   await page.getByRole("button", { name: "New event" }).first().click();
   await page.getByLabel("Event title").fill(title);
   await page.getByLabel("What will happen?").fill("Open room for members to join live.");
-  await page.getByLabel("Date").fill(localDate(0));
-  await page.getByLabel("Start time").fill(localTime(3));
+  const start = localDateTime(3);
+  await page.getByLabel("Date").fill(start.date);
+  await page.getByLabel("Start time").fill(start.time);
   await page.getByLabel("Meeting link").fill("https://meet.example.com/connected-public");
   await page.getByLabel("Status").selectOption("scheduled");
   await page.getByRole("button", { name: "Create event" }).click();
