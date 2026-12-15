@@ -151,9 +151,11 @@ export function normalizeFlutterwaveStatus(value: unknown): VerifiedPaymentStatu
  * account, so each shape is constructed explicitly rather than inline in the transport call.
  */
 export function normalizePaystackTransferStatus(value: unknown): PayoutStatus {
+  // Paystack documents `pending`, `success`, `failed`, `reversed`, `abandoned` and `otp` for a transfer.
+  // `otp` means Paystack is waiting for a one-time code, so the money has not moved: still processing.
   const status = String(value ?? "").toLowerCase();
   if (status === "success") return "paid";
-  if (status === "failed" || status === "reversed") return "failed";
+  if (status === "failed" || status === "reversed" || status === "abandoned") return "failed";
   return "processing";
 }
 
@@ -502,6 +504,40 @@ class PaystackProvider {
     });
   }
 
+  /**
+   * Ask Paystack for the state of a transfer already sent. Paystack identifies a transfer either by its
+   * own transfer code or by the reference the platform supplied, so both are tried before reporting the
+   * payout as unresolved.
+   */
+  async transferStatus(reference: string): Promise<PayoutResult> {
+    for (const path of [
+      `${PAYSTACK_BASE}/transfer/${encodeURIComponent(reference)}`,
+      `${PAYSTACK_BASE}/transfer/verify/${encodeURIComponent(reference)}`,
+    ]) {
+      let body: Record<string, unknown>;
+      try {
+        body = await requestJson(this.id, "transfer-status", path, {
+          method: "GET",
+          headers: this.headers(),
+        });
+      } catch (error) {
+        if (error instanceof PaymentProviderError && error.message.includes("HTTP 404")) continue;
+        throw error;
+      }
+      if (body.status !== true) continue;
+      const data = asRecord(body.data);
+      return Object.freeze({
+        providerReference: String(data.transfer_code ?? data.reference ?? reference),
+        status: normalizePaystackTransferStatus(data.status),
+      });
+    }
+    throw new PaymentProviderError(
+      this.id,
+      "transfer-status",
+      "Paystack could not report the withdrawal.",
+    );
+  }
+
   async payout(input: PayoutInput): Promise<PayoutResult> {
     const recipientBody = await requestJson(
       this.id,
@@ -640,6 +676,32 @@ class FlutterwaveProvider {
     return Object.freeze({
       status: status === "completed" ? "processed" : status === "failed" ? "failed" : "pending",
       providerReference: String(data.id ?? input.providerReference),
+    });
+  }
+
+  /**
+   * Ask the provider for the current state of a transfer that was already sent. This is the only safe
+   * way to resolve an ambiguous payout (a timeout or a 5xx after the request left the building): the
+   * platform never re-sends a transfer it cannot account for.
+   */
+  async transferStatus(reference: string): Promise<PayoutResult> {
+    const body = await requestJson(
+      this.id,
+      "transfer-status",
+      `${FLUTTERWAVE_BASE}/v3/transfers/${encodeURIComponent(reference)}`,
+      { method: "GET", headers: this.headers() },
+    );
+    if (String(body.status ?? "").toLowerCase() !== "success") {
+      throw new PaymentProviderError(
+        this.id,
+        "transfer-status",
+        "Flutterwave could not report the withdrawal.",
+      );
+    }
+    const data = asRecord(body.data);
+    return Object.freeze({
+      providerReference: String(data.id ?? reference),
+      status: normalizeFlutterwaveTransferStatus(data.status),
     });
   }
 
