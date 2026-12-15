@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -1626,53 +1626,74 @@ export type Database = {
       commerce_payouts: {
         Row: {
           amount_minor: number
+          attempt: number
           created_at: string
           currency: string
           destination_account: string | null
           destination_bank_code: string | null
+          destination_id: string | null
           destination_label: string
           destination_ref: string | null
           destination_type: string
+          failed_reason: string | null
+          fee_bearer: string
+          fee_minor: number
           id: string
           processed_at: string | null
           provider: string
           provider_reference: string | null
+          provider_status_checked_at: string | null
           requested_by: string
+          schedule_id: string | null
           status: string
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
           amount_minor: number
+          attempt?: number
           created_at?: string
           currency: string
           destination_account?: string | null
           destination_bank_code?: string | null
+          destination_id?: string | null
           destination_label: string
           destination_ref?: string | null
           destination_type: string
+          failed_reason?: string | null
+          fee_bearer?: string
+          fee_minor?: number
           id?: string
           processed_at?: string | null
           provider: string
           provider_reference?: string | null
+          provider_status_checked_at?: string | null
           requested_by: string
+          schedule_id?: string | null
           status?: string
           workspace_id: string
         }
         Update: {
           amount_minor?: number
+          attempt?: number
           created_at?: string
           currency?: string
           destination_account?: string | null
           destination_bank_code?: string | null
+          destination_id?: string | null
           destination_label?: string
           destination_ref?: string | null
           destination_type?: string
+          failed_reason?: string | null
+          fee_bearer?: string
+          fee_minor?: number
           id?: string
           processed_at?: string | null
           provider?: string
           provider_reference?: string | null
+          provider_status_checked_at?: string | null
           requested_by?: string
+          schedule_id?: string | null
           status?: string
           workspace_id?: string
         }
@@ -1933,6 +1954,681 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_checkout_quotes: {
+        Row: {
+          base_minor: number
+          buyer_id: string
+          commission_bps: number
+          commission_flat_minor: number
+          commission_minor: number
+          created_at: string
+          creator_net_minor: number
+          currency: string
+          customer_fee_minor: number
+          disclosures: string[]
+          expires_at: string
+          holding_days: number
+          id: string
+          issued_at: string
+          processing_fee_bps: number
+          processing_fee_mode: string
+          processing_residual_minor: number
+          processor_fee_minor: number
+          product_id: string
+          provider: string
+          quote_key: string
+          refund_policy_kind: string
+          refund_policy_summary: string
+          settlement_method: string
+          total_minor: number
+          workspace_id: string
+        }
+        Insert: {
+          base_minor: number
+          buyer_id: string
+          commission_bps: number
+          commission_flat_minor: number
+          commission_minor: number
+          created_at?: string
+          creator_net_minor: number
+          currency: string
+          customer_fee_minor?: number
+          disclosures?: string[]
+          expires_at: string
+          holding_days: number
+          id?: string
+          issued_at?: string
+          processing_fee_bps: number
+          processing_fee_mode: string
+          processing_residual_minor?: number
+          processor_fee_minor: number
+          product_id: string
+          provider: string
+          quote_key: string
+          refund_policy_kind: string
+          refund_policy_summary: string
+          settlement_method: string
+          total_minor: number
+          workspace_id: string
+        }
+        Update: {
+          base_minor?: number
+          buyer_id?: string
+          commission_bps?: number
+          commission_flat_minor?: number
+          commission_minor?: number
+          created_at?: string
+          creator_net_minor?: number
+          currency?: string
+          customer_fee_minor?: number
+          disclosures?: string[]
+          expires_at?: string
+          holding_days?: number
+          id?: string
+          issued_at?: string
+          processing_fee_bps?: number
+          processing_fee_mode?: string
+          processing_residual_minor?: number
+          processor_fee_minor?: number
+          product_id?: string
+          provider?: string
+          quote_key?: string
+          refund_policy_kind?: string
+          refund_policy_summary?: string
+          settlement_method?: string
+          total_minor?: number
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      payment_disputes: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          currency: string
+          decided_at: string | null
+          due_at: string | null
+          id: string
+          max_responses: number
+          opened_at: string
+          order_id: string | null
+          provider: string
+          provider_dispute_id: string
+          provider_reference: string | null
+          reason: string
+          responses_used: number
+          self_service: boolean
+          state: string
+          workspace_id: string | null
+        }
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          currency: string
+          decided_at?: string | null
+          due_at?: string | null
+          id?: string
+          max_responses?: number
+          opened_at?: string
+          order_id?: string | null
+          provider: string
+          provider_dispute_id: string
+          provider_reference?: string | null
+          reason?: string
+          responses_used?: number
+          self_service?: boolean
+          state?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          currency?: string
+          decided_at?: string | null
+          due_at?: string | null
+          id?: string
+          max_responses?: number
+          opened_at?: string
+          order_id?: string | null
+          provider?: string
+          provider_dispute_id?: string
+          provider_reference?: string | null
+          reason?: string
+          responses_used?: number
+          self_service?: boolean
+          state?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      payment_ledger_accounts: {
+        Row: {
+          account_code: string
+          account_type: string
+          created_at: string
+          currency: string
+          id: string
+          owner_id: string | null
+          owner_kind: string
+          slug: string
+        }
+        Insert: {
+          account_code: string
+          account_type: string
+          created_at?: string
+          currency: string
+          id?: string
+          owner_id?: string | null
+          owner_kind: string
+          slug: string
+        }
+        Update: {
+          account_code?: string
+          account_type?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          owner_id?: string | null
+          owner_kind?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      payment_ledger_journals: {
+        Row: {
+          collections_cleared_at: string | null
+          created_at: string
+          currency: string
+          id: string
+          journal_key: string
+          posted_at: string
+          reversal_of: string | null
+          source_id: string
+          source_kind: string
+          workspace_id: string | null
+        }
+        Insert: {
+          collections_cleared_at?: string | null
+          created_at?: string
+          currency: string
+          id?: string
+          journal_key: string
+          posted_at?: string
+          reversal_of?: string | null
+          source_id: string
+          source_kind: string
+          workspace_id?: string | null
+        }
+        Update: {
+          collections_cleared_at?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          journal_key?: string
+          posted_at?: string
+          reversal_of?: string | null
+          source_id?: string
+          source_kind?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      payment_ledger_lines: {
+        Row: {
+          account_id: string
+          amount_minor: number
+          created_at: string
+          id: string
+          journal_id: string
+          memo: string
+          side: string
+        }
+        Insert: {
+          account_id: string
+          amount_minor: number
+          created_at?: string
+          id?: string
+          journal_id: string
+          memo?: string
+          side: string
+        }
+        Update: {
+          account_id?: string
+          amount_minor?: number
+          created_at?: string
+          id?: string
+          journal_id?: string
+          memo?: string
+          side?: string
+        }
+        Relationships: []
+      }
+      payment_ledger_restrictions: {
+        Row: {
+          automatic: boolean
+          buyer_id: string | null
+          cleared_at: string | null
+          cleared_by: string | null
+          cleared_note: string
+          created_at: string
+          detail: string
+          expires_at: string | null
+          id: string
+          reason: string
+          scope: string
+          workspace_id: string | null
+        }
+        Insert: {
+          automatic?: boolean
+          buyer_id?: string | null
+          cleared_at?: string | null
+          cleared_by?: string | null
+          cleared_note?: string
+          created_at?: string
+          detail?: string
+          expires_at?: string | null
+          id?: string
+          reason: string
+          scope?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          automatic?: boolean
+          buyer_id?: string | null
+          cleared_at?: string | null
+          cleared_by?: string | null
+          cleared_note?: string
+          created_at?: string
+          detail?: string
+          expires_at?: string | null
+          id?: string
+          reason?: string
+          scope?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      payment_payout_destinations: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_code: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          destination_type: string
+          id: string
+          provider: string
+          provider_recipient_code: string | null
+          verified: boolean
+          verified_at: string | null
+          workspace_id: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_code: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          destination_type: string
+          id?: string
+          provider: string
+          provider_recipient_code?: string | null
+          verified?: boolean
+          verified_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_code?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          destination_type?: string
+          id?: string
+          provider?: string
+          provider_recipient_code?: string | null
+          verified?: boolean
+          verified_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      payment_payout_runs: {
+        Row: {
+          actor_id: string | null
+          actor_kind: string
+          amount_minor: number
+          created_at: string
+          id: string
+          outcome: string
+          payout_id: string | null
+          reason: string
+          schedule_id: string | null
+          window_key: string
+          workspace_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_kind?: string
+          amount_minor?: number
+          created_at?: string
+          id?: string
+          outcome: string
+          payout_id?: string | null
+          reason?: string
+          schedule_id?: string | null
+          window_key: string
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_kind?: string
+          amount_minor?: number
+          created_at?: string
+          id?: string
+          outcome?: string
+          payout_id?: string | null
+          reason?: string
+          schedule_id?: string | null
+          window_key?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      payment_payout_schedules: {
+        Row: {
+          active: boolean
+          cadence: string
+          created_at: string
+          created_by: string | null
+          day_of_month: number | null
+          destination_id: string | null
+          id: string
+          last_run_at: string | null
+          max_attempts: number
+          platform_minimum_minor: number
+          provider_minimum_minor: number
+          requires_admin_approval: boolean
+          updated_at: string
+          weekday: number | null
+          withdrawal_fee_bps: number
+          withdrawal_fee_flat_minor: number
+          workspace_id: string
+        }
+        Insert: {
+          active?: boolean
+          cadence?: string
+          created_at?: string
+          created_by?: string | null
+          day_of_month?: number | null
+          destination_id?: string | null
+          id?: string
+          last_run_at?: string | null
+          max_attempts?: number
+          platform_minimum_minor?: number
+          provider_minimum_minor?: number
+          requires_admin_approval?: boolean
+          updated_at?: string
+          weekday?: number | null
+          withdrawal_fee_bps?: number
+          withdrawal_fee_flat_minor?: number
+          workspace_id: string
+        }
+        Update: {
+          active?: boolean
+          cadence?: string
+          created_at?: string
+          created_by?: string | null
+          day_of_month?: number | null
+          destination_id?: string | null
+          id?: string
+          last_run_at?: string | null
+          max_attempts?: number
+          platform_minimum_minor?: number
+          provider_minimum_minor?: number
+          requires_admin_approval?: boolean
+          updated_at?: string
+          weekday?: number | null
+          withdrawal_fee_bps?: number
+          withdrawal_fee_flat_minor?: number
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      payment_provider_accounts: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          provider: string
+          rejected_at: string | null
+          resolved_account_name: string | null
+          status: string
+          status_detail: string
+          subaccount_code: string
+          updated_at: string
+          verified_at: string | null
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          provider: string
+          rejected_at?: string | null
+          resolved_account_name?: string | null
+          status?: string
+          status_detail?: string
+          subaccount_code: string
+          updated_at?: string
+          verified_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          provider?: string
+          rejected_at?: string | null
+          resolved_account_name?: string | null
+          status?: string
+          status_detail?: string
+          subaccount_code?: string
+          updated_at?: string
+          verified_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      payment_reconciliations: {
+        Row: {
+          balanced: boolean
+          created_at: string
+          currency: string
+          id: string
+          ledger_minor: number
+          ledger_records: number
+          matched: number
+          processor_minor: number
+          processor_records: number
+          provider: string
+          resolution_note: string
+          resolved_at: string | null
+          resolved_by: string | null
+          variances: Json
+          window_from: string
+          window_to: string
+        }
+        Insert: {
+          balanced?: boolean
+          created_at?: string
+          currency: string
+          id?: string
+          ledger_minor?: number
+          ledger_records?: number
+          matched?: number
+          processor_minor?: number
+          processor_records?: number
+          provider: string
+          resolution_note?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          variances?: Json
+          window_from: string
+          window_to: string
+        }
+        Update: {
+          balanced?: boolean
+          created_at?: string
+          currency?: string
+          id?: string
+          ledger_minor?: number
+          ledger_records?: number
+          matched?: number
+          processor_minor?: number
+          processor_records?: number
+          provider?: string
+          resolution_note?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          variances?: Json
+          window_from?: string
+          window_to?: string
+        }
+        Relationships: []
+      }
+      payment_refunds: {
+        Row: {
+          amount_minor: number
+          buyer_id: string
+          commission_reversal_minor: number
+          created_at: string
+          currency: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string
+          id: string
+          order_id: string
+          policy_kind: string
+          processed_at: string | null
+          provider: string
+          provider_reference: string | null
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          state: string
+          workspace_id: string
+        }
+        Insert: {
+          amount_minor: number
+          buyer_id: string
+          commission_reversal_minor?: number
+          created_at?: string
+          currency: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string
+          id?: string
+          order_id: string
+          policy_kind: string
+          processed_at?: string | null
+          provider: string
+          provider_reference?: string | null
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          state?: string
+          workspace_id: string
+        }
+        Update: {
+          amount_minor?: number
+          buyer_id?: string
+          commission_reversal_minor?: number
+          created_at?: string
+          currency?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string
+          id?: string
+          order_id?: string
+          policy_kind?: string
+          processed_at?: string | null
+          provider?: string
+          provider_reference?: string | null
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          state?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      payment_settlement_configs: {
+        Row: {
+          commission_bps: number
+          commission_flat_minor: number
+          created_at: string
+          created_by: string | null
+          holding_days: number
+          id: string
+          instalments: string
+          plan_code: string
+          processing_fee_bps: number
+          processing_fee_cap_minor: number | null
+          processing_fee_mode: string
+          product_id: string | null
+          refund_policy_kind: string
+          refund_policy_summary: string
+          settlement_method: string
+          updated_at: string
+          withdrawal_fee_bearer: string
+          workspace_id: string | null
+        }
+        Insert: {
+          commission_bps?: number
+          commission_flat_minor?: number
+          created_at?: string
+          created_by?: string | null
+          holding_days?: number
+          id?: string
+          instalments?: string
+          plan_code?: string
+          processing_fee_bps?: number
+          processing_fee_cap_minor?: number | null
+          processing_fee_mode?: string
+          product_id?: string | null
+          refund_policy_kind?: string
+          refund_policy_summary?: string
+          settlement_method?: string
+          updated_at?: string
+          withdrawal_fee_bearer?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          commission_bps?: number
+          commission_flat_minor?: number
+          created_at?: string
+          created_by?: string | null
+          holding_days?: number
+          id?: string
+          instalments?: string
+          plan_code?: string
+          processing_fee_bps?: number
+          processing_fee_cap_minor?: number | null
+          processing_fee_mode?: string
+          product_id?: string | null
+          refund_policy_kind?: string
+          refund_policy_summary?: string
+          settlement_method?: string
+          updated_at?: string
+          withdrawal_fee_bearer?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -2614,8 +3310,243 @@ export type Database = {
       list_my_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
       list_my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
       list_my_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      list_workspace_ledger_accounts: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      list_workspace_ledger_journals: {
+        Args: { p_limit?: number; p_workspace_id: string }
+        Returns: Json
+      }
       mark_conversation_read: {
         Args: { p_conversation_id: string }
+        Returns: Json
+      }
+      payment_clear_restriction: {
+        Args: {
+          p_note: string
+          p_request_id: string
+          p_restriction_id: string
+        }
+        Returns: Json
+      }
+      payment_create_restriction: {
+        Args: {
+          p_automatic?: boolean
+          p_buyer_id?: string | null
+          p_detail?: string
+          p_expires_at?: string | null
+          p_reason: string
+          p_request_id: string
+          p_scope?: string
+          p_workspace_id?: string | null
+        }
+        Returns: Json
+      }
+      payment_post_journal: {
+        Args: {
+          p_currency: string
+          p_journal_key: string
+          p_lines: Json
+          p_request_id: string
+          p_source_id: string
+          p_source_kind: string
+          p_workspace_id?: string | null
+        }
+        Returns: Json
+      }
+      payment_record_dispute: {
+        Args: {
+          p_amount_minor: number
+          p_currency: string
+          p_due_at?: string | null
+          p_max_responses?: number
+          p_order_id?: string | null
+          p_provider: string
+          p_provider_dispute_id: string
+          p_provider_reference?: string | null
+          p_reason?: string
+          p_request_id: string
+          p_self_service?: boolean
+          p_workspace_id?: string | null
+        }
+        Returns: Json
+      }
+      payment_record_order_charge: {
+        Args: {
+          p_amount_minor: number
+          p_order_id: string
+          p_provider: string
+          p_provider_fee_minor: number
+          p_provider_reference: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      payment_record_payout_run: {
+        Args: {
+          p_actor_kind?: string
+          p_amount_minor?: number
+          p_outcome: string
+          p_payout_id?: string | null
+          p_reason?: string
+          p_request_id: string
+          p_schedule_id?: string | null
+          p_window_key: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_request_refund: {
+        Args: {
+          p_actor?: string | null
+          p_amount_minor: number
+          p_commission_reversal_minor?: number
+          p_order_id: string
+          p_policy_kind: string
+          p_reason?: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      payment_save_payout_destination: {
+        Args: {
+          p_account_name: string
+          p_account_number: string
+          p_bank_code: string
+          p_currency?: string
+          p_destination_type: string
+          p_provider: string
+          p_provider_recipient_code?: string | null
+          p_request_id: string
+          p_verified?: boolean
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_save_payout_schedule: {
+        Args: {
+          p_active?: boolean
+          p_cadence?: string
+          p_day_of_month?: number | null
+          p_destination_id?: string | null
+          p_max_attempts?: number
+          p_platform_minimum_minor?: number
+          p_provider_minimum_minor?: number
+          p_request_id: string
+          p_requires_admin_approval?: boolean
+          p_weekday?: number | null
+          p_withdrawal_fee_bps?: number
+          p_withdrawal_fee_flat_minor?: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_save_provider_account: {
+        Args: {
+          p_currency?: string
+          p_provider: string
+          p_request_id: string
+          p_subaccount_code: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_save_quote: {
+        Args: {
+          p_base_minor: number
+          p_buyer_id: string
+          p_commission_bps: number
+          p_commission_flat_minor: number
+          p_commission_minor: number
+          p_creator_net_minor: number
+          p_currency: string
+          p_customer_fee_minor: number
+          p_disclosures: string[]
+          p_expires_at: string
+          p_holding_days: number
+          p_processing_fee_bps: number
+          p_processing_fee_mode: string
+          p_processing_residual_minor?: number
+          p_processor_fee_minor: number
+          p_product_id: string
+          p_provider: string
+          p_quote_key: string
+          p_refund_policy_kind: string
+          p_refund_policy_summary: string
+          p_request_id: string
+          p_settlement_method: string
+          p_total_minor: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_save_reconciliation: {
+        Args: {
+          p_balanced: boolean
+          p_currency: string
+          p_ledger_minor: number
+          p_ledger_records: number
+          p_matched: number
+          p_processor_minor: number
+          p_processor_records: number
+          p_provider: string
+          p_request_id: string
+          p_variances: Json
+          p_window_from: string
+          p_window_to: string
+        }
+        Returns: Json
+      }
+      payment_save_settlement_config: {
+        Args: {
+          p_commission_bps: number
+          p_commission_flat_minor?: number
+          p_holding_days?: number
+          p_instalments?: string
+          p_plan_code?: string
+          p_processing_fee_bps?: number
+          p_processing_fee_cap_minor?: number | null
+          p_processing_fee_mode?: string
+          p_product_id?: string | null
+          p_refund_policy_kind?: string
+          p_refund_policy_summary?: string
+          p_request_id: string
+          p_settlement_method?: string
+          p_withdrawal_fee_bearer?: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      payment_set_dispute_state: {
+        Args: {
+          p_actor?: string | null
+          p_dispute_id: string
+          p_note?: string
+          p_request_id: string
+          p_state: string
+        }
+        Returns: Json
+      }
+      payment_set_provider_account_status: {
+        Args: {
+          p_detail?: string
+          p_provider_account_id: string
+          p_request_id: string
+          p_resolved_account_name?: string | null
+          p_status: string
+        }
+        Returns: Json
+      }
+      payment_set_refund_state: {
+        Args: {
+          p_actor?: string | null
+          p_note?: string
+          p_provider_reference?: string | null
+          p_refund_id: string
+          p_request_id: string
+          p_state: string
+        }
         Returns: Json
       }
       send_direct_message: {
