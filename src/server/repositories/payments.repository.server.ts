@@ -219,7 +219,8 @@ export class PaymentsRepository {
       planCode: str(row.plan_code, "free"),
       processingFeeMode: row.processing_fee_mode === "customer_pays" ? "customer_pays" : "absorbed",
       processingFeeBps: num(row.processing_fee_bps),
-      processingFeeCapMinor: typeof row.processing_fee_cap_minor === "number" ? row.processing_fee_cap_minor : null,
+      processingFeeCapMinor:
+        typeof row.processing_fee_cap_minor === "number" ? row.processing_fee_cap_minor : null,
       refundPolicyKind: str(row.refund_policy_kind, "full_within_24h"),
       refundPolicySummary: str(row.refund_policy_summary),
       holdingDays: num(row.holding_days),
@@ -238,7 +239,11 @@ export class PaymentsRepository {
     if (productError) throw productError;
     if (!product) return null;
     const configs = await this.settlementConfig(product.workspace_id);
-    return configs.find((config) => config.productId === productId) ?? configs.find((config) => config.productId === null) ?? null;
+    return (
+      configs.find((config) => config.productId === productId) ??
+      configs.find((config) => config.productId === null) ??
+      null
+    );
   }
 
   async saveSettlementConfig(input: {
@@ -291,7 +296,8 @@ export class PaymentsRepository {
       provider: providerOf(row.provider),
       currency: currencyOf(str(row.currency, "GHS")),
       subaccountCode: str(row.subaccount_code),
-      status: row.status === "verified" ? "verified" : row.status === "rejected" ? "rejected" : "pending",
+      status:
+        row.status === "verified" ? "verified" : row.status === "rejected" ? "rejected" : "pending",
       statusDetail: str(row.status_detail),
       resolvedAccountName: nullableStr(row.resolved_account_name),
       verifiedAt: nullableStr(row.verified_at),
@@ -432,7 +438,10 @@ export class PaymentsRepository {
    * and any line whose amount is not a positive integer, so a bug in a posting function cannot corrupt
    * the books quietly.
    */
-  async postJournal(journal: Journal, input: { workspaceId: string | null; requestId: string }): Promise<CommandResult> {
+  async postJournal(
+    journal: Journal,
+    input: { workspaceId: string | null; requestId: string },
+  ): Promise<CommandResult> {
     const lines = journal.entries.map((entry) => ({
       accountCode: ledgerAccountCode(entry.account),
       accountType: entry.account.type,
@@ -475,7 +484,16 @@ export class PaymentsRepository {
     }));
   }
 
-  async ledgerJournals(workspaceId: string, limit = 50): Promise<Readonly<{ journalId: string; currency: string; entries: readonly { accountCode: string; side: string; amountMinor: number }[] }>[]> {
+  async ledgerJournals(
+    workspaceId: string,
+    limit = 50,
+  ): Promise<
+    Readonly<{
+      journalId: string;
+      currency: string;
+      entries: readonly { accountCode: string; side: string; amountMinor: number }[];
+    }>[]
+  > {
     const { data, error } = await this.client.rpc("list_workspace_ledger_journals", {
       p_workspace_id: workspaceId,
       p_limit: limit,
@@ -577,7 +595,10 @@ export class PaymentsRepository {
   // Disputes.
   // ---------------------------------------------------------------------------------------------
 
-  async openDisputeCount(input: { workspaceId: string | null; orderId: string | null }): Promise<number> {
+  async openDisputeCount(input: {
+    workspaceId: string | null;
+    orderId: string | null;
+  }): Promise<number> {
     const query = this.client
       .from("payment_disputes")
       .select("id")
@@ -655,7 +676,9 @@ export class PaymentsRepository {
   // Restrictions.
   // ---------------------------------------------------------------------------------------------
 
-  async activeRestrictions(workspaceId: string): Promise<Readonly<{ id: string; scope: string; reason: string; detail: string }>[]> {
+  async activeRestrictions(
+    workspaceId: string,
+  ): Promise<Readonly<{ id: string; scope: string; reason: string; detail: string }>[]> {
     const { data, error } = await this.client
       .from("payment_ledger_restrictions")
       .select("id, scope, reason, detail, expires_at")
@@ -761,7 +784,8 @@ export class PaymentsRepository {
     });
     if (error) throw error;
     const result = toResult(data);
-    const destinationId = typeof result.data?.destinationId === "string" ? result.data.destinationId : undefined;
+    const destinationId =
+      typeof result.data?.destinationId === "string" ? result.data.destinationId : undefined;
     return { ...result, ...(destinationId ? { destinationId } : {}) };
   }
 
@@ -782,12 +806,16 @@ export class PaymentsRepository {
         .eq("id", row.destination_id)
         .maybeSingle();
       if (destinationError) throw destinationError;
-      if (destinationRow) destination = { id: destinationRow.id, verified: destinationRow.verified === true };
+      if (destinationRow)
+        destination = { id: destinationRow.id, verified: destinationRow.verified === true };
     }
     return {
       id: str(row.id),
       workspaceId: str(row.workspace_id),
-      cadence: row.cadence === "weekly" || row.cadence === "monthly" || row.cadence === "manual" ? row.cadence : "daily",
+      cadence:
+        row.cadence === "weekly" || row.cadence === "monthly" || row.cadence === "manual"
+          ? row.cadence
+          : "daily",
       weekday: typeof row.weekday === "number" ? row.weekday : null,
       dayOfMonth: typeof row.day_of_month === "number" ? row.day_of_month : null,
       platformMinimumMinor: num(row.platform_minimum_minor),
@@ -836,7 +864,19 @@ export class PaymentsRepository {
     return toResult(data);
   }
 
-  async payoutRuns(workspaceId: string, limit = 25): Promise<Readonly<{ id: string; windowKey: string; outcome: string; amountMinor: number; reason: string; createdAt: string }>[]> {
+  async payoutRuns(
+    workspaceId: string,
+    limit = 25,
+  ): Promise<
+    Readonly<{
+      id: string;
+      windowKey: string;
+      outcome: string;
+      amountMinor: number;
+      reason: string;
+      createdAt: string;
+    }>[]
+  > {
     const { data, error } = await this.client
       .from("payment_payout_runs")
       .select("id, window_key, outcome, amount_minor, reason, created_at")
@@ -887,7 +927,9 @@ export class PaymentsRepository {
   async openPayoutAttempts(workspaceId: string): Promise<PayoutAttemptRow[]> {
     const { data, error } = await this.client
       .from("commerce_payouts")
-      .select("id, amount_minor, currency, provider, status, attempt, fee_minor, fee_bearer, provider_reference, created_at")
+      .select(
+        "id, amount_minor, currency, provider, status, attempt, fee_minor, fee_bearer, provider_reference, created_at",
+      )
       .eq("workspace_id", workspaceId)
       .in("status", ["pending", "processing"]);
     if (error) throw error;
@@ -969,7 +1011,16 @@ export class PaymentsRepository {
     return toResult(data);
   }
 
-  async latestReconciliations(limit = 20): Promise<Readonly<{ id: string; provider: string; currency: string; balanced: boolean; createdAt: string; variances: number }>[]> {
+  async latestReconciliations(limit = 20): Promise<
+    Readonly<{
+      id: string;
+      provider: string;
+      currency: string;
+      balanced: boolean;
+      createdAt: string;
+      variances: number;
+    }>[]
+  > {
     const { data, error } = await this.client
       .from("payment_reconciliations")
       .select("id, provider, currency, balanced, variances, created_at")
@@ -1000,7 +1051,11 @@ function mapRefund(row: Row): RefundRow {
     commissionReversalMinor: num(row.commission_reversal_minor),
     reason: str(row.reason),
     state:
-      state === "approved" || state === "processing" || state === "refunded" || state === "refused" || state === "failed"
+      state === "approved" ||
+      state === "processing" ||
+      state === "refunded" ||
+      state === "refused" ||
+      state === "failed"
         ? state
         : "requested",
     policyKind: str(row.policy_kind),
@@ -1020,7 +1075,10 @@ function mapDispute(row: Row): DisputeRow {
     providerDisputeId: str(row.provider_dispute_id),
     currency: currencyOf(str(row.currency, "GHS")),
     amountMinor: num(row.amount_minor),
-    state: state === "won" || state === "lost" || state === "expired" || state === "under_review" ? state : "open",
+    state:
+      state === "won" || state === "lost" || state === "expired" || state === "under_review"
+        ? state
+        : "open",
     dueAt: nullableStr(row.due_at),
     maxResponses: num(row.max_responses),
     responsesUsed: num(row.responses_used),

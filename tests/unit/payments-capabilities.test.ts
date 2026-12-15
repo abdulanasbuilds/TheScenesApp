@@ -24,7 +24,8 @@ describe("allowed Ghana-first configurations", () => {
   test("both processors can settle directly or as a managed payable", () => {
     for (const provider of ["paystack", "flutterwave"] as const) {
       expect(
-        evaluateCapability({ provider, country: "GH", currency: "GHS", settlement: "managed" }).allowed,
+        evaluateCapability({ provider, country: "GH", currency: "GHS", settlement: "managed" })
+          .allowed,
       ).toBe(true);
       expect(
         evaluateCapability({ provider, country: "GH", currency: "GHS", settlement: "direct_split" })
@@ -35,11 +36,12 @@ describe("allowed Ghana-first configurations", () => {
 
   test("both processors pay out to a Ghana bank or Mobile Money wallet", () => {
     for (const provider of ["paystack", "flutterwave"] as const) {
-      expect(evaluateCapability({ provider, country: "GH", currency: "GHS", payout: "bank" }).allowed).toBe(
-        true,
-      );
       expect(
-        evaluateCapability({ provider, country: "GH", currency: "GHS", payout: "mobile_money" }).allowed,
+        evaluateCapability({ provider, country: "GH", currency: "GHS", payout: "bank" }).allowed,
+      ).toBe(true);
+      expect(
+        evaluateCapability({ provider, country: "GH", currency: "GHS", payout: "mobile_money" })
+          .allowed,
       ).toBe(true);
     }
   });
@@ -54,7 +56,12 @@ describe("allowed Ghana-first configurations", () => {
       }).allowed,
     ).toBe(true);
     expect(
-      evaluateCapability({ provider: "flutterwave", country: "GH", currency: "GHS", channels: ["ussd"] }),
+      evaluateCapability({
+        provider: "flutterwave",
+        country: "GH",
+        currency: "GHS",
+        channels: ["ussd"],
+      }),
     ).toMatchObject({ allowed: false, reason: "channel_unsupported" });
   });
 });

@@ -84,15 +84,33 @@ describe("Paystack shapes", () => {
 
   test("a split instruction fixes the platform share as a flat transaction charge", () => {
     expect(
-      buildPaystackSplitInstruction({ subaccountCode: "ACCT_creator", platformShareMinor: 500, currency: "GHS" }),
-    ).toEqual({ subaccount: "ACCT_creator", transaction_charge: 500, bearer: "subaccount", currency: "GHS" });
+      buildPaystackSplitInstruction({
+        subaccountCode: "ACCT_creator",
+        platformShareMinor: 500,
+        currency: "GHS",
+      }),
+    ).toEqual({
+      subaccount: "ACCT_creator",
+      transaction_charge: 500,
+      bearer: "subaccount",
+      currency: "GHS",
+    });
     expect(() =>
-      buildPaystackSplitInstruction({ subaccountCode: "ACCT_creator", platformShareMinor: -1, currency: "GHS" }),
+      buildPaystackSplitInstruction({
+        subaccountCode: "ACCT_creator",
+        platformShareMinor: -1,
+        currency: "GHS",
+      }),
     ).toThrow();
   });
 
   test("reads a recipient code back, and refuses a payload without one", () => {
-    expect(parsePaystackRecipient({ status: true, data: { recipient_code: "RCP_abc", type: "mobile_money" } })).toEqual({
+    expect(
+      parsePaystackRecipient({
+        status: true,
+        data: { recipient_code: "RCP_abc", type: "mobile_money" },
+      }),
+    ).toEqual({
       recipientCode: "RCP_abc",
       type: "mobile_money",
     });
@@ -103,9 +121,19 @@ describe("Paystack shapes", () => {
     expect(
       parsePaystackTransferStatus({
         status: true,
-        data: { status: "success", amount: 25_000, currency: "GHS", recipient: { recipient_code: "RCP_abc" } },
+        data: {
+          status: "success",
+          amount: 25_000,
+          currency: "GHS",
+          recipient: { recipient_code: "RCP_abc" },
+        },
       }),
-    ).toEqual({ status: "success", amountMinor: 25_000, currency: "GHS", recipientCode: "RCP_abc" });
+    ).toEqual({
+      status: "success",
+      amountMinor: 25_000,
+      currency: "GHS",
+      recipientCode: "RCP_abc",
+    });
     expect(parsePaystackTransferStatus({ data: {} })).toBeNull();
   });
 });
@@ -190,8 +218,16 @@ describe("Flutterwave shapes", () => {
 
   test("reads a transfer status back into minor units", () => {
     expect(
-      parseFlutterwaveTransferStatus({ status: "success", data: { status: "SUCCESSFUL", amount: 250, currency: "GHS", id: 42 } }),
-    ).toEqual({ status: "SUCCESSFUL", amountMinor: 25_000, currency: "GHS", providerReference: "42" });
+      parseFlutterwaveTransferStatus({
+        status: "success",
+        data: { status: "SUCCESSFUL", amount: 250, currency: "GHS", id: 42 },
+      }),
+    ).toEqual({
+      status: "SUCCESSFUL",
+      amountMinor: 25_000,
+      currency: "GHS",
+      providerReference: "42",
+    });
     expect(parseFlutterwaveTransferStatus({ data: {} })).toBeNull();
   });
 });
@@ -205,17 +241,27 @@ describe("bank list normalisation", () => {
   ];
 
   test("keeps only the platform's currency and country, without duplicates", () => {
-    const options = normalizeBankList(entries, { country: "GH", currencies: ["GHS"], includeMobileMoney: true });
+    const options = normalizeBankList(entries, {
+      country: "GH",
+      currencies: ["GHS"],
+      includeMobileMoney: true,
+    });
     expect(options.map((option) => option.code)).toEqual(["058", "MTN"]);
     expect(options.map((option) => option.kind)).toEqual(["bank", "mobile_money"]);
   });
 
   test("omits mobile money when the provider's capability does not include it", () => {
-    const options = normalizeBankList(entries, { country: "GH", currencies: ["GHS"], includeMobileMoney: false });
+    const options = normalizeBankList(entries, {
+      country: "GH",
+      currencies: ["GHS"],
+      includeMobileMoney: false,
+    });
     expect(options.map((option) => option.code)).toEqual(["058"]);
   });
 
   test("returns nothing rather than inventing an option", () => {
-    expect(normalizeBankList([], { country: "GH", currencies: ["GHS"], includeMobileMoney: true })).toEqual([]);
+    expect(
+      normalizeBankList([], { country: "GH", currencies: ["GHS"], includeMobileMoney: true }),
+    ).toEqual([]);
   });
 });

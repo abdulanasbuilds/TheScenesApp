@@ -38,9 +38,7 @@ export function sandboxKeys(
   const flutterwave = (source.FLUTTERWAVE_SECRET_KEY ?? "").trim();
   return Object.freeze({
     ...(paystack === "" ? {} : { paystack: paystack.startsWith("sk_test_") }),
-    ...(flutterwave === ""
-      ? {}
-      : { flutterwave: flutterwave.startsWith("FLWSECK_TEST-") }),
+    ...(flutterwave === "" ? {} : { flutterwave: flutterwave.startsWith("FLWSECK_TEST-") }),
   });
 }
 
@@ -70,7 +68,10 @@ export function requireEnabledProvider(
   const availability = readPaymentAvailability(source);
   if (!availability.enabled.includes(provider)) {
     const status = availability.providers.find((entry) => entry.provider === provider);
-    throw new ProviderUnavailable(provider, status?.detail ?? availability.closedReason ?? "Unavailable.");
+    throw new ProviderUnavailable(
+      provider,
+      status?.detail ?? availability.closedReason ?? "Unavailable.",
+    );
   }
   return availability;
 }

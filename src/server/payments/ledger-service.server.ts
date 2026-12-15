@@ -72,7 +72,10 @@ export class LedgerService {
     return this.postRequired(payoutJournal(input), input.workspaceId);
   }
 
-  private async postRequired(journal: Journal, workspaceId: string | null): Promise<LedgerPostOutcome> {
+  private async postRequired(
+    journal: Journal,
+    workspaceId: string | null,
+  ): Promise<LedgerPostOutcome> {
     const outcome = await this.post(journal, workspaceId);
     if (!outcome.ok) {
       throw new JournalPostError(journal.journalId, outcome.code ?? "unavailable");
@@ -81,11 +84,13 @@ export class LedgerService {
   }
 
   /** A creator's own statement: balances plus the journals that produced them. */
-  async statement(workspaceId: string): Promise<Readonly<{
-    accounts: ReturnType<typeof creatorStatement>["accounts"];
-    journals: ReturnType<typeof creatorStatement>["journals"];
-    summary: string;
-  }>> {
+  async statement(workspaceId: string): Promise<
+    Readonly<{
+      accounts: ReturnType<typeof creatorStatement>["accounts"];
+      journals: ReturnType<typeof creatorStatement>["journals"];
+      summary: string;
+    }>
+  > {
     const [accounts, journals] = await Promise.all([
       this.repository.ledgerAccounts(workspaceId),
       this.repository.ledgerJournals(workspaceId, 50),
@@ -96,7 +101,10 @@ export class LedgerService {
 }
 
 /** Platform-wide balances for the admin finance page. Service-role reads only. */
-export function platformBalances(repository: PaymentsRepository, workspaceIds: readonly string[]): Promise<ReturnType<typeof adminBalances>> {
+export function platformBalances(
+  repository: PaymentsRepository,
+  workspaceIds: readonly string[],
+): Promise<ReturnType<typeof adminBalances>> {
   return Promise.all(
     workspaceIds.map(async (workspaceId) => ({
       workspaceId,

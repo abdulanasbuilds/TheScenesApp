@@ -15,9 +15,7 @@ export type RateBasisPoints = number;
 
 /** 1 basis point = 0.01 %. All rates are integer basis points; 195 = 1.95 %. */
 export function isValidBasisPoints(value: unknown): value is RateBasisPoints {
-  return (
-    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10_000
-  );
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10_000;
 }
 
 /** Adds a percentage of `amountMinor`, rounding upward to the next minor unit. */

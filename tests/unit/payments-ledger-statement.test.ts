@@ -1,11 +1,21 @@
 import { describe, expect, test } from "bun:test";
-import { adminBalances, creatorStatement, describeStatement } from "../../src/server/payments/ledger-statement";
+import {
+  adminBalances,
+  creatorStatement,
+  describeStatement,
+} from "../../src/server/payments/ledger-statement";
 
 const WS = "11111111-1111-4111-8111-111111111111";
 const BUYER = "22222222-2222-4222-8222-222222222222";
 
 function balance(slug: string, balanceMinor: number, ownerId: string | null = WS) {
-  return { accountCode: `liability.${slug}.creator.${ownerId}:₵`, slug, ownerId, currency: "GHS" as const, balanceMinor };
+  return {
+    accountCode: `liability.${slug}.creator.${ownerId}:₵`,
+    slug,
+    ownerId,
+    currency: "GHS" as const,
+    balanceMinor,
+  };
 }
 
 describe("creator statement", () => {
@@ -19,7 +29,9 @@ describe("creator statement", () => {
     expect(statement.reservedMinor).toBe(0);
     expect(statement.lifetimeEarnedMinor).toBe(16_500);
     expect(statement.missing).toEqual([]);
-    expect(describeStatement(statement)).toBe("₵125.00 is ready to withdraw. Another ₵40.00 is still clearing.");
+    expect(describeStatement(statement)).toBe(
+      "₵125.00 is ready to withdraw. Another ₵40.00 is still clearing.",
+    );
   });
 
   test("only clearing money explains the wait instead of claiming a balance", () => {
@@ -34,10 +46,7 @@ describe("creator statement", () => {
 
   test("a reserved withdrawal is reported, never counted as available", () => {
     const statement = creatorStatement({
-      accounts: [
-        balance("creator_payable", 0),
-        balance("creator_withdrawals_payable", 9_900),
-      ],
+      accounts: [balance("creator_payable", 0), balance("creator_withdrawals_payable", 9_900)],
       journals: [],
     });
     expect(statement.availableMinor).toBe(0);
@@ -63,17 +72,37 @@ describe("creator statement", () => {
           journalId: `order:abc`,
           currency: "GHS",
           entries: [
-            { accountCode: "asset.processor_cash.processor.paystack:₵", side: "debit", amountMinor: 10_000 },
-            { accountCode: `liability.creator_payable.creator.${WS}:₵`, side: "credit", amountMinor: 9_000 },
-            { accountCode: "revenue.platform_commission.platform:₵", side: "credit", amountMinor: 1_000 },
+            {
+              accountCode: "asset.processor_cash.processor.paystack:₵",
+              side: "debit",
+              amountMinor: 10_000,
+            },
+            {
+              accountCode: `liability.creator_payable.creator.${WS}:₵`,
+              side: "credit",
+              amountMinor: 9_000,
+            },
+            {
+              accountCode: "revenue.platform_commission.platform:₵",
+              side: "credit",
+              amountMinor: 1_000,
+            },
           ],
         },
         {
           journalId: `payout:xyz`,
           currency: "GHS",
           entries: [
-            { accountCode: `liability.creator_payable.creator.${WS}:₵`, side: "debit", amountMinor: 8_500 },
-            { accountCode: "asset.processor_cash.processor.paystack:₵", side: "credit", amountMinor: 8_500 },
+            {
+              accountCode: `liability.creator_payable.creator.${WS}:₵`,
+              side: "debit",
+              amountMinor: 8_500,
+            },
+            {
+              accountCode: "asset.processor_cash.processor.paystack:₵",
+              side: "credit",
+              amountMinor: 8_500,
+            },
           ],
         },
       ],
@@ -91,8 +120,16 @@ describe("creator statement", () => {
           journalId: "adjustment:abc",
           currency: "GHS",
           entries: [
-            { accountCode: "asset.processor_cash.processor.paystack:₵", side: "debit", amountMinor: 100 },
-            { accountCode: "revenue.platform_commission.platform:₵", side: "credit", amountMinor: 100 },
+            {
+              accountCode: "asset.processor_cash.processor.paystack:₵",
+              side: "debit",
+              amountMinor: 100,
+            },
+            {
+              accountCode: "revenue.platform_commission.platform:₵",
+              side: "credit",
+              amountMinor: 100,
+            },
           ],
         },
       ],
@@ -110,9 +147,27 @@ describe("platform balances", () => {
         accounts: [
           balance("creator_payable", 10_000),
           balance("creator_unsettled", 2_000),
-          { accountCode: "revenue.platform_commission.platform:₵", slug: "platform_commission", ownerId: null, currency: "GHS", balanceMinor: 1_500 },
-          { accountCode: "expense.processor_fee_expense.processor.paystack:₵", slug: "processor_fee_expense.paystack", ownerId: null, currency: "GHS", balanceMinor: 350 },
-          { accountCode: "asset.processor_cash.processor.paystack:₵", slug: "processor_cash.paystack", ownerId: null, currency: "GHS", balanceMinor: 11_850 },
+          {
+            accountCode: "revenue.platform_commission.platform:₵",
+            slug: "platform_commission",
+            ownerId: null,
+            currency: "GHS",
+            balanceMinor: 1_500,
+          },
+          {
+            accountCode: "expense.processor_fee_expense.processor.paystack:₵",
+            slug: "processor_fee_expense.paystack",
+            ownerId: null,
+            currency: "GHS",
+            balanceMinor: 350,
+          },
+          {
+            accountCode: "asset.processor_cash.processor.paystack:₵",
+            slug: "processor_cash.paystack",
+            ownerId: null,
+            currency: "GHS",
+            balanceMinor: 11_850,
+          },
         ],
       },
       { workspaceId: BUYER, accounts: [balance("creator_payable", 5, BUYER)] },

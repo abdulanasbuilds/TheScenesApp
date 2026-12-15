@@ -42,7 +42,11 @@ export type CheckoutQuote = Readonly<{
   /** What the creator is credited from this sale, after commission and the processor fee. */
   creatorNetMinor: number;
   /** Only present when a provider offers a documented installment flow for this currency. */
-  instalments: Readonly<{ count: number; perInstalmentMinor: number; remainderMinor: number }> | null;
+  instalments: Readonly<{
+    count: number;
+    perInstalmentMinor: number;
+    remainderMinor: number;
+  }> | null;
   refundPolicy: RefundPolicy;
   holdingDays: number;
   /** Everything the checkout page must show, in plain language. */
@@ -156,7 +160,9 @@ export function buildCheckoutQuote(request: QuoteRequest): CheckoutQuote {
     );
   }
   if (request.discloseProcessingFee && plan.customerFeeMinor > 0) {
-    disclosures.push("The payment processing fee is shown separately and is not a platform charge.");
+    disclosures.push(
+      "The payment processing fee is shown separately and is not a platform charge.",
+    );
   }
 
   const issuedAt = request.installedAt ?? new Date();

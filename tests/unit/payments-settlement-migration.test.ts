@@ -20,19 +20,25 @@ const sql = raw
 
 describe("orders remain the single order of record", () => {
   test("no second order or payment table is introduced", () => {
-    const created = [...sql.matchAll(/create table (?:public|private)\.(\w+)/g)].map((match) => match[1]);
+    const created = [...sql.matchAll(/create table (?:public|private)\.(\w+)/g)].map(
+      (match) => match[1],
+    );
     expect(created.length).toBeGreaterThan(9);
     for (const table of created) {
       expect(table).not.toBe("orders");
       expect(table).not.toBe("payments");
       expect(table.startsWith("commerce_orders")).toBe(false);
       expect(table.startsWith("payments_")).toBe(false);
-      expect(table.startsWith("payment_") || table === "commerce_orders" || table === "commerce_payouts").toBe(true);
+      expect(
+        table.startsWith("payment_") || table === "commerce_orders" || table === "commerce_payouts",
+      ).toBe(true);
     }
   });
 
   test("existing commerce tables are extended, not duplicated", () => {
-    expect(sql).toMatch(/alter table public\.commerce_orders\s+add column if not exists settlement_method/);
+    expect(sql).toMatch(
+      /alter table public\.commerce_orders\s+add column if not exists settlement_method/,
+    );
     expect(sql).toMatch(/alter table public\.commerce_payouts\s+add column if not exists attempt/);
     expect(sql).toMatch(/add column if not exists charges_disclosed_at/);
     expect(sql).toMatch(/add column if not exists refund_policy_kind/);
@@ -55,7 +61,9 @@ describe("the platform fee is no longer invented", () => {
 
   test("the checkout audit entry uses an action the vocabulary allows", () => {
     expect(sql).toMatch(/'commerce\.order\.created'/);
-    expect(sql).toMatch(/insert into private\.audit_events \(actor_id, action, target_type, target_id, request_id, metadata\)/);
+    expect(sql).toMatch(
+      /insert into private\.audit_events \(actor_id, action, target_type, target_id, request_id, metadata\)/,
+    );
     // Every audit insert in this migration must supply a request id, because the column is not nullable.
     const inserts = sql.match(/insert into private\.audit_events \([^)]*\)/g) ?? [];
     expect(inserts.length).toBeGreaterThan(3);
@@ -78,7 +86,9 @@ describe("settlement configuration is constrained", () => {
 
   test("a quote's totals must add up in the database itself", () => {
     expect(sql).toMatch(/total_minor = base_minor \+ customer_fee_minor/);
-    expect(sql).toMatch(/constraint payment_checkout_quotes_expiry check \(expires_at > issued_at\)/);
+    expect(sql).toMatch(
+      /constraint payment_checkout_quotes_expiry check \(expires_at > issued_at\)/,
+    );
   });
 });
 
@@ -91,24 +101,32 @@ describe("refunds cannot exceed what was paid", () => {
   test("the request function refuses an over-refund and records who asked", () => {
     expect(sql).toMatch(/v_reserved \+ p_amount_minor > v_order\.amount_minor/);
     expect(sql).toMatch(/exceeds_remaining/);
-    expect(sql).toMatch(/grant execute on function public\.payment_request_refund\([^)]*\) to service_role;/);
+    expect(sql).toMatch(
+      /grant execute on function public\.payment_request_refund\([^)]*\) to service_role;/,
+    );
   });
 
   test("a refund state change must follow the documented transitions", () => {
     expect(sql).toMatch(/\('requested', 'approved'\), \('requested', 'refused'\)/);
     expect(sql).toMatch(/invalid_transition/);
-    expect(sql).toMatch(/grant execute on function public\.payment_set_refund_state\([^)]*\) to service_role;/);
+    expect(sql).toMatch(
+      /grant execute on function public\.payment_set_refund_state\([^)]*\) to service_role;/,
+    );
   });
 });
 
 describe("payout scheduling is idempotent", () => {
   test("one run per schedule and window, enforced by a unique constraint", () => {
-    expect(sql).toMatch(/constraint payment_payout_runs_window_unique unique \(schedule_id, window_key\)/);
+    expect(sql).toMatch(
+      /constraint payment_payout_runs_window_unique unique \(schedule_id, window_key\)/,
+    );
   });
 
   test("a schedule's cadence fields must agree with its cadence", () => {
     expect(sql).toMatch(/cadence = 'weekly' and weekday between 1 and 7 and day_of_month is null/);
-    expect(sql).toMatch(/cadence = 'monthly' and weekday is null and day_of_month between 1 and 28/);
+    expect(sql).toMatch(
+      /cadence = 'monthly' and weekday is null and day_of_month between 1 and 28/,
+    );
   });
 
   test("a payout fee can never take the whole payout", () => {
@@ -123,13 +141,17 @@ describe("provider-led KYC and disputes", () => {
   });
 
   test("disputes are unique per provider dispute id", () => {
-    expect(sql).toMatch(/constraint payment_disputes_unique unique \(provider, provider_dispute_id\)/);
+    expect(sql).toMatch(
+      /constraint payment_disputes_unique unique \(provider, provider_dispute_id\)/,
+    );
     expect(sql).toMatch(/responses_used <= max_responses/);
   });
 
   test("restrictions are scoped and recorded, not silently applied", () => {
     expect(sql).toMatch(/scope in \('payouts', 'checkout', 'refunds', 'all'\)/);
-    expect(sql).toMatch(/constraint payment_ledger_restrictions_target check \(workspace_id is not null or buyer_id is not null\)/);
+    expect(sql).toMatch(
+      /constraint payment_ledger_restrictions_target check \(workspace_id is not null or buyer_id is not null\)/,
+    );
   });
 });
 
@@ -178,7 +200,8 @@ describe("privileges follow the money", () => {
   });
 });
 
-describe("the audit vocabulary still only grows", () => {  test("every action the ledger migration allowed is still allowed here", () => {
+describe("the audit vocabulary still only grows", () => {
+  test("every action the ledger migration allowed is still allowed here", () => {
     const ledger = readFileSync(
       join(MIGRATIONS_DIR, "20261215090000_mvp_0041_payments_ledger.sql"),
       "utf8",

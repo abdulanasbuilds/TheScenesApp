@@ -15,10 +15,7 @@
  */
 
 import type { PaymentsMode } from "./payment-capabilities";
-import {
-  TRANSFER_STATE_TRANSITIONS,
-  type TransferState,
-} from "./settlement-rules";
+import { TRANSFER_STATE_TRANSITIONS, type TransferState } from "./settlement-rules";
 import type { PayoutStatus } from "./payment-provider.server";
 
 /** The provider's vocabulary, mapped onto the platform's transfer states. */
@@ -66,7 +63,11 @@ export function decidePayoutAttempt(input: PayoutAttemptInput): PayoutAttemptDec
     case "paid":
       return decision("settle", "The provider confirmed the transfer; nothing to send.", false);
     case "failed":
-      return decision("release", "The transfer failed, so the money goes back to the creator.", false);
+      return decision(
+        "release",
+        "The transfer failed, so the money goes back to the creator.",
+        false,
+      );
     case "cancelled":
       return decision("blocked", "This payout was cancelled before it was sent.", false);
     case "pending":
@@ -141,10 +142,15 @@ export type StatusResolution = Readonly<{
   detail: string;
 }>;
 
-export function resolveProviderStatus(current: TransferState, reported: PayoutStatus): StatusResolution {
+export function resolveProviderStatus(
+  current: TransferState,
+  reported: PayoutStatus,
+): StatusResolution {
   const target = payoutStatusToTransferState(reported);
   if (current === "paid") {
-    return refusal("This payout is already recorded as paid; a later provider answer cannot reopen it.");
+    return refusal(
+      "This payout is already recorded as paid; a later provider answer cannot reopen it.",
+    );
   }
   if (current === "cancelled") {
     return refusal("This payout was cancelled; its provider answer is recorded but not acted on.");
@@ -155,7 +161,11 @@ export function resolveProviderStatus(current: TransferState, reported: PayoutSt
   if (!canAdvanceTransfer(current, target)) {
     return refusal(`A payout cannot move from ${current} to ${target}.`);
   }
-  return Object.freeze({ allowed: true, advanceTo: target, detail: `The provider reports ${target}.` });
+  return Object.freeze({
+    allowed: true,
+    advanceTo: target,
+    detail: `The provider reports ${target}.`,
+  });
 }
 
 function refusal(detail: string): StatusResolution {

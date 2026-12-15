@@ -100,7 +100,9 @@ describe("managed settlement", () => {
     expect(plan.split).toBeUndefined();
     expect(plan.holding).toEqual({ days: 7 });
     expect(plan.withdrawalFeeBearer).toBe("creator");
-    expect(plan.creatorNetMinor).toBe(plan.buyerTotalMinor - plan.processorFeeMinor - plan.commissionMinor);
+    expect(plan.creatorNetMinor).toBe(
+      plan.buyerTotalMinor - plan.processorFeeMinor - plan.commissionMinor,
+    );
     expect(plan.commissionMinor).toBe(500);
   });
 
@@ -188,22 +190,26 @@ describe("exactly one method per order", () => {
 
 describe("withdrawal limits and fees", () => {
   test("the minimum is the larger of the platform and provider minimum", () => {
-    expect(effectiveWithdrawalMinimum({ platformMinimumMinor: 5_000, providerMinimumMinor: 100 })).toBe(
-      5_000,
-    );
-    expect(effectiveWithdrawalMinimum({ platformMinimumMinor: 1_000, providerMinimumMinor: 5_000 })).toBe(
-      5_000,
-    );
+    expect(
+      effectiveWithdrawalMinimum({ platformMinimumMinor: 5_000, providerMinimumMinor: 100 }),
+    ).toBe(5_000);
+    expect(
+      effectiveWithdrawalMinimum({ platformMinimumMinor: 1_000, providerMinimumMinor: 5_000 }),
+    ).toBe(5_000);
   });
 
   test("the fee is a percentage plus a flat amount, rounded upward", () => {
-    expect(computeWithdrawalFee({ amountMinor: 10_000, basisPoints: 100, flatMinor: 200 })).toBe(300);
+    expect(computeWithdrawalFee({ amountMinor: 10_000, basisPoints: 100, flatMinor: 200 })).toBe(
+      300,
+    );
     expect(computeWithdrawalFee({ amountMinor: 333, basisPoints: 100, flatMinor: 0 })).toBe(4);
     expect(computeWithdrawalFee({ amountMinor: 10_000, basisPoints: 0, flatMinor: 0 })).toBe(0);
   });
 
   test("the fee can never exceed the withdrawal", () => {
-    expect(computeWithdrawalFee({ amountMinor: 100, basisPoints: 2_500, flatMinor: 5_000 })).toBe(100);
+    expect(computeWithdrawalFee({ amountMinor: 100, basisPoints: 2_500, flatMinor: 5_000 })).toBe(
+      100,
+    );
   });
 
   test("a creator-borne fee is deducted and a platform-borne fee is not", () => {

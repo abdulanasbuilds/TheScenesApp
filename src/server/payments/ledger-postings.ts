@@ -86,7 +86,11 @@ export function saleJournal(input: SaleJournalInput): Journal {
       : input.settlement.splitAmountMinor;
 
   const accounted =
-    input.processorFeeMinor + input.processingResidualMinor + input.commissionMinor + creatorShare + input.taxMinor;
+    input.processorFeeMinor +
+    input.processingResidualMinor +
+    input.commissionMinor +
+    creatorShare +
+    input.taxMinor;
   if (accounted !== input.buyerTotalMinor) {
     throw new Error(
       `sale_journal_unbalanced: charges ${accounted} do not add up to the buyer total ${input.buyerTotalMinor}`,
@@ -169,7 +173,11 @@ export function refundJournal(input: RefundJournalInput): Journal {
     // The remainder is the processor charge that is not returned on a refund: a platform cost.
     const processorShare = input.refundMinor - creatorShareMinor - input.commissionReversalMinor;
     entries.push(
-      debit(chartAccount("processor_fee_expense", currency, { provider }), processorShare, "processor charge on refund"),
+      debit(
+        chartAccount("processor_fee_expense", currency, { provider }),
+        processorShare,
+        "processor charge on refund",
+      ),
     );
   }
 
@@ -287,7 +295,9 @@ export function disputeJournal(input: DisputeJournalInput): Journal {
  */
 export function disputeReversalJournal(input: DisputeJournalInput): Journal {
   const payable = chartAccount("creator_payable", input.currency, { ownerId: input.workspaceId });
-  const chargeback = chartAccount("customer_chargeback", input.currency, { ownerId: input.buyerId });
+  const chargeback = chartAccount("customer_chargeback", input.currency, {
+    ownerId: input.buyerId,
+  });
 
   return buildJournal({
     journalId: `dispute:${input.disputeId}:released`,

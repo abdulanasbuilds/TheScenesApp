@@ -20,7 +20,12 @@ import {
 
 const WORKSPACE = "3f2a6f36-4a3e-4b8f-8a57-9d2f1c6b0a11";
 const BUYER = "e2c98e0d-6b57-4c4e-9f31-2b8b6c7d5a22";
-const context = { currency: "GHS" as const, provider: "paystack" as const, workspaceId: WORKSPACE, buyerId: BUYER };
+const context = {
+  currency: "GHS" as const,
+  provider: "paystack" as const,
+  workspaceId: WORKSPACE,
+  buyerId: BUYER,
+};
 
 const CASH = "asset.processor_cash.paystack.processor:₵";
 const PAYABLE = `liability.creator_payable.creator.${WORKSPACE}:₵`;
@@ -184,15 +189,27 @@ describe("a refund", () => {
 
 describe("a withdrawal", () => {
   test("a creator-borne fee is deducted from the payable and becomes commission income", () => {
-    const journal = payoutJournal({ ...context, payoutId: "payout-1", payoutMinor: 10_000, feeMinor: 300, feeBearer: "creator" });
+    const journal = payoutJournal({
+      ...context,
+      payoutId: "payout-1",
+      payoutMinor: 10_000,
+      feeMinor: 300,
+      feeBearer: "creator",
+    });
     const deltas = deltasOf(journal);
-    expect(deltas.get(PAYABLE)).toBe(-(10_300));
+    expect(deltas.get(PAYABLE)).toBe(-10_300);
     expect(deltas.get(CASH)).toBe(-10_000);
     expect(deltas.get(COMMISSION)).toBe(300);
   });
 
   test("a platform-borne fee is a platform cost, never a creator charge", () => {
-    const journal = payoutJournal({ ...context, payoutId: "payout-2", payoutMinor: 10_000, feeMinor: 300, feeBearer: "platform" });
+    const journal = payoutJournal({
+      ...context,
+      payoutId: "payout-2",
+      payoutMinor: 10_000,
+      feeMinor: 300,
+      feeBearer: "platform",
+    });
     const deltas = deltasOf(journal);
     expect(deltas.get(PAYABLE)).toBe(-10_000);
     expect(deltas.get(FEE_EXPENSE)).toBe(300);
@@ -201,14 +218,25 @@ describe("a withdrawal", () => {
 
   test("refuses a fee that equals or exceeds the withdrawal", () => {
     expect(() =>
-      payoutJournal({ ...context, payoutId: "payout-3", payoutMinor: 300, feeMinor: 300, feeBearer: "creator" }),
+      payoutJournal({
+        ...context,
+        payoutId: "payout-3",
+        payoutMinor: 300,
+        feeMinor: 300,
+        feeBearer: "creator",
+      }),
     ).toThrow(/fee_consumes/);
   });
 });
 
 describe("a dispute", () => {
   test("holds the creator share instead of letting it be withdrawn", () => {
-    const journal = disputeJournal({ ...context, orderId: "order-managed", disputeId: "dispute-1", amountMinor: 9_500 });
+    const journal = disputeJournal({
+      ...context,
+      orderId: "order-managed",
+      disputeId: "dispute-1",
+      amountMinor: 9_500,
+    });
     const deltas = deltasOf(journal);
     // The disputed amount is booked as a buyer chargeback (an asset) and held against the payable.
     expect(deltas.get(`asset.customer_chargeback.customer.${BUYER}:₵`)).toBe(9_500);
@@ -216,7 +244,12 @@ describe("a dispute", () => {
   });
 
   test("a won dispute releases the held amount back to the creator", () => {
-    const journal = disputeReversalJournal({ ...context, orderId: "order-managed", disputeId: "dispute-1", amountMinor: 9_500 });
+    const journal = disputeReversalJournal({
+      ...context,
+      orderId: "order-managed",
+      disputeId: "dispute-1",
+      amountMinor: 9_500,
+    });
     expect(journal.journalId).toBe("dispute:dispute-1:released");
     const deltas = deltasOf(journal);
     expect(deltas.get(PAYABLE)).toBe(-9_500);

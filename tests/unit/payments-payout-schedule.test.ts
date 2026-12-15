@@ -122,7 +122,11 @@ describe("should this schedule send money now", () => {
       failedAttempts: 0,
       approvedByAdmin: true,
     });
-    expect(decision).toMatchObject({ run: false, reason: "not_due", nextEligibleAt: "2027-01-06T00:00:00.000Z" });
+    expect(decision).toMatchObject({
+      run: false,
+      reason: "not_due",
+      nextEligibleAt: "2027-01-06T00:00:00.000Z",
+    });
   });
 
   test("every blocking condition refuses instead of paying", () => {
@@ -136,23 +140,40 @@ describe("should this schedule send money now", () => {
       failedAttempts: 0,
       approvedByAdmin: true,
     };
-    expect(decideScheduleRun({ ...baseInput, restricted: true })).toMatchObject({ reason: "blocked_by_restriction" });
-    expect(decideScheduleRun({ ...baseInput, openDisputes: 1 })).toMatchObject({ reason: "blocked_by_dispute" });
+    expect(decideScheduleRun({ ...baseInput, restricted: true })).toMatchObject({
+      reason: "blocked_by_restriction",
+    });
+    expect(decideScheduleRun({ ...baseInput, openDisputes: 1 })).toMatchObject({
+      reason: "blocked_by_dispute",
+    });
     expect(
-      decideScheduleRun({ ...baseInput, schedule: { ...dueSchedule, destination: { kind: "bank", verified: false } } }),
+      decideScheduleRun({
+        ...baseInput,
+        schedule: { ...dueSchedule, destination: { kind: "bank", verified: false } },
+      }),
     ).toMatchObject({ reason: "destination_unverified" });
     expect(
       decideScheduleRun({ ...baseInput, schedule: { ...dueSchedule, active: false } }),
     ).toMatchObject({ reason: "inactive" });
     expect(
-      decideScheduleRun({ ...baseInput, schedule: { ...dueSchedule, requiresAdminApproval: true }, approvedByAdmin: false }),
+      decideScheduleRun({
+        ...baseInput,
+        schedule: { ...dueSchedule, requiresAdminApproval: true },
+        approvedByAdmin: false,
+      }),
     ).toMatchObject({ reason: "awaiting_admin_approval" });
-    expect(decideScheduleRun({ ...baseInput, failedAttempts: 2 })).toMatchObject({ reason: "attempts_exhausted" });
+    expect(decideScheduleRun({ ...baseInput, failedAttempts: 2 })).toMatchObject({
+      reason: "attempts_exhausted",
+    });
   });
 
   test("the higher of the platform and provider minimum wins", () => {
     const decision = decideScheduleRun({
-      schedule: schedule({ cadence: "daily", platformMinimumMinor: 2_000, providerMinimumMinor: 100 }),
+      schedule: schedule({
+        cadence: "daily",
+        platformMinimumMinor: 2_000,
+        providerMinimumMinor: 100,
+      }),
       now: MONDAY_NOON,
       availableMinor: 1_999,
       restricted: false,
@@ -164,7 +185,11 @@ describe("should this schedule send money now", () => {
     expect(decision).toMatchObject({ run: false, reason: "below_minimum" });
 
     const providerHigher = decideScheduleRun({
-      schedule: schedule({ cadence: "daily", platformMinimumMinor: 100, providerMinimumMinor: 5_000 }),
+      schedule: schedule({
+        cadence: "daily",
+        platformMinimumMinor: 100,
+        providerMinimumMinor: 5_000,
+      }),
       now: MONDAY_NOON,
       availableMinor: 4_999,
       restricted: false,
@@ -187,8 +212,14 @@ describe("should this schedule send money now", () => {
       failedAttempts: 0,
       approvedByAdmin: true,
     };
-    expect(decideScheduleRun({ ...input, manualRequest: false })).toMatchObject({ run: false, reason: "not_due" });
-    expect(decideScheduleRun({ ...input, manualRequest: true })).toMatchObject({ run: true, windowId: "manual:2027-01-04" });
+    expect(decideScheduleRun({ ...input, manualRequest: false })).toMatchObject({
+      run: false,
+      reason: "not_due",
+    });
+    expect(decideScheduleRun({ ...input, manualRequest: true })).toMatchObject({
+      run: true,
+      windowId: "manual:2027-01-04",
+    });
   });
 
   test("every refusal has a plain-English explanation", () => {

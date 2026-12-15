@@ -5,9 +5,14 @@ import {
   resolveCheckoutProvider,
   type AvailabilityInput,
 } from "../../src/server/payments/payment-availability";
-import type { PaymentConfig, PaymentProviderConfig } from "../../src/server/payments/payment-config.server";
+import type {
+  PaymentConfig,
+  PaymentProviderConfig,
+} from "../../src/server/payments/payment-config.server";
 
-function provider(overrides: Partial<PaymentProviderConfig> & { id: "paystack" | "flutterwave" }): PaymentProviderConfig {
+function provider(
+  overrides: Partial<PaymentProviderConfig> & { id: "paystack" | "flutterwave" },
+): PaymentProviderConfig {
   return {
     label: overrides.id,
     state: "ready",
@@ -18,7 +23,10 @@ function provider(overrides: Partial<PaymentProviderConfig> & { id: "paystack" |
   };
 }
 
-function config(paystack: PaymentProviderConfig, flutterwave: PaymentProviderConfig): PaymentConfig {
+function config(
+  paystack: PaymentProviderConfig,
+  flutterwave: PaymentProviderConfig,
+): PaymentConfig {
   const providers = [paystack, flutterwave];
   return {
     paystack,
@@ -35,7 +43,13 @@ const MISSING = config(
 );
 
 function input(overrides: Partial<AvailabilityInput>): AvailabilityInput {
-  return { mode: "test_keys", config: READY, liveApproved: false, sandboxKeys: { paystack: true, flutterwave: true }, ...overrides };
+  return {
+    mode: "test_keys",
+    config: READY,
+    liveApproved: false,
+    sandboxKeys: { paystack: true, flutterwave: true },
+    ...overrides,
+  };
 }
 
 describe("provider availability", () => {
@@ -43,7 +57,9 @@ describe("provider availability", () => {
     const availability = paymentAvailability(input({ mode: "fixture" }));
     expect(availability.anyEnabled).toBe(false);
     expect(availability.enabled).toEqual([]);
-    expect(availability.closedReason).toBe("Payments are running in fixture mode; nothing is charged.");
+    expect(availability.closedReason).toBe(
+      "Payments are running in fixture mode; nothing is charged.",
+    );
   });
 
   test("test mode with sandbox keys enables both processors", () => {
@@ -55,25 +71,51 @@ describe("provider availability", () => {
   });
 
   test("test mode refuses live keys instead of moving real money", () => {
-    const availability = paymentAvailability(input({ sandboxKeys: { paystack: false, flutterwave: true } }));
+    const availability = paymentAvailability(
+      input({ sandboxKeys: { paystack: false, flutterwave: true } }),
+    );
     expect(availability.enabled).toEqual(["flutterwave"]);
-    expect(availability.providers[0]).toMatchObject({ state: "mode_blocked", enabled: false, liveKeys: true });
+    expect(availability.providers[0]).toMatchObject({
+      state: "mode_blocked",
+      enabled: false,
+      liveKeys: true,
+    });
   });
 
   test("live mode without an approval record refuses to take money", () => {
-    const availability = paymentAvailability(input({ mode: "live", liveApproved: false, sandboxKeys: { paystack: false, flutterwave: false } }));
+    const availability = paymentAvailability(
+      input({
+        mode: "live",
+        liveApproved: false,
+        sandboxKeys: { paystack: false, flutterwave: false },
+      }),
+    );
     expect(availability.enabled).toEqual([]);
     expect(availability.providers.every((entry) => entry.state === "approval_required")).toBe(true);
-    expect(availability.closedReason).toBe("Live payments are waiting for an approval before they can be switched on.");
+    expect(availability.closedReason).toBe(
+      "Live payments are waiting for an approval before they can be switched on.",
+    );
   });
 
   test("live mode with an approval record and live keys is enabled", () => {
-    const availability = paymentAvailability(input({ mode: "live", liveApproved: true, sandboxKeys: { paystack: false, flutterwave: false } }));
+    const availability = paymentAvailability(
+      input({
+        mode: "live",
+        liveApproved: true,
+        sandboxKeys: { paystack: false, flutterwave: false },
+      }),
+    );
     expect(availability.enabled).toEqual(["paystack", "flutterwave"]);
   });
 
   test("live mode with sandbox keys is misconfigured, not silently sandbox", () => {
-    const availability = paymentAvailability(input({ mode: "live", liveApproved: true, sandboxKeys: { paystack: true, flutterwave: false } }));
+    const availability = paymentAvailability(
+      input({
+        mode: "live",
+        liveApproved: true,
+        sandboxKeys: { paystack: true, flutterwave: false },
+      }),
+    );
     expect(availability.providers[0]).toMatchObject({ state: "misconfigured", enabled: false });
     expect(availability.enabled).toEqual(["flutterwave"]);
   });
@@ -81,7 +123,9 @@ describe("provider availability", () => {
   test("a missing configuration never becomes ready", () => {
     const availability = paymentAvailability(input({ config: MISSING }));
     expect(availability.enabled).toEqual([]);
-    expect(availability.closedReason).toBe("No payment processor is configured yet, so checkout is closed.");
+    expect(availability.closedReason).toBe(
+      "No payment processor is configured yet, so checkout is closed.",
+    );
   });
 
   test("an undeterminable key type fails closed", () => {
@@ -96,7 +140,9 @@ describe("provider availability", () => {
       provider({ id: "flutterwave", state: "missing", detail: "Paste the keys." }),
     );
     const availability = paymentAvailability(input({ config: half }));
-    expect(availability.closedReason).toBe("A payment processor is partially configured, so checkout is closed.");
+    expect(availability.closedReason).toBe(
+      "A payment processor is partially configured, so checkout is closed.",
+    );
   });
 });
 
@@ -126,7 +172,9 @@ describe("checkout provider resolution", () => {
   });
 
   test("a direct split needs a processor that documents splits", () => {
-    const availability = paymentAvailability(input({ sandboxKeys: { paystack: false, flutterwave: true } }));
+    const availability = paymentAvailability(
+      input({ sandboxKeys: { paystack: false, flutterwave: true } }),
+    );
     const resolved = resolveCheckoutProvider({
       availability,
       currency: "GHS",

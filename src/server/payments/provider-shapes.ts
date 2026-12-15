@@ -47,7 +47,9 @@ export function paystackRecipientType(destination: ProviderDestination): string 
   return "ghipss";
 }
 
-export function buildPaystackRecipientBody(input: { destination: ProviderDestination }): Record<string, string> {
+export function buildPaystackRecipientBody(input: {
+  destination: ProviderDestination;
+}): Record<string, string> {
   return {
     type: paystackRecipientType(input.destination),
     name: input.destination.name,
@@ -166,7 +168,10 @@ export function buildFlutterwaveSubaccountBody(input: {
   splitValue: number;
   country: string;
 }): Record<string, unknown> {
-  if ((input.splitType === "percentage" && (input.splitValue < 0 || input.splitValue > 100)) || input.splitValue < 0) {
+  if (
+    (input.splitType === "percentage" && (input.splitValue < 0 || input.splitValue > 100)) ||
+    input.splitValue < 0
+  ) {
     throw new Error("flutterwave_split_invalid_value");
   }
   return {

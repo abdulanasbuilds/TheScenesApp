@@ -37,7 +37,12 @@ export type CreatorStatement = Readonly<{
   reservedMinor: number;
   /** Earned in total over the period covered by the journals passed in. */
   lifetimeEarnedMinor: number;
-  accounts: readonly Readonly<{ name: LedgerAccountName | string; label: string; balanceMinor: number; currency: SupportedCurrency }>[];
+  accounts: readonly Readonly<{
+    name: LedgerAccountName | string;
+    label: string;
+    balanceMinor: number;
+    currency: SupportedCurrency;
+  }>[];
   journals: readonly Readonly<{
     journalId: string;
     label: string;
@@ -77,10 +82,12 @@ const JOURNAL_LABELS: Readonly<Record<string, string>> = Object.freeze({
  * a creator who has not been paid yet. It is listed so a caller can distinguish "nothing yet" from
  * "the read failed", but an absent withdrawable balance is reported as zero, not as an error.
  */
-export function creatorStatement(input: Readonly<{
-  accounts: readonly BalanceInput[];
-  journals: readonly JournalInput[];
-}>): Omit<CreatorStatement, "summary"> {
+export function creatorStatement(
+  input: Readonly<{
+    accounts: readonly BalanceInput[];
+    journals: readonly JournalInput[];
+  }>,
+): Omit<CreatorStatement, "summary"> {
   const balances = new Map<string, BalanceInput>();
   for (const account of input.accounts) balances.set(account.slug.split(".")[0], account);
 
@@ -100,7 +107,8 @@ export function creatorStatement(input: Readonly<{
   const reservedMinor = read("creator_withdrawals_payable");
   // An account the ledger never opened carries no money, so it is not "missing" in a way that matters.
   const missingAccounts = missing.filter((slug) => slug !== "creator_withdrawals_payable");
-  const lifetimeEarnedMinor = Math.max(0, availableMinor) + Math.max(0, clearingMinor) + Math.max(0, reservedMinor);
+  const lifetimeEarnedMinor =
+    Math.max(0, availableMinor) + Math.max(0, clearingMinor) + Math.max(0, reservedMinor);
 
   const accounts = [...balances.values()]
     .filter((account) => CREATOR_LABELS[account.slug] !== undefined)
@@ -116,11 +124,16 @@ export function creatorStatement(input: Readonly<{
 
   const journals = input.journals.map((journal) => {
     // The creator's side of the journal is whichever line touched one of their accounts.
-    const own = journal.entries.find((entry) => CREATOR_LABELS[entry.accountCode.split(".")[1]] !== undefined);
+    const own = journal.entries.find(
+      (entry) => CREATOR_LABELS[entry.accountCode.split(".")[1]] !== undefined,
+    );
     const accountName = own ? own.accountCode.split(".")[1] : "";
     const amountMinor = own?.amountMinor ?? 0;
-    const direction: "in" | "out" | "internal" =
-      !own ? "internal" : own.side === "credit" ? "in" : "out";
+    const direction: "in" | "out" | "internal" = !own
+      ? "internal"
+      : own.side === "credit"
+        ? "in"
+        : "out";
     return Object.freeze({
       journalId: journal.journalId,
       label: JOURNAL_LABELS[journal.journalId.split(":")[0]] ?? "Ledger entry",

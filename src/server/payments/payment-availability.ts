@@ -15,7 +15,12 @@
  */
 
 import type { PaymentConfig, PaymentProviderId } from "./payment-config.server";
-import { evaluateCapability, type CapabilityDecision, type PaymentChannel, type PaymentsMode } from "./payment-capabilities";
+import {
+  evaluateCapability,
+  type CapabilityDecision,
+  type PaymentChannel,
+  type PaymentsMode,
+} from "./payment-capabilities";
 import { currencyRailCountry, normalizeCurrency } from "./payment-currency";
 
 export type ProviderAvailability = Readonly<{
@@ -50,10 +55,16 @@ export function providerAvailability(input: AvailabilityInput): readonly Provide
   return Object.freeze(
     input.config.providers.map((provider): ProviderAvailability => {
       if (input.mode === "fixture") {
-        return availability(provider.id, "mode_blocked", "Payments are running in fixture mode, so no processor is contacted.");
+        return availability(
+          provider.id,
+          "mode_blocked",
+          "Payments are running in fixture mode, so no processor is contacted.",
+        );
       }
-      if (provider.state === "missing") return availability(provider.id, "missing", provider.detail);
-      if (provider.state === "misconfigured") return availability(provider.id, "misconfigured", provider.detail);
+      if (provider.state === "missing")
+        return availability(provider.id, "missing", provider.detail);
+      if (provider.state === "misconfigured")
+        return availability(provider.id, "misconfigured", provider.detail);
 
       const sandbox = input.sandboxKeys[provider.id];
       if (sandbox === undefined) {
@@ -107,7 +118,9 @@ function availability(
 
 export function paymentAvailability(input: AvailabilityInput): PaymentAvailability {
   const providers = providerAvailability(input);
-  const enabled = providers.filter((provider) => provider.enabled).map((provider) => provider.provider);
+  const enabled = providers
+    .filter((provider) => provider.enabled)
+    .map((provider) => provider.provider);
   let closedReason: string | null = null;
   if (enabled.length === 0) {
     if (input.mode === "fixture") {
@@ -133,14 +146,16 @@ export function paymentAvailability(input: AvailabilityInput): PaymentAvailabili
  * The provider a checkout should use: the buyer's choice when it is enabled and capable, otherwise the
  * first enabled provider that can serve the sale. Returns null when nothing can take the payment.
  */
-export function resolveCheckoutProvider(input: Readonly<{
-  availability: PaymentAvailability;
-  currency: string;
-  preferred?: PaymentProviderId;
-  settlement: "direct_split" | "managed";
-  channels?: readonly PaymentChannel[];
-  payout?: "bank" | "mobile_money";
-}>): Readonly<{ provider: PaymentProviderId; decision: CapabilityDecision }> | null {
+export function resolveCheckoutProvider(
+  input: Readonly<{
+    availability: PaymentAvailability;
+    currency: string;
+    preferred?: PaymentProviderId;
+    settlement: "direct_split" | "managed";
+    channels?: readonly PaymentChannel[];
+    payout?: "bank" | "mobile_money";
+  }>,
+): Readonly<{ provider: PaymentProviderId; decision: CapabilityDecision }> | null {
   const currency = normalizeCurrency(input.currency);
   if (!currency) return null;
   const country = currencyRailCountry(currency);

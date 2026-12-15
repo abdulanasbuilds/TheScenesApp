@@ -39,7 +39,12 @@ describe("reconciliation", () => {
     });
     expect(report.balanced).toBe(true);
     expect(report.variances).toHaveLength(0);
-    expect(report.counts).toEqual({ processorRecords: 1, ledgerRecords: 1, matched: 1, variances: 0 });
+    expect(report.counts).toEqual({
+      processorRecords: 1,
+      ledgerRecords: 1,
+      matched: 1,
+      variances: 0,
+    });
     expect(report.totals.differenceMinor).toBe(0);
   });
 
@@ -72,7 +77,10 @@ describe("reconciliation", () => {
       processor: [],
       ledger: [ledger({ reference: "TSC-9" })],
     });
-    expect(report.variances[0]).toMatchObject({ kind: "missing_at_processor", correctiveAction: "query_provider" });
+    expect(report.variances[0]).toMatchObject({
+      kind: "missing_at_processor",
+      correctiveAction: "query_provider",
+    });
   });
 
   test("an amount the processor collected differently is reported with the signed difference", () => {
@@ -94,7 +102,10 @@ describe("reconciliation", () => {
       processor: [processor({ reference: "TSC-1", processorFeeMinor: 197 })],
       ledger: [ledger({ reference: "TSC-1", processorFeeMinor: 199 })],
     });
-    expect(report.variances[0]).toMatchObject({ kind: "fee_mismatch", correctiveAction: "post_journal" });
+    expect(report.variances[0]).toMatchObject({
+      kind: "fee_mismatch",
+      correctiveAction: "post_journal",
+    });
   });
 
   test("a payment the processor has not settled is a state mismatch", () => {
@@ -105,7 +116,10 @@ describe("reconciliation", () => {
       processor: [processor({ reference: "TSC-1", state: "pending" })],
       ledger: [ledger({ reference: "TSC-1" })],
     });
-    expect(report.variances[0]).toMatchObject({ kind: "state_mismatch", correctiveAction: "query_provider" });
+    expect(report.variances[0]).toMatchObject({
+      kind: "state_mismatch",
+      correctiveAction: "query_provider",
+    });
   });
 
   test("a duplicate ledger entry is flagged instead of summed", () => {
@@ -116,7 +130,10 @@ describe("reconciliation", () => {
       processor: [processor({ reference: "TSC-1" })],
       ledger: [ledger({ reference: "TSC-1" }), ledger({ reference: "TSC-1" })],
     });
-    expect(report.variances[0]).toMatchObject({ kind: "duplicate_in_ledger", correctiveAction: "manual_review" });
+    expect(report.variances[0]).toMatchObject({
+      kind: "duplicate_in_ledger",
+      correctiveAction: "manual_review",
+    });
   });
 
   test("a different currency is a variance, not silently ignored", () => {

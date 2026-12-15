@@ -29,12 +29,7 @@ import {
 // -------------------------------------------------------------------------------------------------
 
 export type LedgerAccountType =
-  | "asset"
-  | "liability"
-  | "equity"
-  | "revenue"
-  | "expense"
-  | "clearing";
+  "asset" | "liability" | "equity" | "revenue" | "expense" | "clearing";
 
 /**
  * What an account belongs to.
@@ -58,8 +53,7 @@ export type LedgerAccountRef = Readonly<{
   currency: SupportedCurrency;
 }>;
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
@@ -80,7 +74,9 @@ export function ledgerAccountCode(ref: LedgerAccountRef): string {
 /** Parses a canonical account code back into its parts; null when it is not canonical. */
 export function parseLedgerAccountCode(code: string): LedgerAccountRef | null {
   const match =
-    /^([a-z_]+)\.([a-z0-9_.]+)\.(platform|creator|customer|processor)(?:\.([^:]+))?:(\S+)$/.exec(code);
+    /^([a-z_]+)\.([a-z0-9_.]+)\.(platform|creator|customer|processor)(?:\.([^:]+))?:(\S+)$/.exec(
+      code,
+    );
   if (!match) return null;
   const [, type, slug, ownerKind, ownerId, symbol] = match;
   const currency = SUPPORTED_CURRENCIES.find((candidate) => currencySymbol(candidate) === symbol);
@@ -142,107 +138,109 @@ type AccountDefinition = Readonly<{
  * Names follow the settlement vocabulary of the payments industry (Paystack Split, Whop, Podia) so an
  * accountant can map them to a processor statement without translation.
  */
-export const CHART_OF_ACCOUNTS: Readonly<Record<LedgerAccountName, AccountDefinition>> = Object.freeze({
-  processor_cash: {
-    name: "processor_cash",
-    type: "asset",
-    ownerKind: "processor",
-    normalBalance: "debit",
-    description:
-      "Money sitting with the processor on the platform's behalf: collected but not yet settled, or held for creator withdrawals.",
-  },
-  creator_payable: {
-    name: "creator_payable",
-    type: "liability",
-    ownerKind: "creator",
-    normalBalance: "credit",
-    description: "Settled creator earnings available for withdrawal (platform-managed settlement).",
-  },
-  creator_unsettled: {
-    name: "creator_unsettled",
-    type: "liability",
-    ownerKind: "creator",
-    normalBalance: "credit",
-    description:
-      "Creator earnings that are earned but still inside the holding window and therefore not yet withdrawable.",
-  },
-  creator_withdrawals_payable: {
-    name: "creator_withdrawals_payable",
-    type: "liability",
-    ownerKind: "creator",
-    normalBalance: "credit",
-    description:
-      "Withdrawals reserved for a creator whose payout instruction failed or was rejected. An admin reissues or releases it; it is never withdrawn twice.",
-  },
-  platform_commission: {
-    name: "platform_commission",
-    type: "revenue",
-    ownerKind: "platform",
-    normalBalance: "credit",
-    description: "The Scenes' commission on a sale (percentage and/or fixed amount).",
-  },
-  platform_processing_revenue: {
-    name: "platform_processing_revenue",
-    type: "revenue",
-    ownerKind: "platform",
-    normalBalance: "credit",
-    description:
-      "The margin created when a disclosed customer-paid processing fee exceeds what the processor took.",
-  },
-  platform_momo_bearer_fee: {
-    name: "platform_momo_bearer_fee",
-    type: "revenue",
-    ownerKind: "platform",
-    normalBalance: "credit",
-    description:
-      "Covers the processor fee a Mobile Money channel charges the merchant, where the processor does not let the payer bear it. Only used when the provider documents the behaviour for that channel.",
-  },
-  customer_sales_tax_payable: {
-    name: "customer_sales_tax_payable",
-    type: "liability",
-    ownerKind: "customer",
-    normalBalance: "credit",
-    description:
-      "Tax collected from the buyer but not remitted (Ghana VAT, E-levy where applicable). Empty until a jurisdiction is enabled with a published rate.",
-  },
-  customer_refunds_payable: {
-    name: "customer_refunds_payable",
-    type: "liability",
-    ownerKind: "customer",
-    normalBalance: "credit",
-    description: "Refundable balance held in the processor account for a buyer after a refund.",
-  },
-  customer_chargeback: {
-    name: "customer_chargeback",
-    type: "asset",
-    ownerKind: "customer",
-    normalBalance: "debit",
-    description: "Disputed amount the processor has debited and not yet resolved.",
-  },
-  customer_unprocessed_payments: {
-    name: "customer_unprocessed_payments",
-    type: "liability",
-    ownerKind: "customer",
-    normalBalance: "credit",
-    description:
-      "A verified payment that could not be matched to an order. Held so nothing is silently kept, and surfaced for reconciliation.",
-  },
-  processor_fee_expense: {
-    name: "processor_fee_expense",
-    type: "expense",
-    ownerKind: "processor",
-    normalBalance: "debit",
-    description: "The processor's charge on a payment, recognised when it is incurred.",
-  },
-  processor_split_expense: {
-    name: "processor_split_expense",
-    type: "expense",
-    ownerKind: "processor",
-    normalBalance: "debit",
-    description:
-      "A settled direct split: the processor has already sent this part of the sale to the creator's own processor account.",
-  },
-});
+export const CHART_OF_ACCOUNTS: Readonly<Record<LedgerAccountName, AccountDefinition>> =
+  Object.freeze({
+    processor_cash: {
+      name: "processor_cash",
+      type: "asset",
+      ownerKind: "processor",
+      normalBalance: "debit",
+      description:
+        "Money sitting with the processor on the platform's behalf: collected but not yet settled, or held for creator withdrawals.",
+    },
+    creator_payable: {
+      name: "creator_payable",
+      type: "liability",
+      ownerKind: "creator",
+      normalBalance: "credit",
+      description:
+        "Settled creator earnings available for withdrawal (platform-managed settlement).",
+    },
+    creator_unsettled: {
+      name: "creator_unsettled",
+      type: "liability",
+      ownerKind: "creator",
+      normalBalance: "credit",
+      description:
+        "Creator earnings that are earned but still inside the holding window and therefore not yet withdrawable.",
+    },
+    creator_withdrawals_payable: {
+      name: "creator_withdrawals_payable",
+      type: "liability",
+      ownerKind: "creator",
+      normalBalance: "credit",
+      description:
+        "Withdrawals reserved for a creator whose payout instruction failed or was rejected. An admin reissues or releases it; it is never withdrawn twice.",
+    },
+    platform_commission: {
+      name: "platform_commission",
+      type: "revenue",
+      ownerKind: "platform",
+      normalBalance: "credit",
+      description: "The Scenes' commission on a sale (percentage and/or fixed amount).",
+    },
+    platform_processing_revenue: {
+      name: "platform_processing_revenue",
+      type: "revenue",
+      ownerKind: "platform",
+      normalBalance: "credit",
+      description:
+        "The margin created when a disclosed customer-paid processing fee exceeds what the processor took.",
+    },
+    platform_momo_bearer_fee: {
+      name: "platform_momo_bearer_fee",
+      type: "revenue",
+      ownerKind: "platform",
+      normalBalance: "credit",
+      description:
+        "Covers the processor fee a Mobile Money channel charges the merchant, where the processor does not let the payer bear it. Only used when the provider documents the behaviour for that channel.",
+    },
+    customer_sales_tax_payable: {
+      name: "customer_sales_tax_payable",
+      type: "liability",
+      ownerKind: "customer",
+      normalBalance: "credit",
+      description:
+        "Tax collected from the buyer but not remitted (Ghana VAT, E-levy where applicable). Empty until a jurisdiction is enabled with a published rate.",
+    },
+    customer_refunds_payable: {
+      name: "customer_refunds_payable",
+      type: "liability",
+      ownerKind: "customer",
+      normalBalance: "credit",
+      description: "Refundable balance held in the processor account for a buyer after a refund.",
+    },
+    customer_chargeback: {
+      name: "customer_chargeback",
+      type: "asset",
+      ownerKind: "customer",
+      normalBalance: "debit",
+      description: "Disputed amount the processor has debited and not yet resolved.",
+    },
+    customer_unprocessed_payments: {
+      name: "customer_unprocessed_payments",
+      type: "liability",
+      ownerKind: "customer",
+      normalBalance: "credit",
+      description:
+        "A verified payment that could not be matched to an order. Held so nothing is silently kept, and surfaced for reconciliation.",
+    },
+    processor_fee_expense: {
+      name: "processor_fee_expense",
+      type: "expense",
+      ownerKind: "processor",
+      normalBalance: "debit",
+      description: "The processor's charge on a payment, recognised when it is incurred.",
+    },
+    processor_split_expense: {
+      name: "processor_split_expense",
+      type: "expense",
+      ownerKind: "processor",
+      normalBalance: "debit",
+      description:
+        "A settled direct split: the processor has already sent this part of the sale to the creator's own processor account.",
+    },
+  });
 
 /** An account pinned to one provider (and optionally one country), used for processor-owned rows. */
 export function chartAccount(
@@ -251,12 +249,16 @@ export function chartAccount(
   owner?: { provider?: string; ownerId?: string | null },
 ): LedgerAccountRef {
   const definition = CHART_OF_ACCOUNTS[name];
-  const providerSuffix = definition.ownerKind === "processor" && owner?.provider ? `.${owner.provider}` : "";
+  const providerSuffix =
+    definition.ownerKind === "processor" && owner?.provider ? `.${owner.provider}` : "";
   return Object.freeze({
     type: definition.type,
     slug: `${definition.name}${providerSuffix}`,
     ownerKind: definition.ownerKind,
-    ownerId: definition.ownerKind === "platform" || definition.ownerKind === "processor" ? null : (owner?.ownerId ?? null),
+    ownerId:
+      definition.ownerKind === "platform" || definition.ownerKind === "processor"
+        ? null
+        : (owner?.ownerId ?? null),
     currency,
   });
 }
@@ -329,7 +331,10 @@ export function credit(account: LedgerAccountRef, amountMinor: number, memo?: st
 
 /** Total of one side, ignoring any validation error so callers can inspect both sides. */
 export function sumSide(entries: readonly LedgerEntry[], side: LedgerEntrySide): number {
-  return entries.reduce((total, entry) => (entry.side === side ? total + entry.amountMinor : total), 0);
+  return entries.reduce(
+    (total, entry) => (entry.side === side ? total + entry.amountMinor : total),
+    0,
+  );
 }
 
 /**

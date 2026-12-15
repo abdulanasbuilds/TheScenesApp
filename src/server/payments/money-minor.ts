@@ -23,7 +23,10 @@ export function majorToMinor(amountMajor: number): number {
   }
   const scaled = Math.round(amountMajor * 100);
   if (Math.abs(amountMajor * 100 - scaled) > 1e-6) {
-    throw new PublicAppError("VALIDATION", "The payment amount has more precision than the currency allows.");
+    throw new PublicAppError(
+      "VALIDATION",
+      "The payment amount has more precision than the currency allows.",
+    );
   }
   return scaled;
 }

@@ -58,25 +58,45 @@ export type ScheduleDecision =
  */
 export function validateSchedule(schedule: PayoutSchedule): void {
   if (!schedule.scheduleId) throw new SettlementError("invalid_amount", "A schedule needs an id.");
-  if (!Number.isInteger(schedule.maxAttempts) || schedule.maxAttempts < 0 || schedule.maxAttempts > 10) {
+  if (
+    !Number.isInteger(schedule.maxAttempts) ||
+    schedule.maxAttempts < 0 ||
+    schedule.maxAttempts > 10
+  ) {
     throw new SettlementError("invalid_amount", "maxAttempts must be between 0 and 10.");
   }
   switch (schedule.cadence) {
     case "daily":
       if (schedule.weekday !== null || schedule.dayOfMonth !== null) {
-        throw new SettlementError("invalid_amount", "A daily schedule takes no weekday or day of month.");
+        throw new SettlementError(
+          "invalid_amount",
+          "A daily schedule takes no weekday or day of month.",
+        );
       }
       return;
     case "weekly":
-      if (schedule.weekday === null || !Number.isInteger(schedule.weekday) || schedule.weekday < 1 || schedule.weekday > 7) {
-        throw new SettlementError("invalid_amount", "A weekly schedule needs a weekday from 1 to 7.");
+      if (
+        schedule.weekday === null ||
+        !Number.isInteger(schedule.weekday) ||
+        schedule.weekday < 1 ||
+        schedule.weekday > 7
+      ) {
+        throw new SettlementError(
+          "invalid_amount",
+          "A weekly schedule needs a weekday from 1 to 7.",
+        );
       }
       if (schedule.dayOfMonth !== null) {
         throw new SettlementError("invalid_amount", "A weekly schedule takes no day of month.");
       }
       return;
     case "monthly":
-      if (schedule.dayOfMonth === null || !Number.isInteger(schedule.dayOfMonth) || schedule.dayOfMonth < 1 || schedule.dayOfMonth > 28) {
+      if (
+        schedule.dayOfMonth === null ||
+        !Number.isInteger(schedule.dayOfMonth) ||
+        schedule.dayOfMonth < 1 ||
+        schedule.dayOfMonth > 28
+      ) {
         throw new SettlementError(
           "invalid_amount",
           "A monthly schedule needs a day from 1 to 28 so every month has it.",
@@ -88,11 +108,17 @@ export function validateSchedule(schedule: PayoutSchedule): void {
       return;
     case "manual":
       if (schedule.weekday !== null || schedule.dayOfMonth !== null) {
-        throw new SettlementError("invalid_amount", "A manual schedule takes no weekday or day of month.");
+        throw new SettlementError(
+          "invalid_amount",
+          "A manual schedule takes no weekday or day of month.",
+        );
       }
       return;
     default:
-      throw new SettlementError("invalid_amount", `Unknown payout cadence: ${String(schedule.cadence)}`);
+      throw new SettlementError(
+        "invalid_amount",
+        `Unknown payout cadence: ${String(schedule.cadence)}`,
+      );
   }
 }
 
@@ -124,7 +150,10 @@ export function isDueOn(schedule: PayoutSchedule, now: Date): boolean {
     case "weekly":
       return isoWeekday(now) === schedule.weekday;
     case "monthly":
-      return clampDayOfMonth(now.getUTCFullYear(), now.getUTCMonth(), schedule.dayOfMonth ?? 1) === now.getUTCDate();
+      return (
+        clampDayOfMonth(now.getUTCFullYear(), now.getUTCMonth(), schedule.dayOfMonth ?? 1) ===
+        now.getUTCDate()
+      );
     case "manual":
       return false;
   }
@@ -170,7 +199,10 @@ export function decideScheduleRun(input: ScheduleDecisionInput): ScheduleDecisio
     if (!input.manualRequest) return refusal("not_due", null);
   } else if (!isDueOn(schedule, now)) {
     return refusal("not_due", nextDueAt(schedule, now));
-  } else if (schedule.lastRunAt && windowIdFor(schedule, new Date(schedule.lastRunAt)) === windowIdFor(schedule, now)) {
+  } else if (
+    schedule.lastRunAt &&
+    windowIdFor(schedule, new Date(schedule.lastRunAt)) === windowIdFor(schedule, now)
+  ) {
     return refusal("already_ran", nextDueAt(schedule, now));
   }
 

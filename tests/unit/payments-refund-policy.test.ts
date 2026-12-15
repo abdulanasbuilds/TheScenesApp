@@ -47,10 +47,14 @@ describe("refund eligibility", () => {
   test("a course refunds in full for seven days only if it was not started", () => {
     const policy = "full_within_7d_no_consumption" as const;
     expect(
-      evaluateRefund(refundInput({ policyKind: policy, now: new Date("2027-01-10T10:00:00.000Z") })),
+      evaluateRefund(
+        refundInput({ policyKind: policy, now: new Date("2027-01-10T10:00:00.000Z") }),
+      ),
     ).toMatchObject({ allowed: true });
     expect(
-      evaluateRefund(refundInput({ policyKind: policy, now: new Date("2027-01-11T11:00:00.000Z") })),
+      evaluateRefund(
+        refundInput({ policyKind: policy, now: new Date("2027-01-11T11:00:00.000Z") }),
+      ),
     ).toMatchObject({ allowed: false, reason: "outside_window" });
     expect(evaluateRefund(refundInput({ policyKind: policy, consumed: true }))).toMatchObject({
       allowed: false,
@@ -62,10 +66,14 @@ describe("refund eligibility", () => {
     const policy = "full_before_start" as const;
     const startsAt = "2027-01-20T18:00:00.000Z";
     expect(
-      evaluateRefund(refundInput({ policyKind: policy, startsAt, now: new Date("2027-01-19T00:00:00.000Z") })),
+      evaluateRefund(
+        refundInput({ policyKind: policy, startsAt, now: new Date("2027-01-19T00:00:00.000Z") }),
+      ),
     ).toMatchObject({ allowed: true });
     expect(
-      evaluateRefund(refundInput({ policyKind: policy, startsAt, now: new Date("2027-01-20T18:00:00.000Z") })),
+      evaluateRefund(
+        refundInput({ policyKind: policy, startsAt, now: new Date("2027-01-20T18:00:00.000Z") }),
+      ),
     ).toMatchObject({ allowed: false, reason: "already_started" });
   });
 
@@ -77,11 +85,15 @@ describe("refund eligibility", () => {
   });
 
   test("never refunds more than is left on the order", () => {
-    expect(evaluateRefund(refundInput({ refundedMinor: 4_000, requestedMinor: 7_000 }))).toMatchObject({
+    expect(
+      evaluateRefund(refundInput({ refundedMinor: 4_000, requestedMinor: 7_000 })),
+    ).toMatchObject({
       allowed: false,
       reason: "amount_exceeds_remaining",
     });
-    expect(evaluateRefund(refundInput({ refundedMinor: 4_000, requestedMinor: 6_000 }))).toMatchObject({
+    expect(
+      evaluateRefund(refundInput({ refundedMinor: 4_000, requestedMinor: 6_000 })),
+    ).toMatchObject({
       allowed: true,
       amountMinor: 6_000,
     });
@@ -99,7 +111,10 @@ describe("refund eligibility", () => {
   });
 
   test("refuses a zero or fractional request", () => {
-    expect(evaluateRefund(refundInput({ requestedMinor: 0 }))).toMatchObject({ allowed: false, reason: "invalid_amount" });
+    expect(evaluateRefund(refundInput({ requestedMinor: 0 }))).toMatchObject({
+      allowed: false,
+      reason: "invalid_amount",
+    });
     expect(evaluateRefund(refundInput({ requestedMinor: 10.5 }))).toMatchObject({
       allowed: false,
       reason: "invalid_amount",

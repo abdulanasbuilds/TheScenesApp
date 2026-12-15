@@ -28,11 +28,7 @@ export type PaymentChannel = "card" | "mobile_money" | "bank" | "ussd" | "bank_t
 
 /** Product surface the payment is for. Each surface has its own settlement and refund defaults. */
 export type PaymentProductSurface =
-  | "course"
-  | "community_membership"
-  | "digital_product"
-  | "event_ticket"
-  | "platform_membership";
+  "course" | "community_membership" | "digital_product" | "event_ticket" | "platform_membership";
 
 export type ProviderCapability = Readonly<{
   provider: PaymentProviderId;
@@ -71,7 +67,13 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = Object.freez
     provider: "paystack",
     country: "GH",
     currency: "GHS",
-    channels: Object.freeze<PaymentChannel[]>(["card", "mobile_money", "bank", "ussd", "bank_transfer"]),
+    channels: Object.freeze<PaymentChannel[]>([
+      "card",
+      "mobile_money",
+      "bank",
+      "ussd",
+      "bank_transfer",
+    ]),
     collects: true,
     directSplit: true,
     managedSettlement: true,
@@ -213,7 +215,10 @@ export function evaluateCapability(query: CapabilityQuery): CapabilityDecision {
     );
   }
   if (query.payout === "bank" && !capability.payouts.bank) {
-    return reject("payout_rail_unsupported", `${query.provider} cannot pay out to a bank in ${currency}.`);
+    return reject(
+      "payout_rail_unsupported",
+      `${query.provider} cannot pay out to a bank in ${currency}.`,
+    );
   }
   if (query.payout === "mobile_money" && !capability.payouts.mobileMoney) {
     return reject(
@@ -226,7 +231,10 @@ export function evaluateCapability(query: CapabilityQuery): CapabilityDecision {
 }
 
 /** Monthly recurring billing is only offered where the provider documents recurring collection. */
-export function evaluateRecurring(provider: PaymentProviderId, currency: string): CapabilityDecision {
+export function evaluateRecurring(
+  provider: PaymentProviderId,
+  currency: string,
+): CapabilityDecision {
   const decision = evaluateCapability({ provider, country: "GH", currency, settlement: "managed" });
   if (!decision.allowed) return decision;
   if (!decision.capability.subscriptions.recurring) {
@@ -255,9 +263,11 @@ export function capabilityFor(
 ): ProviderCapability | null {
   const normalized = normalizeCurrency(currency);
   if (!normalized) return null;
-  return PROVIDER_CAPABILITIES.find(
-    (entry) => entry.provider === provider && entry.currency === normalized,
-  ) ?? null;
+  return (
+    PROVIDER_CAPABILITIES.find(
+      (entry) => entry.provider === provider && entry.currency === normalized,
+    ) ?? null
+  );
 }
 
 /**

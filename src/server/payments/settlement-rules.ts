@@ -11,10 +11,7 @@ import type { PaymentProductSurface } from "./payment-capabilities";
 
 /** Refund and cancellation policy attached to a product. */
 export type RefundPolicyKind =
-  | "full_before_start"
-  | "full_within_24h"
-  | "full_within_7d_no_consumption"
-  | "non_refundable";
+  "full_before_start" | "full_within_24h" | "full_within_7d_no_consumption" | "non_refundable";
 
 export type RefundPolicy = Readonly<{
   kind: RefundPolicyKind;
@@ -23,11 +20,7 @@ export type RefundPolicy = Readonly<{
 }>;
 
 export type PaymentProductKind =
-  | "course"
-  | "community_membership"
-  | "digital_product"
-  | "event_ticket"
-  | "platform_membership";
+  "course" | "community_membership" | "digital_product" | "event_ticket" | "platform_membership";
 /** The sales channels a product can be sold through, which decide the allowed payment channels. */
 export type ProductSettlementDefaults = Readonly<{
   surface: PaymentProductSurface;
@@ -238,12 +231,7 @@ export function canTransitionOrder(from: OrderState, to: OrderState): boolean {
  * finer-grained state the finance dashboard shows, from the order plus its refunds and disputes.
  */
 export type FinancialState =
-  | "pending"
-  | "paid"
-  | "partially_refunded"
-  | "refunded"
-  | "failed"
-  | "disputed";
+  "pending" | "paid" | "partially_refunded" | "refunded" | "failed" | "disputed";
 
 export function orderFinancialState(input: {
   status: OrderState;
@@ -283,7 +271,9 @@ export type VerificationPolicyResult =
       reason: "reference_mismatch" | "amount_mismatch" | "currency_mismatch" | "not_paid";
     }>;
 
-export function verifyPaymentAgainstOrder(input: VerificationPolicyInput): VerificationPolicyResult {
+export function verifyPaymentAgainstOrder(
+  input: VerificationPolicyInput,
+): VerificationPolicyResult {
   if (input.verifiedReference !== input.expectedReference) {
     return Object.freeze({ ok: false, reason: "reference_mismatch" });
   }

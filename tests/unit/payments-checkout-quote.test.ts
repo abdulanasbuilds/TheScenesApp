@@ -43,7 +43,9 @@ describe("checkout quote", () => {
     const quote = buildCheckoutQuote(base);
     expect(quote.refundPolicy.kind).toBe("full_within_7d_no_consumption");
     expect(quote.disclosures.join(" ")).toContain("Full refund within 7 days");
-    expect(quote.disclosures.join(" ")).toContain("pays the creator after a short settlement window");
+    expect(quote.disclosures.join(" ")).toContain(
+      "pays the creator after a short settlement window",
+    );
   });
 
   test("a direct split quote tells the buyer the money does not stay with the platform", () => {
@@ -100,7 +102,11 @@ describe("checkout quote", () => {
 
 describe("money helpers", () => {
   test("splits instalments without losing a minor unit", () => {
-    expect(splitInstalments(10_199)).toEqual({ count: 2, perInstalmentMinor: 5_099, remainderMinor: 5_100 });
+    expect(splitInstalments(10_199)).toEqual({
+      count: 2,
+      perInstalmentMinor: 5_099,
+      remainderMinor: 5_100,
+    });
     expect(() => splitInstalments(0)).toThrow(QuoteError);
   });
 

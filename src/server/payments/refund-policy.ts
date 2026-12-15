@@ -14,26 +14,22 @@
 import type { RefundPolicyKind } from "./settlement-rules";
 
 export type RefundRequestState =
-  | "requested"
-  | "approved"
-  | "processing"
-  | "refunded"
-  | "refused"
-  | "failed";
+  "requested" | "approved" | "processing" | "refunded" | "refused" | "failed";
 
 /**
  * How a refund request may move. `refunded` and `refused` are terminal; a `failed` provider refund is
  * retried as a *new* attempt rather than reopening a terminal refusal.
  */
-export const REFUND_STATE_TRANSITIONS: Readonly<Record<RefundRequestState, readonly RefundRequestState[]>> =
-  Object.freeze({
-    requested: Object.freeze<RefundRequestState[]>(["approved", "refused"]),
-    approved: Object.freeze<RefundRequestState[]>(["processing", "refused"]),
-    processing: Object.freeze<RefundRequestState[]>(["refunded", "failed"]),
-    failed: Object.freeze<RefundRequestState[]>(["processing", "refused"]),
-    refunded: Object.freeze<RefundRequestState[]>([]),
-    refused: Object.freeze<RefundRequestState[]>([]),
-  });
+export const REFUND_STATE_TRANSITIONS: Readonly<
+  Record<RefundRequestState, readonly RefundRequestState[]>
+> = Object.freeze({
+  requested: Object.freeze<RefundRequestState[]>(["approved", "refused"]),
+  approved: Object.freeze<RefundRequestState[]>(["processing", "refused"]),
+  processing: Object.freeze<RefundRequestState[]>(["refunded", "failed"]),
+  failed: Object.freeze<RefundRequestState[]>(["processing", "refused"]),
+  refunded: Object.freeze<RefundRequestState[]>([]),
+  refused: Object.freeze<RefundRequestState[]>([]),
+});
 
 export function canTransitionRefund(from: RefundRequestState, to: RefundRequestState): boolean {
   return REFUND_STATE_TRANSITIONS[from].includes(to);
@@ -103,7 +99,10 @@ export function evaluateRefund(input: RefundEligibilityInput): RefundEligibility
     case "full_before_start": {
       const startsAt = input.startsAt ? Date.parse(input.startsAt) : Number.NaN;
       if (Number.isFinite(startsAt) && input.now.getTime() >= startsAt) {
-        return refuse("already_started", "This event has already started, so tickets are no longer refundable.");
+        return refuse(
+          "already_started",
+          "This event has already started, so tickets are no longer refundable.",
+        );
       }
       break;
     }
@@ -112,7 +111,10 @@ export function evaluateRefund(input: RefundEligibilityInput): RefundEligibility
         return refuse("outside_window", "The 24-hour refund window for this purchase has passed.");
       }
       if (input.consumed) {
-        return refuse("product_consumed", "You have already used this purchase, so it is no longer refundable.");
+        return refuse(
+          "product_consumed",
+          "You have already used this purchase, so it is no longer refundable.",
+        );
       }
       break;
     }
@@ -121,7 +123,10 @@ export function evaluateRefund(input: RefundEligibilityInput): RefundEligibility
         return refuse("outside_window", "The 7-day refund window for this course has passed.");
       }
       if (input.consumed) {
-        return refuse("product_consumed", "You have started this course, so it is no longer refundable.");
+        return refuse(
+          "product_consumed",
+          "You have started this course, so it is no longer refundable.",
+        );
       }
       break;
     }
@@ -178,7 +183,10 @@ export function canTransitionDispute(from: DisputeState, to: DisputeState): bool
  * merchant; missing it usually loses the dispute automatically.
  */
 export const DISPUTE_RESPONSE_WINDOWS: Readonly<
-  Record<DisputeProvider, Readonly<{ hours: number; maxResponses: number; selfService: boolean; note: string }>>
+  Record<
+    DisputeProvider,
+    Readonly<{ hours: number; maxResponses: number; selfService: boolean; note: string }>
+  >
 > = Object.freeze({
   paystack: Object.freeze({
     hours: 16,

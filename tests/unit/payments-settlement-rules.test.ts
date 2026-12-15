@@ -20,9 +20,13 @@ describe("product settlement defaults", () => {
 
   test("a downloadable product and a course follow their own refund policy", () => {
     expect(PRODUCT_SETTLEMENT_DEFAULTS.digital_product.refundPolicy.kind).toBe("full_within_24h");
-    expect(PRODUCT_SETTLEMENT_DEFAULTS.course.refundPolicy.kind).toBe("full_within_7d_no_consumption");
+    expect(PRODUCT_SETTLEMENT_DEFAULTS.course.refundPolicy.kind).toBe(
+      "full_within_7d_no_consumption",
+    );
     expect(PRODUCT_SETTLEMENT_DEFAULTS.event_ticket.refundPolicy.kind).toBe("full_before_start");
-    expect(PRODUCT_SETTLEMENT_DEFAULTS.platform_membership.refundPolicy.kind).toBe("non_refundable");
+    expect(PRODUCT_SETTLEMENT_DEFAULTS.platform_membership.refundPolicy.kind).toBe(
+      "non_refundable",
+    );
   });
 
   test("commerce product kinds map onto a surface", () => {
@@ -64,7 +68,11 @@ describe("releasable earnings", () => {
   });
 
   test("ignores an unparsable settlement date rather than releasing it", () => {
-    const result = selectReleasableEarnings([{ settledAt: "not-a-date", payableMinor: 500 }], 7, now);
+    const result = selectReleasableEarnings(
+      [{ settledAt: "not-a-date", payableMinor: 500 }],
+      7,
+      now,
+    );
     expect(result.eligibleMinor).toBe(0);
     expect(result.stillHoldingMinor).toBe(0);
   });

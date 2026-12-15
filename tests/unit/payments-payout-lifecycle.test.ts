@@ -49,7 +49,12 @@ describe("payout attempts", () => {
   });
 
   test("an ambiguous first call is never re-sent, it is escalated", () => {
-    const decision = decidePayoutAttempt({ ...base, state: "pending", ambiguous: true, attempts: 0 });
+    const decision = decidePayoutAttempt({
+      ...base,
+      state: "pending",
+      ambiguous: true,
+      attempts: 0,
+    });
     expect(decision.action).toBe("escalate");
     expect(decision.sendMoney).toBe(false);
     expect(decision.detail).toContain("provider dashboard");

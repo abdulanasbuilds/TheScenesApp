@@ -32,7 +32,9 @@ function actionsIn(sql: string): Set<string> {
 }
 
 describe("the ledger migration exists and is ordered last", () => {
-  const files = readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith(".sql")).sort();
+  const files = readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
 
   test("the ledger migration is present", () => {
     expect(files).toContain(LEDGER_MIGRATION);
@@ -40,7 +42,9 @@ describe("the ledger migration exists and is ordered last", () => {
 
   test("the payments migrations apply after everything they extend", () => {
     const index = files.indexOf(LEDGER_MIGRATION);
-    expect(index).toBeGreaterThan(files.indexOf("20261214180000_mvp_0038_commerce_payout_destinations.sql"));
+    expect(index).toBeGreaterThan(
+      files.indexOf("20261214180000_mvp_0038_commerce_payout_destinations.sql"),
+    );
     // Later payments migrations must sort after the ledger, which creates the vocabulary they reuse.
     for (const file of files.slice(index)) {
       expect(file.startsWith("20261215") || file.startsWith("20261216")).toBe(true);
@@ -67,7 +71,9 @@ describe("ledger invariants are enforced in the database, not only in code", () 
   });
 
   test("amounts must be positive integers in minor units", () => {
-    expect(sql).toMatch(/constraint payment_ledger_lines_amount_positive check \(amount_minor > 0\)/);
+    expect(sql).toMatch(
+      /constraint payment_ledger_lines_amount_positive check \(amount_minor > 0\)/,
+    );
     expect(sql).toMatch(/bigint/);
   });
 
@@ -86,7 +92,9 @@ describe("ledger invariants are enforced in the database, not only in code", () 
     expect(sql).toMatch(
       /grant execute on function public\.payment_post_journal\([^)]*\) to service_role;/,
     );
-    expect(sql).not.toMatch(/grant execute on function public\.payment_post_journal[^;]*to authenticated/);
+    expect(sql).not.toMatch(
+      /grant execute on function public\.payment_post_journal[^;]*to authenticated/,
+    );
   });
 
   test("every money-moving function is security definer with an empty search path", () => {
@@ -128,15 +136,23 @@ describe("ledger invariants are enforced in the database, not only in code", () 
 
   test("client roles can only read their own workspace", () => {
     expect(sql).toMatch(/list_workspace_ledger_accounts/);
-    expect(sql).toMatch(/private\.is_workspace_member\(p_workspace_id, array\['owner', 'admin', 'editor', 'viewer'\]\)/);
-    expect(sql).toMatch(/grant execute on function public\.list_workspace_ledger_accounts\(uuid\) to authenticated;/);
+    expect(sql).toMatch(
+      /private\.is_workspace_member\(p_workspace_id, array\['owner', 'admin', 'editor', 'viewer'\]\)/,
+    );
+    expect(sql).toMatch(
+      /grant execute on function public\.list_workspace_ledger_accounts\(uuid\) to authenticated;/,
+    );
   });
 
   test("the audit vocabulary is extended without dropping an existing action", () => {
     const vocabulary = sql.slice(sql.indexOf("audit_events_action_values"));
     const added = actionsIn(vocabulary);
-    const previousSql = statements(readFileSync(join(MIGRATIONS_DIR, "20261214170000_mvp_0037_commerce.sql"), "utf8"));
-    const previous = actionsIn(previousSql.slice(previousSql.indexOf("audit_events_action_values")));
+    const previousSql = statements(
+      readFileSync(join(MIGRATIONS_DIR, "20261214170000_mvp_0037_commerce.sql"), "utf8"),
+    );
+    const previous = actionsIn(
+      previousSql.slice(previousSql.indexOf("audit_events_action_values")),
+    );
 
     // Nothing is removed: every action an earlier writer used is still allowed.
     for (const action of previous) expect(added.has(action)).toBe(true);
@@ -162,7 +178,10 @@ describe("hosted migrations have not been applied from this branch", () => {
     if (coverage.includes("mvp_0041")) {
       // Applying a migration to a hosted environment is a separately approved action. If this fails,
       // the approval must be recorded in docs/DECISIONS.md before the note is changed.
-      const decisions = readFileSync(join(import.meta.dir, "..", "..", "docs", "DECISIONS.md"), "utf8");
+      const decisions = readFileSync(
+        join(import.meta.dir, "..", "..", "docs", "DECISIONS.md"),
+        "utf8",
+      );
       expect(decisions).toMatch(/mvp_0041/);
     }
   });

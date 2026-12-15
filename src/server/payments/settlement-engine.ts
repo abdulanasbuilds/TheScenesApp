@@ -113,7 +113,10 @@ export function planSettlement(request: SettlementRequest): SettlementPlan {
     commission.percentBasisPoints < 0 ||
     commission.percentBasisPoints > 10_000
   ) {
-    throw new SettlementError("invalid_commission", "The commission rate is not a valid percentage.");
+    throw new SettlementError(
+      "invalid_commission",
+      "The commission rate is not a valid percentage.",
+    );
   }
   if (!Number.isInteger(commission.fixedMinor) || commission.fixedMinor < 0) {
     throw new SettlementError("invalid_commission", "The fixed commission must be a whole amount.");
@@ -189,9 +192,13 @@ export function planSettlement(request: SettlementRequest): SettlementPlan {
 
   if (holding) {
     if (!Number.isInteger(holding.days) || holding.days < 0 || holding.days > 90) {
-      throw new SettlementError("invalid_holding", "The holding window must be between 0 and 90 days.");
+      throw new SettlementError(
+        "invalid_holding",
+        "The holding window must be between 0 and 90 days.",
+      );
     }
-    if (holding.days > 0) notes.push(`Creator earnings become withdrawable after ${holding.days} day(s).`);
+    if (holding.days > 0)
+      notes.push(`Creator earnings become withdrawable after ${holding.days} day(s).`);
   }
 
   const creatorNetMinor = buyerTotalMinor - fees.processorFeeMinor - commissionMinor;
@@ -208,7 +215,9 @@ export function planSettlement(request: SettlementRequest): SettlementPlan {
     );
   }
 
-  notes.push("Platform-managed settlement: the creator payable is a ledger liability released on payout.");
+  notes.push(
+    "Platform-managed settlement: the creator payable is a ledger liability released on payout.",
+  );
 
   return Object.freeze({
     __settlement: "managed" as const,
