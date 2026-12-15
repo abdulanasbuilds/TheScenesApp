@@ -145,6 +145,31 @@ export type PayoutPort = Readonly<{
     reason: string;
     actorKind: "scheduler" | "creator" | "admin";
   }): Promise<Readonly<{ ok: boolean; code?: string }>>;
+  /**
+   * Write the payout attempt down *before* the transfer leaves, so an interrupted request is a row to
+   * reconcile rather than a question. Returns `payout_in_flight` when one is already open.
+   */
+  openAttempt(input: {
+    workspaceId: string;
+    requestedBy: string;
+    amountMinor: number;
+    feeMinor: number;
+    feeBearer: "creator" | "platform";
+    currency: SupportedCurrency;
+    provider: PaymentProviderId;
+    destinationType: "bank" | "mobile_money";
+    destinationLabel: string;
+    destinationId: string | null;
+    scheduleId: string | null;
+    reference: string;
+  }): Promise<Readonly<{ ok: boolean; payoutId?: string; code?: string }>>;
+  /** Record what the processor answered about an attempt. */
+  settleAttempt(input: {
+    payoutId: string;
+    status: "processing" | "paid" | "failed" | "cancelled";
+    providerReference: string | null;
+    reason: string;
+  }): Promise<Readonly<{ ok: boolean; code?: string }>>;
   createRestriction(input: {
     workspaceId: string | null;
     buyerId: string | null;
@@ -514,6 +539,8 @@ function refundOutcome(code: RefundOutcome["code"], detail: string): RefundOutco
 // -------------------------------------------------------------------------------------------------
 
 export type PayoutDestinationInput = Readonly<{
+  /** The saved destination row, so the payout is linked to what the creator verified. */
+  id: string;
   type: "bank" | "mobile_money";
   name: string;
   accountNumber: string;
@@ -526,6 +553,8 @@ export type PayoutRunInput = Readonly<{
   workspaceId: string;
   provider: PaymentProviderId;
   currency: SupportedCurrency;
+  /** The person the withdrawal is recorded against; the workspace owner for an automatic run. */
+  requestedBy: string;
   schedule: Readonly<{
     id: string;
     cadence: "daily" | "weekly" | "monthly" | "manual";
@@ -676,6 +705,36 @@ export async function runScheduledPayout(
   const split = splitWithdrawal({ amountMinor: available, feeMinor, bearer: "creator" });
   const sendMinor = split.creatorReceivesMinor;
 
+  // The attempt is written down *before* the transfer. If this process dies between the two calls, the
+  // open attempt is what tells the next run — and a person — that money may already be on its way.
+  const reference = payoutReference(`${windowKey}:${input.workspaceId}`, 1);
+  const attempt = await ports.payouts.openAttempt({
+    workspaceId: input.workspaceId,
+    requestedBy: input.requestedBy,
+    amountMinor: sendMinor,
+    feeMinor,
+    feeBearer: "creator",
+    currency: input.currency,
+    provider: input.provider,
+    destinationType: destination.type,
+    destinationLabel: destination.name,
+    destinationId: destination.id,
+    scheduleId: input.schedule.id,
+    reference,
+  });
+  if (!attempt.ok || !attempt.payoutId) {
+    return runOutcome(
+      attempt.code === "payout_in_flight" ? "blocked" : "skipped",
+      attempt.code === "payout_in_flight"
+        ? "A withdrawal from this account is still being processed, so nothing new was sent."
+        : "This payout could not be recorded, so nothing was sent.",
+      0,
+      0,
+      null,
+      windowKey,
+    );
+  }
+
   // The window is claimed before the transfer: a repeated tick for the same window is refused here.
   const claimed = await ports.payouts.recordRun({
     scheduleId: input.schedule.id,
@@ -683,7 +742,7 @@ export async function runScheduledPayout(
     windowKey,
     outcome: "started",
     amountMinor: sendMinor,
-    payoutId: null,
+    payoutId: attempt.payoutId,
     reason: "scheduled",
     actorKind: "scheduler",
   });
@@ -698,7 +757,6 @@ export async function runScheduledPayout(
     );
   }
 
-  const reference = payoutReference(`sched-${windowKey}-${input.workspaceId}`, 1);
   let transfer: Readonly<{ providerReference: string; status: "processing" | "paid" | "failed" }>;
   try {
     transfer = await ports.providerFor(input.provider).payout({
@@ -712,17 +770,18 @@ export async function runScheduledPayout(
       amountMinor: sendMinor,
       currency: input.currency,
       reason: "The Scenes creator payout",
-      reference,
+      reference: attempt.payoutId,
     });
   } catch {
-    // The request may or may not have reached the processor. It is NOT retried with a new reference.
+    // The request may or may not have reached the processor. The attempt stays open on purpose: it is
+    // reconciled against the processor before anything else is sent, never retried with a new reference.
     await ports.payouts.recordRun({
       scheduleId: input.schedule.id,
       workspaceId: input.workspaceId,
       windowKey,
       outcome: "blocked",
       amountMinor: sendMinor,
-      payoutId: null,
+      payoutId: attempt.payoutId,
       reason: "transfer_outcome_unknown",
       actorKind: "scheduler",
     });
@@ -731,10 +790,17 @@ export async function runScheduledPayout(
       "The processor did not confirm the withdrawal, so it will be checked before anything else is sent.",
       sendMinor,
       feeMinor,
-      null,
+      attempt.payoutId,
       windowKey,
     );
   }
+
+  await ports.payouts.settleAttempt({
+    payoutId: attempt.payoutId,
+    status: transfer.status,
+    providerReference: transfer.providerReference,
+    reason: "provider-answer",
+  });
 
   if (transfer.status === "failed") {
     await ports.payouts.recordRun({
@@ -743,7 +809,7 @@ export async function runScheduledPayout(
       windowKey,
       outcome: "completed",
       amountMinor: 0,
-      payoutId: null,
+      payoutId: attempt.payoutId,
       reason: "transfer_failed",
       actorKind: "scheduler",
     });

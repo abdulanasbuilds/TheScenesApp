@@ -40,6 +40,7 @@ type Harness = {
   transfers: { reference: string; amountMinor: number }[];
   providerRefunds: { amountMinor: number }[];
   orderRefunds: { amountMinor: number }[];
+  attempts: { payoutId: string; reference: string; settled: string | null }[];
 };
 
 function harness(
@@ -51,6 +52,7 @@ function harness(
     transferThrows?: boolean;
     refundStatus?: "processed" | "pending" | "failed";
     claimOk?: boolean;
+    attemptInFlight?: boolean;
   } = {},
 ): Harness {
   const state: Harness = {
@@ -60,6 +62,7 @@ function harness(
     transfers: [],
     providerRefunds: [],
     orderRefunds: [],
+    attempts: [],
     ports: undefined as unknown as PaymentsPorts,
   };
 
@@ -107,6 +110,17 @@ function harness(
     payouts: {
       async openAttempts() {
         return [];
+      },
+      async openAttempt(input) {
+        if (options.attemptInFlight) return { ok: false, code: "payout_in_flight" };
+        const payoutId = `payout-${state.attempts.length + 1}`;
+        state.attempts.push({ payoutId, reference: input.reference, settled: null });
+        return { ok: true, payoutId };
+      },
+      async settleAttempt(input) {
+        const attempt = state.attempts.find((entry) => entry.payoutId === input.payoutId);
+        if (attempt) attempt.settled = input.status;
+        return { ok: true };
       },
       async recordRun(input) {
         state.runs.push({
@@ -313,6 +327,7 @@ describe("refunding a sale", () => {
 describe("scheduled payouts", () => {
   const baseInput = {
     workspaceId: ORDER.workspaceId,
+    requestedBy: ORDER.buyerId,
     provider: "paystack" as const,
     currency: "GHS" as const,
     schedule: {
@@ -330,6 +345,7 @@ describe("scheduled payouts", () => {
       lastRunAt: null,
     },
     destination: {
+      id: "55555555-5555-4555-8555-555555555555",
       type: "mobile_money" as const,
       name: "Ama Mensah",
       accountNumber: "0244000000",
@@ -437,5 +453,31 @@ describe("scheduled payouts", () => {
 
     expect(result.outcome).toBe("blocked");
     expect(result.amountMinor).toBe(0);
+  });
+
+  test("the attempt is written down before the transfer, and settled after it", async () => {
+    const h = harness();
+    await runScheduledPayout(h.ports, baseInput);
+
+    expect(h.attempts).toHaveLength(1);
+    expect(h.attempts[0]!.settled).toBe("paid");
+  });
+
+  test("an interrupted transfer leaves its attempt open instead of forgotten", async () => {
+    const h = harness({ transferThrows: true });
+    const result = await runScheduledPayout(h.ports, baseInput);
+
+    expect(h.attempts).toHaveLength(1);
+    // Open on purpose: the next run must ask the processor what happened, not send again.
+    expect(h.attempts[0]!.settled).toBeNull();
+    expect(result.payoutId).toBe("payout-1");
+  });
+
+  test("a withdrawal already in flight stops a second one before any network call", async () => {
+    const h = harness({ attemptInFlight: true });
+    const result = await runScheduledPayout(h.ports, baseInput);
+
+    expect(result.outcome).toBe("blocked");
+    expect(h.transfers).toHaveLength(0);
   });
 });

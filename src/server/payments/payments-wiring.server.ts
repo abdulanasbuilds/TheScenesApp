@@ -204,6 +204,17 @@ export function createPorts(
         }
         return toPort(result);
       },
+      async openAttempt(input) {
+        const result = await payments.createPayoutAttempt({ ...input, requestId: requestId() });
+        if (!result.ok) {
+          return { ok: false, ...(result.code ? { code: result.code } : {}) };
+        }
+        return { ok: true, ...(result.payoutId ? { payoutId: result.payoutId } : {}) };
+      },
+      async settleAttempt(input) {
+        const result = await payments.settlePayoutAttempt({ ...input, requestId: requestId() });
+        return toPort(result);
+      },
       async createRestriction(input) {
         const result = await payments.createRestriction({ ...input, requestId: requestId() });
         return toPort(result);
@@ -310,13 +321,26 @@ export async function payoutCreator(
     });
   }
 
-  const [accounts, restrictions, attempts, destinations, openDisputes] = await Promise.all([
-    payments.ledgerAccounts(workspaceId),
-    payments.activeRestrictions(workspaceId),
-    payments.openPayoutAttempts(workspaceId),
-    payments.destinations(workspaceId),
-    payments.openDisputeCount({ workspaceId, orderId: null }),
-  ]);
+  const [accounts, restrictions, attempts, destinations, openDisputes, requestedBy] =
+    await Promise.all([
+      payments.ledgerAccounts(workspaceId),
+      payments.activeRestrictions(workspaceId),
+      payments.openPayoutAttempts(workspaceId),
+      payments.destinations(workspaceId),
+      payments.openDisputeCount({ workspaceId, orderId: null }),
+      payments.workspaceOwnerId(workspaceId),
+    ]);
+
+  if (!requestedBy) {
+    return Object.freeze({
+      outcome: "blocked" as const,
+      detail: "This workspace has no owner to record the withdrawal against.",
+      amountMinor: 0,
+      feeMinor: 0,
+      payoutId: null,
+      windowKey: "none",
+    } satisfies PayoutRunOutcome);
+  }
 
   const destination = destinations.find((entry) => entry.id === schedule.destination?.id) ?? null;
   const now = new Date();
@@ -362,6 +386,7 @@ export async function payoutCreator(
 
   const input: PayoutRunInput = {
     workspaceId,
+    requestedBy,
     provider: destination?.provider ?? "paystack",
     currency: destination?.currency ?? "GHS",
     schedule: {
@@ -380,6 +405,7 @@ export async function payoutCreator(
     },
     destination: destination
       ? {
+          id: destination.id,
           type: destination.destinationType,
           name: destination.accountName,
           accountNumber: destination.accountNumber,

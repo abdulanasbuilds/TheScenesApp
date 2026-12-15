@@ -1084,6 +1084,23 @@ export class PaymentsRepository {
     return toResult(data);
   }
 
+  /**
+   * The person who owns a workspace. A payout row records who asked for it, and an automatic payout
+   * records the owner, so a withdrawal always traces back to a real account.
+   */
+  async workspaceOwnerId(workspaceId: string): Promise<string | null> {
+    const { data, error } = await this.client
+      .from("workspace_memberships")
+      .select("user_id, role, created_at")
+      .eq("workspace_id", workspaceId)
+      .eq("role", "owner")
+      .order("created_at")
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return nullableStr((data as Row | null)?.user_id);
+  }
+
   async openPayoutAttempts(workspaceId: string): Promise<PayoutAttemptRow[]> {
     const { data, error } = await this.client
       .from("commerce_payouts")
