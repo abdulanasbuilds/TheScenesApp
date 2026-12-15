@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { PublicAppError } from "../../features/shared/safe-handler";
 import { readRuntimeEnv, type RuntimeEnvSource } from "../runtime-env.server";
+import { majorToMinor, minorToMajor } from "./money-minor";
 import {
   isPaymentProviderReady,
   readPaymentConfig,
@@ -121,20 +122,10 @@ export class PaymentProviderError extends Error {
 // -------------------------------------------------------------------------------------------------
 
 /** Flutterwave charges in major units; convert the platform's integer minor units to a 2-dp value. */
-export function minorToMajor(amountMinor: number): number {
-  if (!Number.isFinite(amountMinor) || amountMinor < 0) {
-    throw new PublicAppError("VALIDATION", "The payment amount is invalid.");
-  }
-  return Math.round(amountMinor) / 100;
-}
+export { minorToMajor };
 
 /** Flutterwave reports major units; convert back to integer minor units exactly. */
-export function majorToMinor(amountMajor: number): number {
-  if (!Number.isFinite(amountMajor) || amountMajor < 0) {
-    throw new PublicAppError("VALIDATION", "The payment amount is invalid.");
-  }
-  return Math.round(amountMajor * 100);
-}
+export { majorToMinor };
 
 export function normalizePaystackStatus(value: unknown): VerifiedPaymentStatus {
   const status = String(value ?? "").toLowerCase();
