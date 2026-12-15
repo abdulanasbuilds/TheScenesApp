@@ -802,6 +802,37 @@ grant execute on function public.payment_set_refund_state(uuid, text, text, text
 -- 10b. Settlement configuration, provider accounts and quotes (creator callers).
 -- ------------------------------------------------------------------------------------------------
 
+-- The commission a plan guarantees the platform. A product may be sold at a higher commission than its
+-- plan, never a lower one, so a stale configuration or a hand-edited row cannot undercut the plan the
+-- creator is billed for. Unknown plan codes take the strictest (highest) floor.
+create or replace function private.payment_plan_floor_bps(p_plan_code text)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_plan_code
+    when 'studio' then 200
+    when 'creator' then 500
+    when 'free' then 1000
+    else 1000
+  end;
+$$;
+
+revoke all on function private.payment_plan_floor_bps(text) from public;
+
+-- The commission ceiling: the platform never takes so much that the creator is left with nothing.
+create or replace function private.payment_commission_ceiling_bps()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 9000;
+$$;
+
+revoke all on function private.payment_commission_ceiling_bps() from public;
+
 -- Save the settlement configuration for a product, or the workspace default when `p_product_id` is
 -- null. Caller-bound: the workspace must be one the caller may manage.
 create or replace function public.payment_save_settlement_config(
@@ -844,6 +875,25 @@ begin
      where id = p_product_id and workspace_id = p_workspace_id
   ) then
     return jsonb_build_object('ok', false, 'code', 'product_not_found');
+  end if;
+  if p_settlement_method is not null and p_settlement_method not in ('managed', 'direct_split') then
+    return jsonb_build_object('ok', false, 'code', 'invalid_settlement_method');
+  end if;
+  -- The floor moves with the plan, and the check is here rather than in the browser: a configuration
+  -- below the plan rate would let a creator sell at a rate the platform does not offer.
+  if coalesce(p_commission_bps, 1000) < private.payment_plan_floor_bps(coalesce(p_plan_code, 'free')) then
+    return jsonb_build_object('ok', false, 'code', 'below_plan_floor');
+  end if;
+  if coalesce(p_commission_bps, 1000) > private.payment_commission_ceiling_bps() then
+    return jsonb_build_object('ok', false, 'code', 'above_platform_ceiling');
+  end if;
+  if coalesce(p_commission_flat_minor, 0) < 0 then
+    return jsonb_build_object('ok', false, 'code', 'invalid_commission');
+  end if;
+  -- Absorbing a fee is the creator paying the processor out of their own share. Sending it directly to
+  -- the creator while absorbing it is contradictory, so the pair is refused instead of resolved.
+  if p_settlement_method = 'direct_split' and coalesce(p_processing_fee_mode, 'absorbed') = 'absorbed' then
+    return jsonb_build_object('ok', false, 'code', 'fee_mode_conflict');
   end if;
 
   insert into private.payment_settlement_configs as c (

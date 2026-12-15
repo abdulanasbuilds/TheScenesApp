@@ -100,6 +100,40 @@ describe("settlement configuration is constrained", () => {
     expect(sql).toMatch(/create unique index payment_settlement_configs_workspace_default_idx/);
   });
 
+  test("a saved configuration cannot undercut the plan it is sold on", () => {
+    expect(sql).toMatch(/create or replace function private\.payment_plan_floor_bps/);
+    expect(sql).toMatch(/when 'studio' then 200/);
+    expect(sql).toMatch(/when 'creator' then 500/);
+    expect(sql).toMatch(/else 1000/);
+    expect(sql).toMatch(
+      /coalesce\(p_commission_bps, 1000\) < private\.payment_plan_floor_bps\(coalesce\(p_plan_code, 'free'\)\)/,
+    );
+    expect(sql).toContain("'below_plan_floor'");
+    expect(sql).toMatch(
+      /coalesce\(p_commission_bps, 1000\) > private\.payment_commission_ceiling_bps\(\)/,
+    );
+  });
+
+  test("the viewer-facing plan floor and the database floor are the same numbers", async () => {
+    const { PLAN_COMMISSIONS } = await import("../../src/server/payments/commission-policy");
+    const floor = sql.match(/function private\.payment_plan_floor_bps[\s\S]*?\$\$;/)?.[0] ?? "";
+    expect(floor.length).toBeGreaterThan(0);
+    for (const [code, plan] of Object.entries(PLAN_COMMISSIONS)) {
+      expect(floor).toContain(`when '${code}' then ${plan.commissionBps}`);
+    }
+    // An unknown plan is never cheaper than the strictest known one.
+    const floors = Object.values(PLAN_COMMISSIONS).map((plan) => plan.commissionBps);
+    expect(floor).toContain(`else ${Math.max(...floors)}`);
+  });
+
+  test("a contradictory settlement pair is refused, not resolved silently", () => {
+    expect(sql).toMatch(
+      /p_settlement_method = 'direct_split' and coalesce\(p_processing_fee_mode, 'absorbed'\) = 'absorbed'/,
+    );
+    expect(sql).toContain("'fee_mode_conflict'");
+    expect(sql).toContain("'invalid_settlement_method'");
+  });
+
   test("a quote's totals must add up in the database itself", () => {
     expect(sql).toMatch(/total_minor = base_minor \+ customer_fee_minor/);
     expect(sql).toMatch(
