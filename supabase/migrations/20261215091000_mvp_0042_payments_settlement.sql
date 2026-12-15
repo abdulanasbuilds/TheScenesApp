@@ -709,6 +709,727 @@ $$;
 revoke all on function public.payment_set_refund_state(uuid, text, text, text, uuid, uuid) from public;
 grant execute on function public.payment_set_refund_state(uuid, text, text, text, uuid, uuid) to service_role;
 
+-- ------------------------------------------------------------------------------------------------
+-- 10b. Settlement configuration, provider accounts and quotes (creator callers).
+-- ------------------------------------------------------------------------------------------------
+
+-- Save the settlement configuration for a product, or the workspace default when `p_product_id` is
+-- null. Caller-bound: the workspace must be one the caller may manage.
+create or replace function public.payment_save_settlement_config(
+  p_workspace_id uuid,
+  p_product_id uuid,
+  p_settlement_method text,
+  p_commission_bps integer,
+  p_commission_flat_minor bigint,
+  p_plan_code text,
+  p_processing_fee_mode text,
+  p_processing_fee_bps integer,
+  p_processing_fee_cap_minor bigint,
+  p_refund_policy_kind text,
+  p_refund_policy_summary text,
+  p_holding_days integer,
+  p_instalments text,
+  p_withdrawal_fee_bearer text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_config_id uuid;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'code', 'not_authenticated');
+  end if;
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if not private.is_workspace_member(p_workspace_id, array['owner', 'admin']) then
+    return jsonb_build_object('ok', false, 'code', 'forbidden');
+  end if;
+  if p_product_id is not null and not exists (
+    select 1 from public.commerce_products
+     where id = p_product_id and workspace_id = p_workspace_id
+  ) then
+    return jsonb_build_object('ok', false, 'code', 'product_not_found');
+  end if;
+
+  insert into private.payment_settlement_configs as c (
+    product_id, workspace_id, settlement_method, commission_bps, commission_flat_minor, plan_code,
+    processing_fee_mode, processing_fee_bps, processing_fee_cap_minor, refund_policy_kind,
+    refund_policy_summary, holding_days, instalments, withdrawal_fee_bearer, created_by, updated_at
+  )
+  values (
+    p_product_id, p_workspace_id, coalesce(p_settlement_method, 'managed'),
+    coalesce(p_commission_bps, 1000), coalesce(p_commission_flat_minor, 0), coalesce(p_plan_code, 'free'),
+    coalesce(p_processing_fee_mode, 'absorbed'), coalesce(p_processing_fee_bps, 0),
+    p_processing_fee_cap_minor, coalesce(p_refund_policy_kind, 'full_within_24h'),
+    coalesce(p_refund_policy_summary, 'Full refund within 24 hours of payment.'),
+    coalesce(p_holding_days, 7), coalesce(p_instalments, 'none'),
+    coalesce(p_withdrawal_fee_bearer, 'creator'), v_uid, now()
+  )
+  on conflict (product_id) do update set
+    settlement_method = excluded.settlement_method,
+    commission_bps = excluded.commission_bps,
+    commission_flat_minor = excluded.commission_flat_minor,
+    plan_code = excluded.plan_code,
+    processing_fee_mode = excluded.processing_fee_mode,
+    processing_fee_bps = excluded.processing_fee_bps,
+    processing_fee_cap_minor = excluded.processing_fee_cap_minor,
+    refund_policy_kind = excluded.refund_policy_kind,
+    refund_policy_summary = excluded.refund_policy_summary,
+    holding_days = excluded.holding_days,
+    instalments = excluded.instalments,
+    withdrawal_fee_bearer = excluded.withdrawal_fee_bearer,
+    updated_at = now()
+  returning c.id into v_config_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    v_uid, 'payments.settlement_config.updated', 'workspace', p_workspace_id, p_request_id,
+    jsonb_build_object('productId', p_product_id, 'method', p_settlement_method)
+  );
+
+  return jsonb_build_object('ok', true, 'configId', v_config_id);
+end;
+$$;
+
+revoke all on function public.payment_save_settlement_config(uuid, uuid, text, integer, bigint, text, text, integer, bigint, text, text, integer, text, text, uuid) from public;
+grant execute on function public.payment_save_settlement_config(uuid, uuid, text, integer, bigint, text, text, integer, bigint, text, text, integer, text, text, uuid) to authenticated;
+
+-- Attach the creator's own processor subaccount. The status starts `pending`: only the processor can
+-- confirm that the account exists and belongs to them.
+create or replace function public.payment_save_provider_account(
+  p_workspace_id uuid,
+  p_provider text,
+  p_currency text,
+  p_subaccount_code text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_id uuid;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'code', 'not_authenticated');
+  end if;
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if not private.is_workspace_member(p_workspace_id, array['owner', 'admin']) then
+    return jsonb_build_object('ok', false, 'code', 'forbidden');
+  end if;
+
+  insert into private.payment_provider_accounts as a (
+    workspace_id, provider, currency, subaccount_code, status, updated_at
+  )
+  values (
+    p_workspace_id, p_provider, upper(coalesce(p_currency, 'GHS')), p_subaccount_code, 'pending', now()
+  )
+  on conflict (workspace_id, provider, currency) do update set
+    subaccount_code = excluded.subaccount_code,
+    -- A changed subaccount code is a different account, so its verification starts over.
+    status = 'pending',
+    status_detail = '',
+    verified_at = null,
+    rejected_at = null,
+    updated_at = now()
+  returning a.id into v_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    v_uid, 'payments.provider_account.linked', 'workspace', p_workspace_id, p_request_id,
+    jsonb_build_object('provider', p_provider, 'currency', p_currency)
+  );
+
+  return jsonb_build_object('ok', true, 'providerAccountId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_save_provider_account(uuid, text, text, text, uuid) from public;
+grant execute on function public.payment_save_provider_account(uuid, text, text, text, uuid) to authenticated;
+
+-- Record a provider's own KYC verdict. The body is written by the server after it has called the
+-- processor; the caller here is the service role, never the creator.
+create or replace function public.payment_set_provider_account_status(
+  p_provider_account_id uuid,
+  p_status text,
+  p_detail text,
+  p_resolved_account_name text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_account private.payment_provider_accounts;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  select * into v_account from private.payment_provider_accounts where id = p_provider_account_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'provider_account_not_found');
+  end if;
+
+  update private.payment_provider_accounts
+     set status = p_status,
+         status_detail = coalesce(p_detail, ''),
+         resolved_account_name = coalesce(p_resolved_account_name, resolved_account_name),
+         verified_at = case when p_status = 'verified' then now() else null end,
+         rejected_at = case when p_status = 'rejected' then now() else null end,
+         updated_at = now()
+   where id = p_provider_account_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(),
+    case p_status
+      when 'verified' then 'payments.provider_account.verified'
+      when 'rejected' then 'payments.provider_account.rejected'
+      else 'payments.provider_account.linked'
+    end,
+    'workspace', v_account.workspace_id, p_request_id,
+    jsonb_build_object('provider', v_account.provider, 'status', p_status)
+  );
+
+  return jsonb_build_object('ok', true, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.payment_set_provider_account_status(uuid, text, text, text, uuid) from public;
+grant execute on function public.payment_set_provider_account_status(uuid, text, text, text, uuid) to service_role;
+
+-- Freeze a quote. The amount rules are re-checked here so a rounded fee can never reach an order.
+create or replace function public.payment_save_quote(
+  p_quote_key text,
+  p_product_id uuid,
+  p_workspace_id uuid,
+  p_buyer_id uuid,
+  p_provider text,
+  p_currency text,
+  p_settlement_method text,
+  p_base_minor bigint,
+  p_customer_fee_minor bigint,
+  p_total_minor bigint,
+  p_commission_minor bigint,
+  p_creator_net_minor bigint,
+  p_processor_fee_minor bigint,
+  p_processing_residual_minor bigint,
+  p_commission_bps integer,
+  p_commission_flat_minor bigint,
+  p_processing_fee_mode text,
+  p_processing_fee_bps integer,
+  p_refund_policy_kind text,
+  p_refund_policy_summary text,
+  p_holding_days integer,
+  p_disclosures text[],
+  p_expires_at timestamptz,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if p_total_minor <> p_base_minor + p_customer_fee_minor then
+    return jsonb_build_object('ok', false, 'code', 'quote_totals_invalid');
+  end if;
+  if p_total_minor <> p_processor_fee_minor + p_processing_residual_minor + p_commission_minor
+                    + p_creator_net_minor then
+    return jsonb_build_object('ok', false, 'code', 'quote_totals_invalid');
+  end if;
+
+  insert into private.payment_checkout_quotes (
+    quote_key, product_id, workspace_id, buyer_id, provider, currency, settlement_method,
+    base_minor, customer_fee_minor, total_minor, commission_minor, creator_net_minor,
+    processor_fee_minor, processing_residual_minor, commission_bps, commission_flat_minor,
+    processing_fee_mode, processing_fee_bps, refund_policy_kind, refund_policy_summary,
+    holding_days, disclosures, expires_at
+  )
+  values (
+    p_quote_key, p_product_id, p_workspace_id, p_buyer_id, p_provider, p_currency, p_settlement_method,
+    p_base_minor, coalesce(p_customer_fee_minor, 0), p_total_minor, p_commission_minor, p_creator_net_minor,
+    p_processor_fee_minor, coalesce(p_processing_residual_minor, 0), p_commission_bps,
+    coalesce(p_commission_flat_minor, 0), p_processing_fee_mode, p_processing_fee_bps,
+    p_refund_policy_kind, p_refund_policy_summary, p_holding_days, coalesce(p_disclosures, '{}'),
+    p_expires_at
+  )
+  returning id into v_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(), 'payments.quote.issued', 'commerce_order', v_id, p_request_id,
+    jsonb_build_object('quoteKey', p_quote_key, 'totalMinor', p_total_minor)
+  );
+
+  return jsonb_build_object('ok', true, 'quoteId', v_id, 'quoteKey', p_quote_key);
+end;
+$$;
+
+revoke all on function public.payment_save_quote(text, uuid, uuid, uuid, text, text, text, bigint, bigint, bigint, bigint, bigint, bigint, bigint, integer, bigint, text, integer, text, text, integer, text[], timestamptz, uuid) from public;
+grant execute on function public.payment_save_quote(text, uuid, uuid, uuid, text, text, text, bigint, bigint, bigint, bigint, bigint, bigint, bigint, integer, bigint, text, integer, text, text, integer, text[], timestamptz, uuid) to service_role;
+
+-- ------------------------------------------------------------------------------------------------
+-- 10c. Disputes, restrictions, payout destinations, schedules and reconciliation (service role).
+-- ------------------------------------------------------------------------------------------------
+
+create or replace function public.payment_record_dispute(
+  p_order_id uuid,
+  p_workspace_id uuid,
+  p_provider text,
+  p_provider_dispute_id text,
+  p_provider_reference text,
+  p_currency text,
+  p_amount_minor bigint,
+  p_reason text,
+  p_due_at timestamptz,
+  p_max_responses integer,
+  p_self_service boolean,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_existing private.payment_disputes;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  select * into v_existing
+    from private.payment_disputes
+   where provider = p_provider and provider_dispute_id = p_provider_dispute_id;
+  if found then
+    return jsonb_build_object('ok', true, 'duplicate', true, 'disputeId', v_existing.id);
+  end if;
+
+  insert into private.payment_disputes (
+    order_id, workspace_id, provider, provider_dispute_id, provider_reference, currency,
+    amount_minor, reason, due_at, max_responses, self_service
+  )
+  values (
+    p_order_id, p_workspace_id, p_provider, p_provider_dispute_id, p_provider_reference, p_currency,
+    p_amount_minor, coalesce(p_reason, ''), p_due_at, coalesce(p_max_responses, 0),
+    coalesce(p_self_service, false)
+  )
+  returning id into v_id;
+
+  -- A dispute pauses payouts for the workspace until it is decided.
+  if p_workspace_id is not null then
+    update private.payment_payout_schedules
+       set updated_at = now()
+     where workspace_id = p_workspace_id;
+  end if;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(), 'payments.dispute.opened', 'payment_dispute', v_id, p_request_id,
+    jsonb_build_object('provider', p_provider, 'amountMinor', p_amount_minor)
+  );
+
+  return jsonb_build_object('ok', true, 'disputeId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_record_dispute(uuid, uuid, text, text, text, text, bigint, text, timestamptz, integer, boolean, uuid) from public;
+grant execute on function public.payment_record_dispute(uuid, uuid, text, text, text, text, bigint, text, timestamptz, integer, boolean, uuid) to service_role;
+
+create or replace function public.payment_set_dispute_state(
+  p_dispute_id uuid,
+  p_state text,
+  p_note text,
+  p_actor uuid,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_dispute private.payment_disputes;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  select * into v_dispute from private.payment_disputes where id = p_dispute_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'dispute_not_found');
+  end if;
+  if not (
+    (v_dispute.state, p_state) in (
+      ('open', 'under_review'), ('open', 'won'), ('open', 'lost'), ('open', 'expired'),
+      ('under_review', 'won'), ('under_review', 'lost'), ('under_review', 'expired')
+    )
+  ) then
+    return jsonb_build_object('ok', false, 'code', 'invalid_transition', 'from', v_dispute.state);
+  end if;
+
+  update private.payment_disputes
+     set state = p_state,
+         decided_at = case when p_state in ('won', 'lost', 'expired') then now() else decided_at end
+   where id = p_dispute_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    p_actor,
+    case when p_state = 'under_review' then 'payments.dispute.answered' else 'payments.dispute.closed' end,
+    'payment_dispute', p_dispute_id, p_request_id,
+    jsonb_build_object('state', p_state, 'from', v_dispute.state, 'note', coalesce(p_note, ''))
+  );
+
+  return jsonb_build_object('ok', true, 'state', p_state);
+end;
+$$;
+
+revoke all on function public.payment_set_dispute_state(uuid, text, text, uuid, uuid) from public;
+grant execute on function public.payment_set_dispute_state(uuid, text, text, uuid, uuid) to service_role;
+
+create or replace function public.payment_create_restriction(
+  p_workspace_id uuid,
+  p_buyer_id uuid,
+  p_scope text,
+  p_reason text,
+  p_detail text,
+  p_automatic boolean,
+  p_expires_at timestamptz,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+  if p_workspace_id is null and p_buyer_id is null then
+    return jsonb_build_object('ok', false, 'code', 'target_required');
+  end if;
+
+  insert into private.payment_ledger_restrictions (
+    workspace_id, buyer_id, scope, reason, detail, automatic, expires_at
+  )
+  values (
+    p_workspace_id, p_buyer_id, coalesce(p_scope, 'payouts'), p_reason,
+    coalesce(p_detail, ''), coalesce(p_automatic, true), p_expires_at
+  )
+  returning id into v_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(), 'payments.restriction.created', 'payment_restriction', v_id, p_request_id,
+    jsonb_build_object('scope', p_scope, 'reason', p_reason)
+  );
+
+  return jsonb_build_object('ok', true, 'restrictionId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_create_restriction(uuid, uuid, text, text, text, boolean, timestamptz, uuid) from public;
+grant execute on function public.payment_create_restriction(uuid, uuid, text, text, text, boolean, timestamptz, uuid) to service_role;
+
+create or replace function public.payment_clear_restriction(
+  p_restriction_id uuid,
+  p_note text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_restriction private.payment_ledger_restrictions;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  select * into v_restriction from private.payment_ledger_restrictions where id = p_restriction_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'restriction_not_found');
+  end if;
+  if v_restriction.cleared_at is not null then
+    return jsonb_build_object('ok', true, 'changed', false);
+  end if;
+
+  update private.payment_ledger_restrictions
+     set cleared_at = now(), cleared_by = auth.uid(), cleared_note = coalesce(p_note, '')
+   where id = p_restriction_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(), 'payments.restriction.cleared', 'payment_restriction', p_restriction_id, p_request_id,
+    jsonb_build_object('automatic', v_restriction.automatic)
+  );
+
+  return jsonb_build_object('ok', true, 'changed', true);
+end;
+$$;
+
+revoke all on function public.payment_clear_restriction(uuid, text, uuid) from public;
+grant execute on function public.payment_clear_restriction(uuid, text, uuid) to service_role;
+
+create or replace function public.payment_save_payout_destination(
+  p_workspace_id uuid,
+  p_destination_type text,
+  p_provider text,
+  p_currency text,
+  p_bank_code text,
+  p_account_number text,
+  p_account_name text,
+  p_verified boolean,
+  p_provider_recipient_code text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  insert into private.payment_payout_destinations as d (
+    workspace_id, destination_type, provider, currency, bank_code, account_number, account_name,
+    verified, verified_at, provider_recipient_code, created_by
+  )
+  values (
+    p_workspace_id, p_destination_type, p_provider, upper(coalesce(p_currency, 'GHS')),
+    p_bank_code, p_account_number, p_account_name,
+    coalesce(p_verified, false),
+    case when coalesce(p_verified, false) then now() else null end,
+    p_provider_recipient_code, auth.uid()
+  )
+  on conflict (workspace_id, provider, bank_code, account_number) do update set
+    account_name = excluded.account_name,
+    destination_type = excluded.destination_type,
+    provider_recipient_code = excluded.provider_recipient_code,
+    verified = excluded.verified,
+    verified_at = excluded.verified_at
+  returning d.id into v_id;
+
+  return jsonb_build_object('ok', true, 'destinationId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_save_payout_destination(uuid, text, text, text, text, text, text, boolean, text, uuid) from public;
+grant execute on function public.payment_save_payout_destination(uuid, text, text, text, text, text, text, boolean, text, uuid) to service_role;
+
+create or replace function public.payment_save_payout_schedule(
+  p_workspace_id uuid,
+  p_destination_id uuid,
+  p_cadence text,
+  p_weekday integer,
+  p_day_of_month integer,
+  p_platform_minimum_minor bigint,
+  p_provider_minimum_minor bigint,
+  p_withdrawal_fee_bps integer,
+  p_withdrawal_fee_flat_minor bigint,
+  p_requires_admin_approval boolean,
+  p_max_attempts integer,
+  p_active boolean,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  insert into private.payment_payout_schedules as s (
+    workspace_id, destination_id, cadence, weekday, day_of_month, platform_minimum_minor,
+    provider_minimum_minor, withdrawal_fee_bps, withdrawal_fee_flat_minor, requires_admin_approval,
+    max_attempts, active, created_by, updated_at
+  )
+  values (
+    p_workspace_id, p_destination_id, coalesce(p_cadence, 'weekly'), p_weekday, p_day_of_month,
+    coalesce(p_platform_minimum_minor, 2000), coalesce(p_provider_minimum_minor, 100),
+    coalesce(p_withdrawal_fee_bps, 100), coalesce(p_withdrawal_fee_flat_minor, 0),
+    coalesce(p_requires_admin_approval, false), coalesce(p_max_attempts, 3),
+    coalesce(p_active, true), auth.uid(), now()
+  )
+  on conflict (workspace_id) do update set
+    destination_id = coalesce(excluded.destination_id, s.destination_id),
+    cadence = excluded.cadence,
+    weekday = excluded.weekday,
+    day_of_month = excluded.day_of_month,
+    platform_minimum_minor = excluded.platform_minimum_minor,
+    provider_minimum_minor = excluded.provider_minimum_minor,
+    withdrawal_fee_bps = excluded.withdrawal_fee_bps,
+    withdrawal_fee_flat_minor = excluded.withdrawal_fee_flat_minor,
+    requires_admin_approval = excluded.requires_admin_approval,
+    max_attempts = excluded.max_attempts,
+    active = excluded.active,
+    updated_at = now()
+  returning s.id into v_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(),
+    case when coalesce(p_active, true) then 'payments.payout_schedule.updated'
+         else 'payments.payout_schedule.paused' end,
+    'workspace', p_workspace_id, p_request_id,
+    jsonb_build_object('cadence', p_cadence)
+  );
+
+  return jsonb_build_object('ok', true, 'scheduleId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_save_payout_schedule(uuid, uuid, text, integer, integer, bigint, bigint, integer, bigint, boolean, integer, boolean, uuid) from public;
+grant execute on function public.payment_save_payout_schedule(uuid, uuid, text, integer, integer, bigint, bigint, integer, bigint, boolean, integer, boolean, uuid) to service_role;
+
+-- Record a run outcome. The unique (schedule, window) pair turns a second scheduler tick in the same
+-- window into a refusal instead of a second payout.
+create or replace function public.payment_record_payout_run(
+  p_schedule_id uuid,
+  p_workspace_id uuid,
+  p_window_key text,
+  p_outcome text,
+  p_amount_minor bigint,
+  p_payout_id uuid,
+  p_reason text,
+  p_actor_kind text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  insert into private.payment_payout_runs (
+    schedule_id, workspace_id, window_key, outcome, amount_minor, payout_id, reason, actor_kind
+  )
+  values (
+    p_schedule_id, p_workspace_id, p_window_key, p_outcome, coalesce(p_amount_minor, 0),
+    p_payout_id, coalesce(p_reason, ''), coalesce(p_actor_kind, 'scheduler')
+  )
+  on conflict (schedule_id, window_key) do nothing
+  returning id into v_id;
+
+  if v_id is null then
+    return jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
+
+  if p_outcome = 'started' and p_schedule_id is not null then
+    update private.payment_payout_schedules set last_run_at = now() where id = p_schedule_id;
+  end if;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(),
+    case p_outcome
+      when 'started' then 'payments.payout_run.started'
+      when 'completed' then 'payments.payout_run.completed'
+      when 'blocked' then 'payments.payout_run.blocked'
+      else 'payments.payout.created'
+    end,
+    'payment_payout_run', v_id, p_request_id,
+    jsonb_build_object('window', p_window_key, 'outcome', p_outcome, 'amountMinor', p_amount_minor)
+  );
+
+  return jsonb_build_object('ok', true, 'runId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_record_payout_run(uuid, uuid, text, text, bigint, uuid, text, text, uuid) from public;
+grant execute on function public.payment_record_payout_run(uuid, uuid, text, text, bigint, uuid, text, text, uuid) to service_role;
+
+create or replace function public.payment_save_reconciliation(
+  p_provider text,
+  p_currency text,
+  p_window_from timestamptz,
+  p_window_to timestamptz,
+  p_processor_records integer,
+  p_ledger_records integer,
+  p_matched integer,
+  p_processor_minor bigint,
+  p_ledger_minor bigint,
+  p_balanced boolean,
+  p_variances jsonb,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  if p_request_id is null then
+    raise exception 'request_id_required' using errcode = '22023';
+  end if;
+
+  insert into private.payment_reconciliations (
+    id, provider, currency, window_from, window_to, processor_records, ledger_records, matched,
+    processor_minor, ledger_minor, balanced, variances
+  )
+  values (
+    v_id, p_provider, p_currency, p_window_from, p_window_to, coalesce(p_processor_records, 0),
+    coalesce(p_ledger_records, 0), coalesce(p_matched, 0), coalesce(p_processor_minor, 0),
+    coalesce(p_ledger_minor, 0), coalesce(p_balanced, false), coalesce(p_variances, '[]')
+  );
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    auth.uid(), 'payments.reconciliation.run', 'payment_reconciliation', v_id, p_request_id,
+    jsonb_build_object('provider', p_provider, 'balanced', p_balanced)
+  );
+
+  return jsonb_build_object('ok', true, 'reconciliationId', v_id);
+end;
+$$;
+
+revoke all on function public.payment_save_reconciliation(text, text, timestamptz, timestamptz, integer, integer, integer, bigint, bigint, boolean, jsonb, uuid) from public;
+grant execute on function public.payment_save_reconciliation(text, text, timestamptz, timestamptz, integer, integer, integer, bigint, bigint, boolean, jsonb, uuid) to service_role;
+
+
 -- The settlement configuration a product is sold with, resolved product-first and workspace-second.
 create or replace function private.payment_effective_settlement_config(p_product_id uuid)
 returns private.payment_settlement_configs

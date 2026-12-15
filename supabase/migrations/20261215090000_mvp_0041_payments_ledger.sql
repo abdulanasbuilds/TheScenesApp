@@ -134,6 +134,9 @@ create table private.payment_ledger_journals (
   source_kind text not null,
   source_id text not null,
   currency text not null,
+  -- The workspace whose money the journal moves; null for a platform-level posting (payout of platform
+  -- revenue, reconciliation adjustment). It is what scopes a creator's ledger read to their own rows.
+  workspace_id uuid references public.workspaces (id) on delete cascade,
   description text not null default '',
   posted_at timestamptz not null default now(),
   posted_by uuid,
@@ -268,7 +271,7 @@ create or replace function public.payment_post_journal(
   p_source_id text,
   p_currency text,
   p_lines jsonb,
-  p_description text,
+  p_workspace_id uuid,
   p_request_id uuid
 )
 returns jsonb
@@ -306,11 +309,11 @@ begin
   end if;
 
   insert into private.payment_ledger_journals (
-    journal_key, source_kind, source_id, currency, description, posted_by, request_id
+    journal_key, source_kind, source_id, currency, workspace_id, posted_by, request_id
   )
   values (
-    p_journal_key, p_source_kind, p_source_id, v_currency,
-    coalesce(p_description, ''), auth.uid(), p_request_id
+    p_journal_key, p_source_kind, p_source_id, v_currency, p_workspace_id,
+    auth.uid(), p_request_id
   )
   returning id into v_journal_id;
 
@@ -466,6 +469,7 @@ begin
     from (
       select jsonb_build_object(
         'journalKey', j.journal_key,
+        'journalId', j.id,
         'sourceKind', j.source_kind,
         'sourceId', j.source_id,
         'currency', j.currency,
@@ -473,6 +477,7 @@ begin
         'postedAt', j.posted_at,
         'lines', jsonb_agg(
           jsonb_build_object(
+            'accountCode', a.account_code,
             'code', a.account_code,
             'side', l.side,
             'amountMinor', l.amount_minor,
@@ -483,12 +488,7 @@ begin
         from private.payment_ledger_journals j
         join private.payment_ledger_lines l on l.journal_id = j.id
         join private.payment_ledger_accounts a on a.id = l.account_id
-       where j.id in (
-         select distinct l2.journal_id
-           from private.payment_ledger_lines l2
-           join private.payment_ledger_accounts a2 on a2.id = l2.account_id
-          where a2.owner_kind = 'creator' and a2.owner_id = p_workspace_id
-       )
+       where j.workspace_id = p_workspace_id
        group by j.id, j.journal_key, j.source_kind, j.source_id, j.currency, j.description, j.posted_at
        order by j.posted_at desc
        limit v_limit
