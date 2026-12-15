@@ -55,6 +55,33 @@ run because the suite is skipped outside `supabase-staging`):
    issued. The server-side `not_authenticated` denial for an authenticated-but-unauthorised
    caller remains covered by `supabase/tests/0003_rls_matrix_test.sql` and `0005_commands_test.sql`.
 
+## Blocked: real-time and live-session hosted suites
+
+`e2e/connected-realtime.spec.ts` and `e2e/connected-live-sessions.spec.ts` are gated to
+`VITE_DATA_MODE=supabase-local` and drive the **real signup flow**, expecting an account to be
+signed in immediately (`e2e/helpers.ts`, `registerConnectedUser`).
+
+They cannot run against hosting as configured:
+
+- The staging project requires **email confirmation** (signup returns no session).
+- Email sending **is** configured (ADR-043): the auth log shows a real send attempt —
+  `gomail: could not send email 1: 550 "Invalid 'to' field. Please use our testing email address
+  instead of domains like 'example.com'"`. The provider rejects test domains (`example.com`,
+  and by extension `test.invalid`), which is correct provider behaviour, not a product bug.
+
+Consequently a `@test.invalid` signup cannot get an immediate session, so these two suites are
+skipped rather than run hosted. To run them end to end, either:
+
+- turn **off** "Confirm email" for the staging project (Auth → Providers → Email) and re-run with
+  the gates relaxed to allow `supabase-staging`; or
+- start the local Supabase stack (Docker/Podman) and run them in `supabase-local` mode, which is
+  what the suites were written for.
+
+Neither is possible from the available tooling here (no auth-config tool; no Docker/Podman), so
+this is a manual step for the founder. The product code path is correct: `auth.service.server.ts`
+returns `confirmationRequired: true` when no session is issued, and `register.tsx` shows
+"Check your email".
+
 ## Removing the staging seed
 
 The seed uses fixed IDs, so it can be reversed with a single delete in FK order:
