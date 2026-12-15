@@ -462,7 +462,6 @@ create index payment_ledger_restrictions_active_idx
 -- ------------------------------------------------------------------------------------------------
 -- 9. Reconciliation runs.
 -- ------------------------------------------------------------------------------------------------
-
 create table private.payment_reconciliations (
   id uuid primary key default gen_random_uuid(),
   provider text not null,
@@ -491,7 +490,96 @@ create index payment_reconciliations_open_idx
   where resolved_at is null;
 
 -- ------------------------------------------------------------------------------------------------
--- 10. Service-role writers.
+-- 10. Verified-payment fulfilment.
+--
+-- commerce_fulfill_order (mvp_0037) is the function that marks an order paid and grants the buyer an
+-- entitlement. It is extended rather than replaced:
+--   * the processor's actual charge is recorded, so the ledger can book the real fee instead of an
+--     estimate;
+--   * a pre-existing activation is no longer counted as "changed", so a replay cannot re-post a sale.
+-- The money itself is still reconciled by the orchestration layer against the stored quote.
+-- ------------------------------------------------------------------------------------------------
+
+alter table public.commerce_orders
+  add column if not exists provider_fee_minor bigint,
+  add column if not exists settlement_checked_at timestamptz;
+
+alter table public.commerce_entitlements
+  add column if not exists activation_request_id uuid;
+
+create or replace function public.commerce_fulfill_order(
+  p_order_id uuid,
+  p_provider text,
+  p_provider_reference text,
+  p_amount_minor bigint,
+  p_provider_fee_minor bigint default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_provider text := lower(btrim(coalesce(p_provider, '')));
+  v_ref text := btrim(coalesce(p_provider_reference, ''));
+  v_order public.commerce_orders;
+  v_activation_id uuid;
+begin
+  if p_order_id is null then
+    return jsonb_build_object('ok', false, 'code', 'invalid');
+  end if;
+
+  select * into v_order from public.commerce_orders where id = p_order_id for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'not_found');
+  end if;
+  if v_order.provider <> v_provider then
+    return jsonb_build_object('ok', false, 'code', 'invalid');
+  end if;
+  if p_amount_minor is null or p_amount_minor <> v_order.amount_minor then
+    return jsonb_build_object('ok', false, 'code', 'amount_mismatch');
+  end if;
+  if p_provider_fee_minor is not null
+     and (p_provider_fee_minor < 0 or p_provider_fee_minor >= v_order.amount_minor) then
+    return jsonb_build_object('ok', false, 'code', 'provider_fee_invalid');
+  end if;
+
+  if v_order.status = 'paid' then
+    return jsonb_build_object('ok', true, 'changed', false, 'orderId', v_order.id);
+  end if;
+  if v_order.status <> 'pending' then
+    return jsonb_build_object('ok', false, 'code', 'conflict');
+  end if;
+
+  update public.commerce_orders
+     set status = 'paid',
+         paid_at = now(),
+         provider_reference = v_ref,
+         provider_fee_minor = coalesce(p_provider_fee_minor, provider_fee_minor)
+   where id = p_order_id
+  returning * into v_order;
+
+  insert into public.commerce_entitlements (order_id, product_id, user_id, status, activation_request_id)
+  values (p_order_id, v_order.product_id, v_order.buyer_id, 'active', gen_random_uuid())
+  on conflict (product_id, user_id) do update set status = 'active'
+  returning activation_request_id into v_activation_id;
+
+  insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
+  values (
+    v_order.buyer_id, 'commerce.order_paid', 'workspace', v_order.workspace_id,
+    coalesce(v_activation_id, gen_random_uuid()),
+    jsonb_build_object('orderId', p_order_id, 'provider', v_provider, 'reference', v_ref)
+  );
+
+  return jsonb_build_object('ok', true, 'changed', true, 'orderId', v_order.id);
+end;
+$$;
+
+revoke all on function public.commerce_fulfill_order(uuid, text, text, bigint, bigint) from public;
+grant execute on function public.commerce_fulfill_order(uuid, text, text, bigint, bigint) to service_role;
+
+-- ------------------------------------------------------------------------------------------------
+-- 11. Service-role writers.
 -- ------------------------------------------------------------------------------------------------
 
 -- Record a provider-verified payment. This replaces the fee computation of begin_commerce_checkout: the
@@ -511,6 +599,7 @@ set search_path = ''
 as $$
 declare
   v_order public.commerce_orders;
+  v_uid uuid := auth.uid();
 begin
   if p_request_id is null then
     raise exception 'request_id_required' using errcode = '22023';
@@ -541,7 +630,7 @@ begin
 
   insert into private.audit_events (actor_id, action, target_type, target_id, request_id, metadata)
   values (
-    auth.uid(), 'commerce.order.paid', 'commerce_order', p_order_id, p_request_id,
+    v_uid, 'commerce.order_paid', 'commerce_order', p_order_id, p_request_id,
     jsonb_build_object('provider', p_provider, 'amountMinor', p_amount_minor)
   );
 
@@ -1560,7 +1649,7 @@ revoke all on function public.begin_commerce_checkout(uuid, text, text, text, uu
 grant execute on function public.begin_commerce_checkout(uuid, text, text, text, uuid) to authenticated;
 
 -- ------------------------------------------------------------------------------------------------
--- 11. Audit vocabulary.
+-- 12. Audit vocabulary.
 -- ------------------------------------------------------------------------------------------------
 
 alter table private.audit_events drop constraint audit_events_action_values;

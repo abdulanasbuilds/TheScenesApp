@@ -1444,6 +1444,7 @@ export type Database = {
       }
       commerce_entitlements: {
         Row: {
+          activation_request_id: string | null
           created_at: string
           id: string
           order_id: string
@@ -1453,6 +1454,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activation_request_id?: string | null
           created_at?: string
           id?: string
           order_id: string
@@ -1461,6 +1463,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          activation_request_id?: string | null
           created_at?: string
           id?: string
           order_id?: string
@@ -1506,10 +1509,12 @@ export type Database = {
           platform_fee_minor: number
           product_id: string
           provider: string
+          provider_fee_minor: number | null
           provider_reference: string | null
           reference: string
           refunded_at: string | null
           refunded_minor: number
+          settlement_checked_at: string | null
           status: string
           workspace_id: string
         }
@@ -1527,10 +1532,12 @@ export type Database = {
           platform_fee_minor?: number
           product_id: string
           provider: string
+          provider_fee_minor?: number | null
           provider_reference?: string | null
           reference: string
           refunded_at?: string | null
           refunded_minor?: number
+          settlement_checked_at?: string | null
           status?: string
           workspace_id: string
         }
@@ -1547,10 +1554,12 @@ export type Database = {
           platform_fee_minor?: number
           product_id?: string
           provider?: string
+          provider_fee_minor?: number | null
           provider_reference?: string | null
           reference?: string
           refunded_at?: string | null
           refunded_minor?: number
+          settlement_checked_at?: string | null
           status?: string
           workspace_id?: string
         }
@@ -3214,6 +3223,7 @@ export type Database = {
           p_order_id: string
           p_provider: string
           p_provider_reference: string
+          p_provider_fee_minor?: number | null
         }
         Returns: Json
       }

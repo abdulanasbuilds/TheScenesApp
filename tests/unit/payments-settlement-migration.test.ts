@@ -19,6 +19,22 @@ const sql = raw
   .join("\n");
 
 describe("orders remain the single order of record", () => {
+  test("fulfilment is extended in place, never duplicated", () => {
+    expect(sql).toMatch(/create or replace function public\.commerce_fulfill_order/);
+    expect(
+      sql.match(/create (?:or replace )?function public\.commerce_fulfill_order/g),
+    ).toHaveLength(1);
+    expect(sql).toMatch(/p_provider_fee_minor bigint default null/);
+    // A replay must not look like a fresh activation.
+    expect(sql).toMatch(/returning activation_request_id into v_activation_id/);
+    expect(sql).toMatch(
+      /revoke all on function public\.commerce_fulfill_order\(uuid, text, text, bigint, bigint\) from public;/,
+    );
+    expect(sql).toMatch(
+      /grant execute on function public\.commerce_fulfill_order\(uuid, text, text, bigint, bigint\) to service_role;/,
+    );
+  });
+
   test("no second order or payment table is introduced", () => {
     const created = [...sql.matchAll(/create table (?:public|private)\.(\w+)/g)].map(
       (match) => match[1],

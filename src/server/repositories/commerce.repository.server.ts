@@ -417,12 +417,17 @@ export class CommerceServiceRepository {
     provider: string;
     providerReference: string;
     amountMinor: number;
+    /** The processor's actual charge, which the ledger books instead of an estimate. */
+    providerFeeMinor?: number;
   }): Promise<CommerceCommandResult> {
     const { data, error } = await this.client.rpc("commerce_fulfill_order", {
       p_order_id: input.orderId,
       p_provider: input.provider,
       p_provider_reference: input.providerReference,
       p_amount_minor: input.amountMinor,
+      ...(input.providerFeeMinor === undefined
+        ? {}
+        : { p_provider_fee_minor: input.providerFeeMinor }),
     });
     if (error) throw error;
     return toCommandResult(data);
