@@ -133,8 +133,52 @@ describe("provider-led KYC and disputes", () => {
   });
 });
 
-describe("the audit vocabulary still only grows", () => {
-  test("every action the ledger migration allowed is still allowed here", () => {
+describe("privileges follow the money", () => {
+  test("money-moving functions are service_role only", () => {
+    for (const fn of [
+      "payment_record_order_charge",
+      "payment_request_refund",
+      "payment_set_refund_state",
+      "payment_set_provider_account_status",
+      "payment_save_quote",
+      "payment_record_dispute",
+      "payment_set_dispute_state",
+      "payment_create_restriction",
+      "payment_clear_restriction",
+      "payment_save_payout_destination",
+      "payment_save_payout_schedule",
+      "payment_record_payout_run",
+      "payment_save_reconciliation",
+    ]) {
+      const grant = new RegExp(
+        `grant execute on function public\\.${fn}\\([^)]*\\) to service_role;`,
+      );
+      expect(sql).toMatch(grant);
+      expect(sql).not.toMatch(
+        new RegExp(`grant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`),
+      );
+    }
+  });
+
+  test("creator-configuration functions are caller-bound, not service-role", () => {
+    for (const fn of ["payment_save_settlement_config", "payment_save_provider_account"]) {
+      const grant = new RegExp(
+        `grant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`,
+      );
+      expect(sql).toMatch(grant);
+      expect(sql).not.toMatch(
+        new RegExp(`grant execute on function public\\.${fn}\\([^)]*\\) to (anon|service_role);`),
+      );
+    }
+  });
+
+  test("every new table lives in the private schema", () => {
+    const publicTables = [...sql.matchAll(/create table public\.(\w+)/g)].map((match) => match[1]);
+    expect(publicTables).toEqual([]);
+  });
+});
+
+describe("the audit vocabulary still only grows", () => {  test("every action the ledger migration allowed is still allowed here", () => {
     const ledger = readFileSync(
       join(MIGRATIONS_DIR, "20261215090000_mvp_0041_payments_ledger.sql"),
       "utf8",
