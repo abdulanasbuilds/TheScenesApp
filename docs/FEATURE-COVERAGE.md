@@ -89,7 +89,7 @@ Implemented in the commerce sandbox panels (`analytics-panel.tsx`, `growth-panel
 
 A server-backed implementation now runs in parallel with each sandbox slice. The connected routes
 branch on `resolveRuntimeDataMode()`: in `fixtures` mode they keep the local preview; in a connected
-mode they read and write Supabase. Migrations `mvp_0036`–`mvp_0039` are applied to the staging
+mode they read and write Supabase. Migrations `mvp_0036`–`mvp_0040` are applied to the staging
 project.
 
 | Area | Where | Status | Evidence |
@@ -98,6 +98,7 @@ project.
 | Payment providers | `src/server/payments/payment-provider.server.ts` (Paystack + Flutterwave adapters) | Integration-ready | `tests/unit/payment-provider.test.ts` (money conversion, HMAC/webhook verify) |
 | Webhooks | `src/routes/api/webhooks/paystack.ts`, `flutterwave.ts` | Integration-ready | routes answer `503` while unconfigured so the provider retries |
 | Refunds, payouts & entitlements | `creator_request_commerce_payout`, `commerce_*` RPCs (service-role only) | Integration-ready | `supabase/migrations/2026121417*_mvp_0037_commerce.sql`, `..._0038_...` |
+| Paid delivery privacy | `delivery_url`/`delivery_key` withheld from client roles; public marketplace reads project through `private.commerce_product_public_json`; a buyer reads their own paid link only through `list_my_entitlements` | Live (connected) | `supabase/migrations/20261214200000_mvp_0040_commerce_delivery_privacy.sql` · `tests/unit/commerce-delivery-privacy.test.ts` |
 | Commerce media | `src/server/r2.server.ts`, `media.service.server.ts`, `MEDIA` R2 binding | Live (binding) | `wrangler.jsonc` (`thescenes-media`) |
 | Live-session provider + reminders | `src/features/events/event-management.tsx`, `mvp_0032`, `mvp_0033`, `mvp_0039` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts` |
 | Integrations page | `src/routes/dashboard/integrations.tsx`, `src/features/integrations/` | Live (connected) | `bun run typecheck`, `npx eslint . --quiet` |
