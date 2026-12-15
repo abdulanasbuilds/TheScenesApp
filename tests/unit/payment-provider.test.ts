@@ -1,15 +1,24 @@
 import { describe, expect, test } from "bun:test";
 import {
+  buildFlutterwaveTransferBody,
+  buildPaystackRecipientBody,
+  buildPaystackTransferBody,
   hmacSha512Hex,
   majorToMinor,
   minorToMajor,
   normalizeFlutterwaveStatus,
+  normalizeFlutterwaveTransferStatus,
   normalizePaystackStatus,
+  normalizePaystackTransferStatus,
+  parseFlutterwaveTransferEvent,
   parseFlutterwaveWebhook,
+  parsePaystackTransferEvent,
   parsePaystackWebhook,
+  paystackRecipientType,
   timingSafeEqual,
   verifyFlutterwaveHash,
   verifyPaystackSignature,
+  type PayoutDestination,
 } from "../../src/server/payments/payment-provider.server";
 
 /**
@@ -152,5 +161,150 @@ describe("Flutterwave webhook parsing", () => {
     expect(parseFlutterwaveWebhook("nope")).toBeNull();
     expect(parseFlutterwaveWebhook(JSON.stringify({ data: { amount: 10 } }))).toBeNull();
     expect(parseFlutterwaveWebhook(JSON.stringify({ data: { tx_ref: "x" } }))).toBeNull();
+  });
+});
+
+describe("payout request bodies", () => {
+  const bank: PayoutDestination = {
+    type: "bank",
+    name: "Ama Mensah",
+    accountNumber: "0123456789",
+    bankCode: "058",
+    currency: "GHS",
+  };
+  const wallet: PayoutDestination = {
+    type: "mobile_money",
+    name: "Kofi Boateng",
+    accountNumber: "0244000000",
+    bankCode: "MTN",
+    currency: "GHS",
+  };
+
+  test("picks the Paystack recipient type from the destination country", () => {
+    expect(paystackRecipientType(wallet)).toBe("mobile_money");
+    expect(paystackRecipientType({ ...bank, currency: "NGN" })).toBe("nuban");
+    expect(paystackRecipientType({ ...bank, currency: "ZAR" })).toBe("basa");
+    expect(paystackRecipientType(bank)).toBe("ghipss");
+  });
+
+  test("builds a Paystack recipient body with the account, code and currency", () => {
+    expect(buildPaystackRecipientBody({ destination: bank })).toEqual({
+      type: "ghipss",
+      name: "Ama Mensah",
+      account_number: "0123456789",
+      bank_code: "058",
+      currency: "GHS",
+    });
+  });
+
+  test("builds a Paystack transfer body in integer minor units from balance", () => {
+    expect(
+      buildPaystackTransferBody({
+        recipientCode: "RCP_1",
+        amountMinor: 2500,
+        currency: "GHS",
+        reason: "The Scenes payout",
+        reference: "payout-1",
+      }),
+    ).toEqual({
+      source: "balance",
+      amount: 2500,
+      recipient: "RCP_1",
+      reason: "The Scenes payout",
+      reference: "payout-1",
+      currency: "GHS",
+    });
+  });
+
+  test("builds a single Flutterwave transfer body in major units with the destination inline", () => {
+    expect(
+      buildFlutterwaveTransferBody({
+        destination: wallet,
+        amountMinor: 2500,
+        currency: "GHS",
+        reason: "The Scenes payout",
+        reference: "payout-1",
+      }),
+    ).toEqual({
+      account_bank: "MTN",
+      account_number: "0244000000",
+      amount: 25,
+      currency: "GHS",
+      narration: "The Scenes payout",
+      reference: "payout-1",
+      beneficiary_name: "Kofi Boateng",
+    });
+  });
+});
+
+describe("transfer status normalization", () => {
+  test("maps Paystack transfer statuses", () => {
+    expect(normalizePaystackTransferStatus("success")).toBe("paid");
+    expect(normalizePaystackTransferStatus("SUCCESS")).toBe("paid");
+    expect(normalizePaystackTransferStatus("failed")).toBe("failed");
+    expect(normalizePaystackTransferStatus("reversed")).toBe("failed");
+    expect(normalizePaystackTransferStatus("pending")).toBe("processing");
+    expect(normalizePaystackTransferStatus("otp")).toBe("processing");
+  });
+
+  test("maps Flutterwave transfer statuses", () => {
+    expect(normalizeFlutterwaveTransferStatus("successful")).toBe("paid");
+    expect(normalizeFlutterwaveTransferStatus("completed")).toBe("paid");
+    expect(normalizeFlutterwaveTransferStatus("failed")).toBe("failed");
+    expect(normalizeFlutterwaveTransferStatus("processing")).toBe("processing");
+    expect(normalizeFlutterwaveTransferStatus(undefined)).toBe("processing");
+  });
+});
+
+describe("transfer event parsing", () => {
+  test("parses a Paystack transfer event and ignores charge events", () => {
+    const transfer = parsePaystackTransferEvent(
+      JSON.stringify({
+        event: "transfer.success",
+        data: { reference: "payout-uuid", transfer_code: "TRF_1", status: "success" },
+      }),
+    );
+    expect(transfer).toEqual({
+      reference: "payout-uuid",
+      status: "paid",
+      providerReference: "TRF_1",
+    });
+
+    // A charge event reuses `data.reference`; it must not be mistaken for a payout.
+    expect(
+      parsePaystackTransferEvent(
+        JSON.stringify({
+          event: "charge.success",
+          data: { reference: "ref_abc", amount: 100 },
+        }),
+      ),
+    ).toBeNull();
+    expect(parsePaystackTransferEvent("nope")).toBeNull();
+  });
+
+  test("parses a Flutterwave transfer event and ignores charge events", () => {
+    const transfer = parseFlutterwaveTransferEvent(
+      JSON.stringify({
+        event: "transfer.completed",
+        "event.type": "Transfer",
+        data: { reference: "payout-uuid", id: 708320, status: "SUCCESSFUL" },
+      }),
+    );
+    expect(transfer).toEqual({
+      reference: "payout-uuid",
+      status: "paid",
+      providerReference: "708320",
+    });
+
+    expect(
+      parseFlutterwaveTransferEvent(
+        JSON.stringify({
+          event: "charge.completed",
+          "event.type": "CARD_TRANSACTION",
+          data: { tx_ref: "ref_xyz", amount: 10 },
+        }),
+      ),
+    ).toBeNull();
+    expect(parseFlutterwaveTransferEvent("{bad json")).toBeNull();
   });
 });

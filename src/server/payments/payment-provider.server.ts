@@ -57,17 +57,37 @@ export type RefundOutcome = Readonly<{
   providerReference: string;
 }>;
 
-export type TransferRecipientInput = Readonly<{
+/** A creator's withdrawal destination, in the shape the provider adapters need. */
+export type PayoutDestination = Readonly<{
   type: "bank" | "mobile_money";
   name: string;
   accountNumber: string;
+  /** Bank code for a bank account, or the mobile-money network code for a wallet. */
   bankCode: string;
   currency: string;
 }>;
 
-export type TransferResult = Readonly<{
+export type PayoutStatus = "processing" | "paid" | "failed";
+
+export type PayoutResult = Readonly<{
   providerReference: string;
-  status: string;
+  status: PayoutStatus;
+}>;
+
+/** A single withdrawal for one creator: the destination plus the money and a caller-chosen reference. */
+export type PayoutInput = Readonly<{
+  destination: PayoutDestination;
+  amountMinor: number;
+  currency: string;
+  reason: string;
+  reference: string;
+}>;
+
+/** A processor transfer notification, reduced to the payout it settles and the resulting state. */
+export type TransferEvent = Readonly<{
+  reference: string;
+  status: PayoutStatus;
+  providerReference: string;
 }>;
 
 export type WebhookEvent = Readonly<{
@@ -128,6 +148,89 @@ export function normalizeFlutterwaveStatus(value: unknown): VerifiedPaymentStatu
   if (status === "successful" || status === "completed") return "paid";
   if (status === "failed") return "failed";
   return "pending";
+}
+
+/**
+ * Payout (money-out) normalisation and request bodies.
+ *
+ * A payout is the only place the platform moves money outward, so the request shapes are pure
+ * functions a unit test can assert directly. Paystack needs a recipient created first and then a
+ * transfer from that recipient; Flutterwave is one documented `POST /v3/transfers` with the account
+ * number and bank/network code. Building the wrong body would send a creator's money to the wrong
+ * account, so each shape is constructed explicitly rather than inline in the transport call.
+ */
+export function normalizePaystackTransferStatus(value: unknown): PayoutStatus {
+  const status = String(value ?? "").toLowerCase();
+  if (status === "success") return "paid";
+  if (status === "failed" || status === "reversed") return "failed";
+  return "processing";
+}
+
+export function normalizeFlutterwaveTransferStatus(value: unknown): PayoutStatus {
+  const status = String(value ?? "").toLowerCase();
+  if (status === "successful" || status === "completed") return "paid";
+  if (status === "failed") return "failed";
+  return "processing";
+}
+
+/** The Paystack recipient type for a destination: a mobile wallet, or a country bank scheme. */
+export function paystackRecipientType(destination: PayoutDestination): string {
+  if (destination.type === "mobile_money") return "mobile_money";
+  if (destination.currency === "NGN") return "nuban";
+  if (destination.currency === "ZAR") return "basa";
+  return "ghipss";
+}
+
+export function buildPaystackRecipientBody(input: {
+  destination: PayoutDestination;
+}): Record<string, string> {
+  return {
+    type: paystackRecipientType(input.destination),
+    name: input.destination.name,
+    account_number: input.destination.accountNumber,
+    bank_code: input.destination.bankCode,
+    currency: input.destination.currency,
+  };
+}
+
+export function buildPaystackTransferBody(input: {
+  recipientCode: string;
+  amountMinor: number;
+  currency: string;
+  reason: string;
+  reference: string;
+}): Record<string, unknown> {
+  return {
+    source: "balance",
+    amount: input.amountMinor,
+    recipient: input.recipientCode,
+    reason: input.reason,
+    reference: input.reference,
+    currency: input.currency,
+  };
+}
+
+/**
+ * Flutterwave takes the destination directly in the transfer call: `account_bank` is the bank code for
+ * a bank account or the mobile-money network code for a wallet, and `account_number` is the account or
+ * wallet number. There is no separate recipient step.
+ */
+export function buildFlutterwaveTransferBody(input: {
+  destination: PayoutDestination;
+  amountMinor: number;
+  currency: string;
+  reason: string;
+  reference: string;
+}): Record<string, unknown> {
+  return {
+    account_bank: input.destination.bankCode,
+    account_number: input.destination.accountNumber,
+    amount: minorToMajor(input.amountMinor),
+    currency: input.currency,
+    narration: input.reason,
+    reference: input.reference,
+    beneficiary_name: input.destination.name,
+  };
 }
 
 /** Constant-time comparison for signatures and webhook hashes. */
@@ -220,6 +323,55 @@ export function parseFlutterwaveWebhook(rawBody: string): WebhookEvent | null {
     currency: String(data.currency ?? "").toUpperCase(),
     providerReference: String(data.id ?? reference),
     status: normalizeFlutterwaveStatus(data.status),
+  });
+}
+
+/**
+ * A Paystack transfer notification, or null when the delivery is a charge event.
+ *
+ * Paystack reuses `data.reference` for both charges and transfers, so the event name — which is
+ * `transfer.success` / `transfer.failed` / `transfer.reversed` — is the discriminator. The reference
+ * we sent when initiating the payout is echoed back, which is how the payout is found again.
+ */
+export function parsePaystackTransferEvent(rawBody: string): TransferEvent | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+  const payload = asRecord(parsed);
+  const eventType = String(payload.event ?? "");
+  if (!eventType.startsWith("transfer.")) return null;
+  const data = asRecord(payload.data);
+  const reference = String(data.reference ?? "").trim();
+  if (reference === "") return null;
+  return Object.freeze({
+    reference,
+    status: normalizePaystackTransferStatus(data.status),
+    providerReference: String(data.transfer_code ?? data.id ?? reference),
+  });
+}
+
+/** A Flutterwave transfer notification, or null when the delivery is a charge event. */
+export function parseFlutterwaveTransferEvent(rawBody: string): TransferEvent | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+  const payload = asRecord(parsed);
+  const eventName = String(payload.event ?? "");
+  const category = String(payload["event.type"] ?? "");
+  if (category !== "Transfer" && !eventName.startsWith("transfer.")) return null;
+  const data = asRecord(payload.data);
+  const reference = String(data.reference ?? "").trim();
+  if (reference === "") return null;
+  return Object.freeze({
+    reference,
+    status: normalizeFlutterwaveTransferStatus(data.status),
+    providerReference: String(data.id ?? reference),
   });
 }
 
@@ -359,76 +511,54 @@ class PaystackProvider {
     });
   }
 
-  async createTransferRecipient(input: TransferRecipientInput): Promise<string> {
-    const type =
-      input.type === "mobile_money"
-        ? "mobile_money"
-        : input.currency === "NGN"
-          ? "nuban"
-          : input.currency === "ZAR"
-            ? "basa"
-            : "ghipss";
-    const body = await requestJson(
+  async payout(input: PayoutInput): Promise<PayoutResult> {
+    const recipientBody = await requestJson(
       this.id,
       "transfer-recipient",
       `${PAYSTACK_BASE}/transferrecipient`,
       {
         method: "POST",
         headers: this.headers(),
-        body: JSON.stringify({
-          type,
-          name: input.name,
-          account_number: input.accountNumber,
-          bank_code: input.bankCode,
-          currency: input.currency,
-        }),
+        body: JSON.stringify(buildPaystackRecipientBody({ destination: input.destination })),
       },
     );
-    if (body.status !== true) {
+    if (recipientBody.status !== true) {
       throw new PaymentProviderError(
         this.id,
         "transfer-recipient",
         "Paystack rejected the withdrawal destination.",
       );
     }
-    const data = asRecord(body.data);
-    const code = String(data.recipient_code ?? "");
-    if (code === "") {
+    const recipient = asRecord(recipientBody.data);
+    const recipientCode = String(recipient.recipient_code ?? "");
+    if (recipientCode === "") {
       throw new PaymentProviderError(
         this.id,
         "transfer-recipient",
         "Paystack returned no recipient code.",
       );
     }
-    return code;
-  }
 
-  async createTransfer(
-    recipientCode: string,
-    amountMinor: number,
-    currency: string,
-    reason: string,
-    reference: string,
-  ): Promise<TransferResult> {
     const body = await requestJson(this.id, "transfer", `${PAYSTACK_BASE}/transfer`, {
       method: "POST",
       headers: this.headers(),
-      body: JSON.stringify({
-        source: "balance",
-        amount: amountMinor,
-        recipient: recipientCode,
-        reason,
-        reference,
-        currency,
-      }),
+      body: JSON.stringify(
+        buildPaystackTransferBody({
+          recipientCode,
+          amountMinor: input.amountMinor,
+          currency: input.currency,
+          reason: input.reason,
+          reference: input.reference,
+        }),
+      ),
     });
     if (body.status !== true) {
       throw new PaymentProviderError(this.id, "transfer", "Paystack rejected the withdrawal.");
     }
     const data = asRecord(body.data);
     return Object.freeze({
-      providerReference: String(data.transfer_code ?? data.reference ?? reference),
-      status: String(data.status ?? "pending"),
+      providerReference: String(data.transfer_code ?? data.reference ?? input.reference),
+      status: normalizePaystackTransferStatus(data.status),
     });
   }
 }
@@ -522,67 +652,27 @@ class FlutterwaveProvider {
     });
   }
 
-  async createTransferRecipient(input: TransferRecipientInput): Promise<string> {
-    const body = await requestJson(
-      this.id,
-      "transfer-recipient",
-      `${FLUTTERWAVE_BASE}/v3/transfers/recipients`,
-      {
-        method: "POST",
-        headers: this.headers(),
-        body: JSON.stringify({
-          type: input.type,
-          name: input.name,
-          account_number: input.accountNumber,
-          bank_code: input.bankCode,
-          currency: input.currency,
-        }),
-      },
-    );
-    if (String(body.status ?? "").toLowerCase() !== "success") {
-      throw new PaymentProviderError(
-        this.id,
-        "transfer-recipient",
-        "Flutterwave rejected the withdrawal destination.",
-      );
-    }
-    const data = asRecord(body.data);
-    const code = String(data.id ?? "");
-    if (code === "") {
-      throw new PaymentProviderError(
-        this.id,
-        "transfer-recipient",
-        "Flutterwave returned no recipient code.",
-      );
-    }
-    return code;
-  }
-
-  async createTransfer(
-    recipientCode: string,
-    amountMinor: number,
-    currency: string,
-    reason: string,
-    reference: string,
-  ): Promise<TransferResult> {
+  async payout(input: PayoutInput): Promise<PayoutResult> {
     const body = await requestJson(this.id, "transfer", `${FLUTTERWAVE_BASE}/v3/transfers`, {
       method: "POST",
       headers: this.headers(),
-      body: JSON.stringify({
-        account_bank: recipientCode,
-        amount: minorToMajor(amountMinor),
-        currency,
-        narration: reason,
-        reference,
-      }),
+      body: JSON.stringify(
+        buildFlutterwaveTransferBody({
+          destination: input.destination,
+          amountMinor: input.amountMinor,
+          currency: input.currency,
+          reason: input.reason,
+          reference: input.reference,
+        }),
+      ),
     });
     if (String(body.status ?? "").toLowerCase() !== "success") {
       throw new PaymentProviderError(this.id, "transfer", "Flutterwave rejected the withdrawal.");
     }
     const data = asRecord(body.data);
     return Object.freeze({
-      providerReference: String(data.id ?? reference),
-      status: String(data.status ?? "pending"),
+      providerReference: String(data.id ?? input.reference),
+      status: normalizeFlutterwaveTransferStatus(data.status),
     });
   }
 }

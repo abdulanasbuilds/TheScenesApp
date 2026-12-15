@@ -28,6 +28,7 @@ export type CommerceCommandResult = Readonly<{
   reason?: string;
   productId?: string;
   orderId?: string;
+  payoutId?: string;
 }>;
 
 type RpcEnvelope = {
@@ -37,6 +38,7 @@ type RpcEnvelope = {
   reason?: string;
   product?: { id?: string };
   orderId?: string;
+  payout?: { id?: string };
 };
 
 function toCommandResult(data: Json | null): CommerceCommandResult {
@@ -48,6 +50,7 @@ function toCommandResult(data: Json | null): CommerceCommandResult {
     ...(typeof value.reason === "string" ? { reason: value.reason } : {}),
     ...(typeof value.product?.id === "string" ? { productId: value.product.id } : {}),
     ...(typeof value.orderId === "string" ? { orderId: value.orderId } : {}),
+    ...(typeof value.payout?.id === "string" ? { payoutId: value.payout.id } : {}),
   };
 }
 
@@ -451,6 +454,28 @@ export class CommerceServiceRepository {
     });
     if (error) throw error;
     return toCommandResult(data);
+  }
+
+  /**
+   * A payout's current status, for reconciling a provider transfer notification. Service-role only:
+   * the caller-bound reads on `CommerceRepository` are scoped to the creator's own workspace, which is
+   * the wrong authority for a webhook.
+   */
+  async payoutById(
+    payoutId: string,
+  ): Promise<{ id: string; status: string; providerReference: string | null } | null> {
+    const { data, error } = await this.client
+      .from("commerce_payouts")
+      .select("id, status, provider_reference")
+      .eq("id", payoutId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      id: data.id,
+      status: data.status,
+      providerReference: data.provider_reference ?? null,
+    };
   }
 
   async orderById(orderId: string): Promise<CommerceOrder | null> {

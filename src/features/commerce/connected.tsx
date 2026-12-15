@@ -1163,7 +1163,10 @@ function PayoutsTab({
       return;
     }
     setOpen(false);
-    toast("Payout requested", "The request is recorded and ready to be paid out.");
+    toast(
+      "Payout submitted",
+      "Your processor is sending it to the destination. The status updates here as it settles.",
+    );
     void onRefresh();
   };
 

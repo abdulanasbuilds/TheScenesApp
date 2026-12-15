@@ -17,11 +17,15 @@ import {
   PaymentProviderError,
   flutterwaveWebhookHash,
   getPaymentProvider,
+  parseFlutterwaveTransferEvent,
   parseFlutterwaveWebhook,
+  parsePaystackTransferEvent,
   parsePaystackWebhook,
   paystackWebhookSecret,
   verifyFlutterwaveHash,
   verifyPaystackSignature,
+  type PayoutDestination,
+  type PayoutResult,
 } from "../payments/payment-provider.server";
 import { readPaymentConfig, type PaymentProviderId } from "../payments/payment-config.server";
 import type {
@@ -426,6 +430,15 @@ export async function listCreatorPayouts(): Promise<{
   return { workspaceId, payouts, availableMinor };
 }
 
+/**
+ * Request a withdrawal and immediately execute the processor transfer.
+ *
+ * The request is recorded first — caller-bound, so the creator's balance and workspace ownership are
+ * checked — then the money is actually sent through the provider adapter. The payout is only moved to
+ * a settled state after the processor accepts the transfer, so a creator never sees a "paid" payout
+ * the bank never received. A definitive processor rejection marks the payout failed; an ambiguous
+ * network failure leaves it pending so a later transfer notification can still reconcile it.
+ */
 export async function requestPayout(
   input: {
     amountMinor: number;
@@ -444,11 +457,75 @@ export async function requestPayout(
     "Please wait a moment before requesting another payout.",
   );
   assertProviderReady(input.provider);
+
+  // Recording the real transfer outcome needs the service-role client. Refuse before creating a
+  // payout row when it is absent, so no withdrawal is left pending that can never be executed.
+  const service = createServiceRoleClient();
+  if (!service) {
+    throw new PublicAppError(
+      "UNAVAILABLE",
+      "Payouts need the server service-role key. Add SUPABASE_SERVICE_ROLE_KEY to enable them.",
+    );
+  }
+
   const client = createRequestSupabaseClient();
   const workspaceId = await resolveWorkspaceId(client);
   if (!workspaceId) throw new PublicAppError("CONFLICT", "Create your creator workspace first.");
   const repo = new CommerceRepository(client);
-  guard(await repo.requestPayout({ ...input, workspaceId, requestId }));
+  const requested = await repo.requestPayout({ ...input, workspaceId, requestId });
+  guard(requested);
+  if (!requested.payoutId) {
+    throw new PublicAppError(
+      "CONFLICT",
+      "The payout could not be identified after it was recorded.",
+    );
+  }
+  const payoutId = requested.payoutId;
+
+  const serviceRepo = new CommerceServiceRepository(service);
+  const destination: PayoutDestination = {
+    type: input.destinationType,
+    name: input.destinationLabel,
+    accountNumber: input.destinationAccount,
+    bankCode: input.destinationBankCode,
+    currency: input.currency,
+  };
+
+  let outcome: PayoutResult;
+  try {
+    // The payout id doubles as the transfer reference, so the processor echoes it back and a transfer
+    // notification can be matched to this exact payout.
+    outcome = await getPaymentProvider(input.provider).payout({
+      destination,
+      amountMinor: input.amountMinor,
+      currency: input.currency,
+      reason: `The Scenes payout ${payoutId}`,
+      reference: payoutId,
+    });
+  } catch (error) {
+    if (error instanceof PaymentProviderError && !error.retryable) {
+      await serviceRepo
+        .setPayoutStatus({ payoutId, status: "failed", providerReference: null })
+        .catch(() => undefined);
+      throw new PublicAppError(
+        "UNAVAILABLE",
+        "The payment processor rejected this payout, so no money was sent.",
+      );
+    }
+    throw new PublicAppError(
+      "UNAVAILABLE",
+      "The payment processor could not be reached, so the payout may not have been sent. Check your payouts before retrying.",
+    );
+  }
+
+  guard(
+    await serviceRepo.setPayoutStatus({
+      payoutId,
+      status: outcome.status,
+      providerReference: outcome.providerReference,
+    }),
+  );
+
   const [payouts, availableMinor] = await Promise.all([
     repo.listCreatorPayouts(workspaceId),
     repo.availableBalanceMinor(workspaceId),
@@ -588,6 +665,38 @@ function readRawBodySize(rawBody: string): number {
   return new TextEncoder().encode(rawBody).byteLength;
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Settle a creator payout from a processor transfer notification.
+ *
+ * The reference sent when initiating the payout is the payout id, so a transfer notification maps
+ * straight back to the payout. Only a still-open payout is changed, so a replay or a late delivery for
+ * an already-settled payout is a no-op.
+ */
+async function reconcileTransferEvent(
+  transfer: NonNullable<ReturnType<typeof parsePaystackTransferEvent>>,
+): Promise<WebhookOutcome> {
+  const service = createServiceRoleClient();
+  if (!service) return providerNotReadyResponse();
+  if (!UUID_PATTERN.test(transfer.reference)) return { status: 200, body: "no-payout" };
+
+  const repo = new CommerceServiceRepository(service);
+  const payout = await repo.payoutById(transfer.reference);
+  if (!payout) return { status: 200, body: "no-payout" };
+  if (payout.status === "paid" || payout.status === "failed" || payout.status === "cancelled") {
+    return { status: 200, body: "already-settled" };
+  }
+  guard(
+    await repo.setPayoutStatus({
+      payoutId: payout.id,
+      status: transfer.status,
+      providerReference: transfer.providerReference,
+    }),
+  );
+  return { status: 200, body: "payout-settled" };
+}
+
 export async function handlePaystackWebhook(input: {
   rawBody: string;
   signature: string | null;
@@ -603,6 +712,9 @@ export async function handlePaystackWebhook(input: {
   }
   const valid = await verifyPaystackSignature(input.rawBody, input.signature, secret);
   if (!valid) return { status: 401, body: "invalid-signature" };
+
+  const transfer = parsePaystackTransferEvent(input.rawBody);
+  if (transfer) return reconcileTransferEvent(transfer);
 
   const event = parsePaystackWebhook(input.rawBody);
   if (!event) return { status: 400, body: "invalid-payload" };
@@ -628,6 +740,9 @@ export async function handleFlutterwaveWebhook(input: {
   if (!verifyFlutterwaveHash(input.hash, configuredHash)) {
     return { status: 401, body: "invalid-hash" };
   }
+
+  const transfer = parseFlutterwaveTransferEvent(input.rawBody);
+  if (transfer) return reconcileTransferEvent(transfer);
 
   const event = parseFlutterwaveWebhook(input.rawBody);
   if (!event) return { status: 400, body: "invalid-payload" };

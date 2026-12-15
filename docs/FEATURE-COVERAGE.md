@@ -97,7 +97,7 @@ project.
 | Marketplace & checkout | `src/features/commerce/connected.tsx`, `src/server/services/commerce.service.server.ts`, `/marketplace`, `/marketplace/$productId`, `/checkout/complete` | Integration-ready | `tests/unit/commerce-domain.test.ts`, `payment-provider.test.ts` · `bun run typecheck` |
 | Payment providers | `src/server/payments/payment-provider.server.ts` (Paystack + Flutterwave adapters) | Integration-ready | `tests/unit/payment-provider.test.ts` (money conversion, HMAC/webhook verify) |
 | Webhooks | `src/routes/api/webhooks/paystack.ts`, `flutterwave.ts` | Integration-ready | routes answer `503` while unconfigured so the provider retries |
-| Refunds, payouts & entitlements | `creator_request_commerce_payout`, `commerce_*` RPCs (service-role only) | Integration-ready | `supabase/migrations/2026121417*_mvp_0037_commerce.sql`, `..._0038_...` |
+| Refunds, payouts & entitlements | `requestPayout` executes the processor transfer (Paystack recipient→transfer, Flutterwave single `POST /v3/transfers`); `commerce_set_payout_status` + `commerce_*` RPCs (service-role only); transfer webhooks settle the payout | Integration-ready | `supabase/migrations/2026121417*_mvp_0037_commerce.sql`, `..._0038_...` · `tests/unit/payment-provider.test.ts` (payout bodies, transfer-event parsing) |
 | Paid delivery privacy | `delivery_url`/`delivery_key` withheld from client roles; public marketplace reads project through `private.commerce_product_public_json`; a buyer reads their own paid link only through `list_my_entitlements` | Live (connected) | `supabase/migrations/20261214200000_mvp_0040_commerce_delivery_privacy.sql` · `tests/unit/commerce-delivery-privacy.test.ts` |
 | Commerce media | `src/server/r2.server.ts`, `media.service.server.ts`, `MEDIA` R2 binding | Live (binding) | `wrangler.jsonc` (`thescenes-media`) |
 | Live-session provider + reminders | `src/features/events/event-management.tsx`, `mvp_0032`, `mvp_0033`, `mvp_0039` | Live (connected) | `tests/unit/mvp-live-sessions-notifications.test.ts` |
@@ -121,7 +121,10 @@ charged and no money moves in the current unconfigured state.
 ## Known gaps (each needs its own approved slice or operator input)
 
 1. Live payment charges require operator-supplied Paystack/Flutterwave keys and the service-role key.
-2. Fulfilment, refunds and payout transitions are service-role only; they have no admin UI yet.
+2. Fulfilment, refunds and payout transitions are service-role only and have no admin UI; a creator
+   requests a payout from their own earnings and it is executed immediately through the connected
+   processor. Transfers that a processor holds for OTP/approval stay `processing` until its webhook
+   settles them.
 3. Report/abuse moderation backend.
 4. WhatsApp, email and custom-domain integrations are deliberately **Coming Soon** (creator-owned
    accounts) and are shown as such on `/dashboard/integrations` and `/help`.
