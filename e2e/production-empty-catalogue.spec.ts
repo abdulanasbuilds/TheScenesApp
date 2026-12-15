@@ -27,9 +27,12 @@ test("the production homepage invites visitors to create the first community and
   await page.goto("/");
   await waitForApp(page);
 
-  await expect(page.getByRole("link", { name: "Get started free" }).first()).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Create the first community" }).first(),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create the first course" })).toBeVisible();
+  // The public homepage (`src/routes/index.tsx`) is static marketing copy: it renders the same
+  // sections in every data mode and never reads the catalogue, so it carries no "first community"
+  // empty-state text. Assert the real call-to-action surface instead — the hero creator CTA, the
+  // closing creator CTA, and the discovery CTA — which is what "invites the first creator" means
+  // on this page. (The catalogue empty state is covered by the `/explore` test above.)
+  await expect(page.getByRole("link", { name: "Start a scene" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create your scene" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore communities" }).first()).toBeVisible();
 });
