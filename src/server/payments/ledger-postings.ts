@@ -254,13 +254,45 @@ export function payoutJournal(input: PayoutJournalInput): Journal {
   });
 }
 
+/**
+ * A withdrawal the processor refused, or a transfer that provably never left.
+ *
+ * The money is not lost: it moves out of `creator_withdrawals_payable` — where it was parked while the
+ * transfer's fate was unknown — and back into `creator_payable`, so the creator can withdraw it again.
+ * The amount returned is what the creator was going to receive; a creator-borne fee is not charged for
+ * a transfer that did not happen.
+ */
+export function rejectionJournal(
+  input: PayoutJournalInput & Readonly<{ reason: string }>,
+): Journal {
+  const { currency, workspaceId } = input;
+  const reserved = chartAccount("creator_withdrawals_payable", currency, {
+    ownerId: workspaceId,
+  });
+  const payable = chartAccount("creator_payable", currency, { ownerId: workspaceId });
+
+  if (input.payoutMinor <= 0) throw new Error("rejection_amount_required");
+
+  return buildJournal({
+    journalId: `payout:${input.payoutId}:rejected`,
+    sourceKind: "payout",
+    sourceId: input.payoutId,
+    currency,
+    entries: [
+      debit(reserved, input.payoutMinor, "withdrawal cancelled"),
+      credit(payable, input.payoutMinor, input.reason),
+    ],
+  });
+}
+
 // -------------------------------------------------------------------------------------------------
 // Dispute.
 // -------------------------------------------------------------------------------------------------
 
 export type DisputeJournalInput = PostingContext &
   Readonly<{
-    orderId: string;
+    /** The disputed sale, when the processor told us which one it is. */
+    orderId: string | null;
     disputeId: string;
     amountMinor: number;
   }>;
@@ -307,6 +339,31 @@ export function disputeReversalJournal(input: DisputeJournalInput): Journal {
     entries: [
       credit(chargeback, input.amountMinor, "dispute released"),
       debit(payable, input.amountMinor, "creator earnings released"),
+    ],
+  });
+}
+
+/**
+ * A dispute the platform lost. The bank has taken the money back, so the hold becomes a real refund of
+ * the sale: the money leaves the creator's payable and the customer is credited.
+ *
+ * The processor's own fee is not refunded to the platform when a chargeback is lost, but it is not
+ * booked a second time here either — it was expensed when the sale settled. Only the sale money moves.
+ */
+export function disputeSettlementJournal(input: DisputeJournalInput): Journal {
+  const payable = chartAccount("creator_payable", input.currency, { ownerId: input.workspaceId });
+  const chargeback = chartAccount("customer_chargeback", input.currency, {
+    ownerId: input.buyerId,
+  });
+
+  return buildJournal({
+    journalId: `dispute:${input.disputeId}:charged_back`,
+    sourceKind: "dispute",
+    sourceId: input.disputeId,
+    currency: input.currency,
+    entries: [
+      debit(payable, input.amountMinor, "chargeback taken from the creator"),
+      credit(chargeback, input.amountMinor, "chargeback paid back to the buyer"),
     ],
   });
 }

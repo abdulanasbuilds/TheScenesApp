@@ -17,6 +17,7 @@ import {
   PaymentProviderError,
   flutterwaveWebhookHash,
   getPaymentProvider,
+  parseDisputeEvent,
   parseFlutterwaveTransferEvent,
   parseFlutterwaveWebhook,
   parsePaystackTransferEvent,
@@ -27,7 +28,10 @@ import {
 } from "../payments/payment-provider.server";
 import { readPaymentConfig, type PaymentProviderId } from "../payments/payment-config.server";
 import {
+  createPayoutRestriction,
   payoutCreator,
+  reconcilePayoutAttempt,
+  recordDispute,
   refundOrderPayment,
   settleOrderPayment,
 } from "../payments/payments-wiring.server";
@@ -42,6 +46,7 @@ import type {
   CommerceProduct,
   PaymentSettings,
 } from "../../features/commerce/commerce-wire";
+import { normalizeCurrency } from "../payments/payment-currency";
 import type { Json } from "../../../db/database.types";
 
 const MAX_WEBHOOK_BYTES = 64 * 1024;
@@ -662,26 +667,71 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  * an already-settled payout is a no-op.
  */
 async function reconcileTransferEvent(
+  provider: PaymentProviderId,
   transfer: NonNullable<ReturnType<typeof parsePaystackTransferEvent>>,
+): Promise<WebhookOutcome> {
+  const settled = await reconcilePayoutAttempt({
+    payoutId: transfer.reference,
+    reported: transfer.status,
+    providerReference: transfer.providerReference,
+  });
+  switch (settled.code) {
+    case "settled":
+      return { status: 200, body: "payout-settled" };
+    case "unknown_payout":
+      return { status: 200, body: "no-payout" };
+    case "already_settled":
+      return { status: 200, body: "already-settled" };
+    default:
+      // A notification we cannot map is not retried forever: it is answered, and the reconciliation
+      // report is what surfaces a payout the processor knows about and we do not.
+      return { status: 200, body: `payout-${provider}-ignored` };
+  }
+}
+
+/** A chargeback the processor announced: record it and hold the disputed money. */
+async function processDisputeEvent(
+  provider: PaymentProviderId,
+  dispute: NonNullable<ReturnType<typeof parseDisputeEvent>>,
 ): Promise<WebhookOutcome> {
   const service = createServiceRoleClient();
   if (!service) return providerNotReadyResponse();
-  if (!UUID_PATTERN.test(transfer.reference)) return { status: 200, body: "no-payout" };
-
   const repo = new CommerceServiceRepository(service);
-  const payout = await repo.payoutById(transfer.reference);
-  if (!payout) return { status: 200, body: "no-payout" };
-  if (payout.status === "paid" || payout.status === "failed" || payout.status === "cancelled") {
-    return { status: 200, body: "already-settled" };
+
+  // The disputed charge is found through its reference, so the hold lands on the right order.
+  const order = dispute.providerReference
+    ? await repo.orderByReference(dispute.providerReference)
+    : null;
+
+  const currency = normalizeCurrency(dispute.currency);
+  if (!currency) return { status: 202, body: "unsupported-currency" };
+
+  const outcome = await recordDispute({
+    orderId: order?.id ?? null,
+    provider,
+    providerDisputeId: dispute.providerDisputeId,
+    providerReference: dispute.providerReference,
+    amountMinor: dispute.amountMinor,
+    currency,
+    reason: dispute.reason,
+    dueAt: dispute.dueAt,
+    maxResponses: dispute.maxResponses,
+    selfService: dispute.selfService,
+  });
+  if (!outcome.ok) {
+    // Ask the processor to retry: the dispute is real and must not be dropped.
+    return { status: 503, body: "dispute-retry-later" };
   }
-  guard(
-    await repo.setPayoutStatus({
-      payoutId: payout.id,
-      status: transfer.status,
-      providerReference: transfer.providerReference,
-    }),
-  );
-  return { status: 200, body: "payout-settled" };
+  // A contested payment pauses payouts on the workspace until it is decided.
+  if (order) {
+    await createPayoutRestriction({
+      workspaceId: order.workspaceId,
+      reason: "open_dispute",
+      detail: "A payment on this account is being contested by the buyer's bank.",
+      expiresAt: dispute.dueAt,
+    }).catch(() => undefined);
+  }
+  return { status: 200, body: outcome.code };
 }
 
 export async function handlePaystackWebhook(input: {
@@ -700,8 +750,11 @@ export async function handlePaystackWebhook(input: {
   const valid = await verifyPaystackSignature(input.rawBody, input.signature, secret);
   if (!valid) return { status: 401, body: "invalid-signature" };
 
+  const dispute = parseDisputeEvent("paystack", input.rawBody);
+  if (dispute) return processDisputeEvent("paystack", dispute);
+
   const transfer = parsePaystackTransferEvent(input.rawBody);
-  if (transfer) return reconcileTransferEvent(transfer);
+  if (transfer) return reconcileTransferEvent("paystack", transfer);
 
   const event = parsePaystackWebhook(input.rawBody);
   if (!event) return { status: 400, body: "invalid-payload" };
@@ -728,8 +781,11 @@ export async function handleFlutterwaveWebhook(input: {
     return { status: 401, body: "invalid-hash" };
   }
 
+  const dispute = parseDisputeEvent("flutterwave", input.rawBody);
+  if (dispute) return processDisputeEvent("flutterwave", dispute);
+
   const transfer = parseFlutterwaveTransferEvent(input.rawBody);
-  if (transfer) return reconcileTransferEvent(transfer);
+  if (transfer) return reconcileTransferEvent("flutterwave", transfer);
 
   const event = parseFlutterwaveWebhook(input.rawBody);
   if (!event) return { status: 400, body: "invalid-payload" };

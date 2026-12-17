@@ -169,6 +169,8 @@ export type LedgerBalanceRow = Readonly<{
 
 export type PayoutAttemptRow = Readonly<{
   id: string;
+  workspaceId: string;
+  requestedBy: string | null;
   amountMinor: number;
   currency: SupportedCurrency;
   provider: PaymentProviderId;
@@ -717,6 +719,16 @@ export class PaymentsRepository {
     return (await this.openDisputes(input)).length;
   }
 
+  async disputeById(disputeId: string): Promise<DisputeRow | null> {
+    const { data, error } = await this.client
+      .from("payment_disputes")
+      .select("*")
+      .eq("id", disputeId)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapDispute(data as Row) : null;
+  }
+
   async disputesForWorkspace(workspaceId: string, limit = 50): Promise<DisputeRow[]> {
     const { data, error } = await this.client
       .from("payment_disputes")
@@ -1116,32 +1128,25 @@ export class PaymentsRepository {
     const { data, error } = await this.client
       .from("commerce_payouts")
       .select(
-        "id, amount_minor, currency, provider, status, attempt, fee_minor, fee_bearer, provider_reference, created_at",
+        "id, workspace_id, requested_by, amount_minor, currency, provider, status, attempt, fee_minor, fee_bearer, provider_reference, created_at",
       )
       .eq("workspace_id", workspaceId)
       .in("status", ["pending", "processing"]);
     if (error) throw error;
-    return ((data ?? []) as Row[]).map((row) => ({
-      id: str(row.id),
-      amountMinor: num(row.amount_minor),
-      currency: currencyOf(str(row.currency, "GHS")),
-      provider: providerOf(row.provider),
-      status:
-        row.status === "processing"
-          ? "processing"
-          : row.status === "paid"
-            ? "paid"
-            : row.status === "failed"
-              ? "failed"
-              : row.status === "cancelled"
-                ? "cancelled"
-                : "pending",
-      attempt: num(row.attempt),
-      feeMinor: num(row.fee_minor),
-      feeBearer: row.fee_bearer === "platform" ? "platform" : "creator",
-      providerReference: nullableStr(row.provider_reference),
-      createdAt: str(row.created_at),
-    }));
+    return ((data ?? []) as Row[]).map(mapPayoutAttempt);
+  }
+
+  /** One payout attempt, by id: the reference the processor echoed back to us. */
+  async payoutAttemptById(payoutId: string): Promise<PayoutAttemptRow | null> {
+    const { data, error } = await this.client
+      .from("commerce_payouts")
+      .select(
+        "id, workspace_id, requested_by, amount_minor, currency, provider, status, attempt, fee_minor, fee_bearer, provider_reference, created_at",
+      )
+      .eq("id", payoutId)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapPayoutAttempt(data as Row) : null;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1224,6 +1229,32 @@ export class PaymentsRepository {
       variances: Array.isArray(row.variances) ? row.variances.length : 0,
     }));
   }
+}
+
+function mapPayoutAttempt(row: Row): PayoutAttemptRow {
+  return {
+    id: str(row.id),
+    workspaceId: str(row.workspace_id),
+    requestedBy: nullableStr(row.requested_by),
+    amountMinor: num(row.amount_minor),
+    currency: currencyOf(str(row.currency, "GHS")),
+    provider: providerOf(row.provider),
+    status:
+      row.status === "processing"
+        ? "processing"
+        : row.status === "paid"
+          ? "paid"
+          : row.status === "failed"
+            ? "failed"
+            : row.status === "cancelled"
+              ? "cancelled"
+              : "pending",
+    attempt: num(row.attempt),
+    feeMinor: num(row.fee_minor),
+    feeBearer: row.fee_bearer === "platform" ? "platform" : "creator",
+    providerReference: nullableStr(row.provider_reference),
+    createdAt: str(row.created_at),
+  };
 }
 
 function mapRefund(row: Row): RefundRow {

@@ -101,6 +101,70 @@ export type WebhookEvent = Readonly<{
   status: VerifiedPaymentStatus;
 }>;
 
+/**
+ * A chargeback the processor announced, or null when the delivery is something else.
+ *
+ * Paystack raises `charge.dispute.create` and Flutterwave raises `chargeback.*`. Nothing here decides
+ * whether the dispute is fair — it only says which payment is being contested, for how much, and how
+ * long the processor gives us to answer.
+ */
+export type DisputeEvent = Readonly<{
+  providerDisputeId: string;
+  providerReference: string | null;
+  amountMinor: number;
+  currency: string;
+  /** Paystack documents a 16-hour answer window and 3 responses. Flutterwave routes them to support. */
+  dueAt: string | null;
+  maxResponses: number;
+  selfService: boolean;
+  reason: string;
+}>;
+
+export function parseDisputeEvent(
+  provider: "paystack" | "flutterwave",
+  rawBody: string,
+): DisputeEvent | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+  const payload = asRecord(parsed);
+  const eventName = String(payload.event ?? "").toLowerCase();
+  if (!eventName.includes("dispute") && !eventName.includes("chargeback")) return null;
+
+  const data = asRecord(payload.data);
+  const providerDisputeId = String(
+    data.id ?? data.dispute_id ?? data.chargeback_id ?? data.reference ?? "",
+  ).trim();
+  if (providerDisputeId === "") return null;
+
+  const amount =
+    provider === "paystack" ? Number(data.amount ?? data.disputed_amount) : Number(data.amount);
+  const currency = String(data.currency ?? data.currency_code ?? "").toUpperCase();
+
+  // The answer window is counted from the processor's own opening time, not from when we heard.
+  const openedAt = Date.parse(String(data.created_at ?? data.createdAt ?? "")) || Date.now();
+  const windowHours = provider === "paystack" ? 16 : 0;
+  const dueAt = windowHours > 0 ? new Date(openedAt + windowHours * 3_600_000).toISOString() : null;
+
+  return Object.freeze({
+    providerDisputeId: `${provider}:${providerDisputeId}`,
+    providerReference: data.transaction_reference
+      ? String(data.transaction_reference)
+      : data.reference
+        ? String(data.reference)
+        : null,
+    amountMinor: provider === "paystack" ? Math.round(amount) : majorToMinor(amount),
+    currency,
+    dueAt,
+    maxResponses: provider === "paystack" ? 3 : 0,
+    selfService: provider === "paystack",
+    reason: String(data.category ?? data.reason ?? eventName),
+  });
+}
+
 const REQUEST_TIMEOUT_MS = 15_000;
 const PAYSTACK_BASE = "https://api.paystack.co";
 const FLUTTERWAVE_BASE = "https://api.flutterwave.com";
