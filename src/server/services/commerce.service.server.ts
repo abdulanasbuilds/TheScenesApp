@@ -28,6 +28,7 @@ import {
 } from "../payments/payment-provider.server";
 import { readPaymentConfig, type PaymentProviderId } from "../payments/payment-config.server";
 import {
+  checkoutMode,
   createPayoutRestriction,
   payoutCreator,
   reconcilePayoutAttempt,
@@ -289,8 +290,13 @@ export async function beginCheckout(
     "Please wait a moment before starting another checkout.",
   );
 
-  // Refuse before creating an order when the processor cannot take a payment, so a buyer never sees
-  // a pending order that can never be completed.
+  // Refuse before creating an order when the processor cannot take a payment, so a buyer never sees a
+  // pending order that can never be completed and no money-looking row is written for a payment that
+  // could not have happened.
+  const mode = checkoutMode(input.provider);
+  if (!mode.processorAvailable) {
+    throw new PublicAppError("UNAVAILABLE", mode.detail);
+  }
   assertProviderReady(input.provider);
 
   const client = createRequestSupabaseClient();

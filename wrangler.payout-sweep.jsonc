@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "thescenes-payout-sweep",
+  "main": "./src/server/payments/payout-sweep.worker.ts",
+  "compatibility_date": "2026-11-10",
+  "triggers": {
+    "crons": ["0 6 * * *"],
+  },
+  "vars": {
+    "PAYMENTS_PAYOUTS_ENABLED": "false",
+    "PAYMENTS_MODE": "fixture",
+  },
+}
