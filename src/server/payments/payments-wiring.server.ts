@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import { randomUUID } from "node:crypto";
 import { getPaymentProvider } from "./payment-provider.server";
 import { readPaymentConfig } from "./payment-config.server";
-import type { PaymentProviderId } from "./payment-capabilities";
+import { capabilityFor, type PaymentProviderId } from "./payment-capabilities";
 import type { TransferState } from "./settlement-rules";
 import {
   settleVerifiedSale,
@@ -17,9 +17,9 @@ import {
   type SettleOutcome,
   type VerifiedPayment,
 } from "./payments-orchestrator";
-import { decideScheduleRun } from "./payout-schedule";
+import { decideScheduleRun, describeRefusal } from "./payout-schedule";
 import { resolveProviderStatus } from "./payout-lifecycle";
-import { readPaymentsMode } from "./payment-mode.server";
+import { readPaymentAvailability, readPaymentsMode } from "./payment-mode.server";
 import type { PaymentsRepository } from "../repositories/payments.repository.server";
 import { PaymentsRepository as Repository } from "../repositories/payments.repository.server";
 import { CommerceServiceRepository } from "../repositories/commerce.repository.server";
@@ -27,10 +27,12 @@ import { LedgerService } from "./ledger-service.server";
 import {
   disputeJournal,
   payoutJournal,
+  payoutReservationJournal,
   rejectionJournal,
   disputeReversalJournal,
   disputeSettlementJournal,
   unmatchedPaymentJournal,
+  type PayoutJournalInput,
 } from "./ledger-postings";
 import type { SupportedCurrency } from "./payment-currency";
 import { createServiceRoleClient } from "../supabase/service-client.server";
@@ -89,6 +91,54 @@ function requireProcessor(provider: PaymentProviderId): void {
   if (!availability.processorAvailable) {
     throw new PublicAppError("UNAVAILABLE", availability.detail);
   }
+}
+
+function requirePayoutProvider(provider: PaymentProviderId): void {
+  const availability = readPaymentAvailability();
+  if (availability.enabled.includes(provider)) return;
+  const providerAvailability = availability.providers.find((entry) => entry.provider === provider);
+  throw new PublicAppError(
+    "UNAVAILABLE",
+    providerAvailability?.detail ?? availability.closedReason ?? "Payouts are unavailable.",
+  );
+}
+
+export function assertPayoutProviderEnabled(provider: PaymentProviderId): void {
+  requirePayoutProvider(provider);
+}
+
+/** The strict idempotency key shape a creator payout request must supply. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A plain-language reason this processor cannot pay this rail right now, or null when it can. */
+function payoutCapabilityRefusal(
+  provider: PaymentProviderId,
+  currency: SupportedCurrency,
+  rail: "bank" | "mobile_money",
+): string | null {
+  const capability = capabilityFor(provider, currency);
+  if (!capability) {
+    return `No documented payout capability exists for ${provider} in ${currency}.`;
+  }
+  if (rail === "bank" && !capability.payouts.bank) {
+    return `${provider} cannot pay out to a bank account in ${currency}.`;
+  }
+  if (rail === "mobile_money" && !capability.payouts.mobileMoney) {
+    return `${provider} cannot pay out to Mobile Money in ${currency}.`;
+  }
+  return null;
+}
+
+/** Why this processor may not be contacted in the current mode, or null when it is enabled. */
+function payoutAvailabilityRefusal(provider: PaymentProviderId): string | null {
+  const availability = readPaymentAvailability();
+  if (availability.enabled.includes(provider)) return null;
+  const providerAvailability = availability.providers.find((entry) => entry.provider === provider);
+  return (
+    providerAvailability?.detail ??
+    availability.closedReason ??
+    "Payouts are unavailable right now."
+  );
 }
 
 function requireServiceRole(action: string) {
@@ -170,24 +220,23 @@ export function createPorts(
         return toPort(await commerce.fulfillOrder(input));
       },
       async refund(input) {
-        const [requested, applied] = await Promise.all([
-          payments.requestRefund({
-            orderId: input.orderId,
-            amountMinor: input.refundMinor,
-            commissionReversalMinor: 0,
-            reason: input.reason,
-            policyKind: input.policyKind,
-            actorId: input.actorId,
-            requestId: requestId(),
-          }),
-          commerce.applyRefund({
-            orderId: input.orderId,
-            refundMinor: input.refundMinor,
-            providerReference: input.providerReference,
-          }),
-        ]);
-        if (requested.ok && applied.ok) return { ok: true };
-        return { ok: false, code: requested.code ?? applied.reason ?? "refund_not_recorded" };
+        const requested = await payments.requestRefund({
+          orderId: input.orderId,
+          amountMinor: input.refundMinor,
+          commissionReversalMinor: 0,
+          reason: input.reason,
+          policyKind: input.policyKind,
+          actorId: input.actorId,
+          requestId: requestId(),
+        });
+        if (!requested.ok) return { ok: false, code: requested.code ?? "refund_not_recorded" };
+        const applied = await commerce.applyRefund({
+          orderId: input.orderId,
+          refundMinor: input.refundMinor,
+          providerReference: input.providerReference,
+        });
+        if (applied.ok) return { ok: true };
+        return { ok: false, code: applied.reason ?? "refund_not_recorded" };
       },
     },
     providerFor: providerPort,
@@ -314,11 +363,20 @@ export async function refundOrderPayment(input: {
  */
 export async function payoutCreator(
   workspaceId: string,
-  options: Readonly<{ manualRequest?: boolean }> = {},
+  options: Readonly<{
+    manualRequest?: boolean;
+    requestKey?: string;
+    requestedBy?: string;
+    requestId?: string;
+    /** Set only after an admin has approved a run the schedule marks as approval-gated. */
+    adminApproved?: boolean;
+  }> = {},
 ): Promise<PayoutRunOutcome> {
   const service = requireServiceRole("paying a creator");
-  const { ports, payments } = createPorts(service);
-
+  const { ports, payments } = createPorts(
+    service,
+    options.requestId ? () => options.requestId! : () => randomUUID(),
+  );
   const schedule = await payments.schedule(workspaceId);
   if (!schedule) {
     return Object.freeze({
@@ -331,16 +389,34 @@ export async function payoutCreator(
     });
   }
 
-  const [accounts, restrictions, attempts, destinations, openDisputes, requestedBy] =
-    await Promise.all([
+  const manual = options.manualRequest === true;
+  const now = new Date();
+  const windowKey = manual
+    ? `manual:${options.requestKey ?? ""}`
+    : windowIdForCadence(schedule.cadence, now);
+  if (manual && !UUID_PATTERN.test(options.requestKey ?? "")) {
+    return Object.freeze({
+      outcome: "blocked" as const,
+      detail: "A payout request needs a unique idempotency key. Refresh the page and try again.",
+      amountMinor: 0,
+      feeMinor: 0,
+      payoutId: null,
+      windowKey: "manual:invalid",
+    } satisfies PayoutRunOutcome);
+  }
+
+  const [accounts, restrictions, attempts, destinations, openDisputes, ownerId] = await Promise.all(
+    [
       payments.ledgerAccounts(workspaceId),
       payments.activeRestrictions(workspaceId),
       payments.openPayoutAttempts(workspaceId),
       payments.destinations(workspaceId),
       payments.openDisputeCount({ workspaceId, orderId: null }),
       payments.workspaceOwnerId(workspaceId),
-    ]);
+    ],
+  );
 
+  const requestedBy = options.requestedBy ?? ownerId;
   if (!requestedBy) {
     return Object.freeze({
       outcome: "blocked" as const,
@@ -348,57 +424,97 @@ export async function payoutCreator(
       amountMinor: 0,
       feeMinor: 0,
       payoutId: null,
-      windowKey: "none",
+      windowKey,
     } satisfies PayoutRunOutcome);
   }
 
   const destination = destinations.find((entry) => entry.id === schedule.destination?.id) ?? null;
-  const now = new Date();
-  const windowKeyOf = (cadence: typeof schedule.cadence) => windowIdForCadence(cadence, now);
+  const provider: PaymentProviderId = destination?.provider ?? "paystack";
+  const currency = destination?.currency ?? "GHS";
 
-  const decision = decideScheduleRun({
-    schedule: {
-      scheduleId: schedule.id,
-      workspaceId,
-      cadence: schedule.cadence,
-      weekday: schedule.weekday,
-      dayOfMonth: schedule.dayOfMonth,
-      destination: {
-        kind: destination?.destinationType ?? "bank",
-        verified: destination?.verified ?? false,
+  let decision;
+  try {
+    decision = decideScheduleRun({
+      schedule: {
+        scheduleId: schedule.id,
+        workspaceId,
+        cadence: schedule.cadence,
+        weekday: schedule.weekday,
+        dayOfMonth: schedule.dayOfMonth,
+        destination: {
+          kind: destination?.destinationType ?? "bank",
+          verified: destination?.verified ?? false,
+        },
+        requiresAdminApproval: schedule.requiresAdminApproval,
+        platformMinimumMinor: schedule.platformMinimumMinor,
+        providerMinimumMinor: schedule.providerMinimumMinor,
+        maxAttempts: schedule.maxAttempts,
+        active: schedule.active,
+        lastRunAt: schedule.lastRunAt,
       },
-      requiresAdminApproval: schedule.requiresAdminApproval,
-      platformMinimumMinor: schedule.platformMinimumMinor,
-      providerMinimumMinor: schedule.providerMinimumMinor,
-      maxAttempts: schedule.maxAttempts,
-      active: schedule.active,
-      lastRunAt: schedule.lastRunAt,
-    },
-    now,
-    availableMinor: payableMinor(accounts),
-    restricted: restrictions.length > 0,
-    openDisputes,
-    manualRequest: options.manualRequest === true,
-    failedAttempts: 0,
-    approvedByAdmin: false,
-  });
+      now,
+      availableMinor: payableMinor(accounts),
+      restricted: restrictions.length > 0,
+      openDisputes,
+      manualRequest: manual,
+      failedAttempts: 0,
+      approvedByAdmin: options.adminApproved === true,
+    });
+  } catch (error) {
+    return Object.freeze({
+      outcome: "blocked" as const,
+      detail:
+        error instanceof Error
+          ? `The payout schedule is not valid (${error.message}), so nothing was sent.`
+          : "The payout schedule is not valid, so nothing was sent.",
+      amountMinor: 0,
+      feeMinor: 0,
+      payoutId: null,
+      windowKey,
+    } satisfies PayoutRunOutcome);
+  }
 
   if (!decision.run) {
     return Object.freeze({
       outcome: "skipped" as const,
-      detail: describeScheduleRefusal(decision.reason),
+      detail: describeRefusal(decision.reason),
       amountMinor: 0,
       feeMinor: 0,
       payoutId: null,
-      windowKey: windowKeyOf(schedule.cadence),
-    });
+      windowKey,
+    } satisfies PayoutRunOutcome);
+  }
+
+  // The decision above only runs when a verified destination exists, so the rail is real by now.
+  const rail = destination?.destinationType ?? "bank";
+  const capabilityRefusal = payoutCapabilityRefusal(provider, currency, rail);
+  if (capabilityRefusal) {
+    return Object.freeze({
+      outcome: "blocked" as const,
+      detail: capabilityRefusal,
+      amountMinor: 0,
+      feeMinor: 0,
+      payoutId: null,
+      windowKey,
+    } satisfies PayoutRunOutcome);
+  }
+  const availabilityRefusal = payoutAvailabilityRefusal(provider);
+  if (availabilityRefusal) {
+    return Object.freeze({
+      outcome: "blocked" as const,
+      detail: availabilityRefusal,
+      amountMinor: 0,
+      feeMinor: 0,
+      payoutId: null,
+      windowKey,
+    } satisfies PayoutRunOutcome);
   }
 
   const input: PayoutRunInput = {
     workspaceId,
     requestedBy,
-    provider: destination?.provider ?? "paystack",
-    currency: destination?.currency ?? "GHS",
+    provider,
+    currency,
     schedule: {
       id: schedule.id,
       cadence: schedule.cadence,
@@ -425,12 +541,18 @@ export async function payoutCreator(
         }
       : null,
     availableMinor: payableMinor(accounts),
-    reservedMinor: attempts.reduce((total, attempt) => total + attempt.amountMinor, 0),
+    // A reserved payout took the transfer amount *and* any creator-borne fee out of the payable.
+    reservedMinor: attempts.reduce(
+      (total, attempt) =>
+        total + attempt.amountMinor + (attempt.feeBearer === "creator" ? attempt.feeMinor : 0),
+      0,
+    ),
     restrictions: restrictions.map((entry) => ({ scope: entry.scope, reason: entry.reason })),
     now,
+    ...(manual ? { windowKeyOverride: `manual:${options.requestKey}` } : {}),
+    ...(options.adminApproved === true ? { adminApproved: true } : {}),
   };
 
-  requireProcessor(input.provider);
   return runScheduledPayout(ports, input);
 }
 
@@ -672,18 +794,20 @@ export async function recordUnmatchedPayment(input: {
 }
 
 /**
- * Roll back a creator's money in the books when a transfer was never made — or finish it when the
- * processor ended up paying.
+ * Reconcile one payout attempt against a processor answer. Never sends money: it records what the
+ * processor already did and keeps the books aligned with it.
  *
- * `payoutSettled` is passed in by the caller who already asked the processor, so this function never
- * guesses. The scheme below is the only one that keeps the double-entry honest:
+ * The scheme below is the only one that keeps the double-entry honest:
  *
- *   1. the attempt is marked paid / failed, decided by the state machine (never re-opened);
- *   2. `paid` posts the payout journal (bank debit, withdrawal payable credit);
- *   3. `failed` posts its reversal, which returns the amount to the creator's withdrawable balance.
+ *   1. the attempt is marked paid / failed / cancelled by the state machine (never re-opened);
+ *   2. `paid` settles the reservation (withdrawal payable → processor cash);
+ *   3. `failed` / `cancelled` release the full reservation, including any creator-borne fee, because a
+ *      transfer that did not happen is not charged a fee;
+ *   4. `processing` keeps the reservation posted, so the money cannot be withdrawn twice meanwhile.
  *
- * Until step 3 lands, the money sits in `creator_withdrawals_payable`: out of reach of a new
- * withdrawal, which is exactly right while its fate is unknown.
+ * Idempotent journal repair: if an attempt is already final but its journal is missing from the ledger,
+ * the posting is still attempted. The database refuses a duplicate journal key, and the ledger service
+ * reports that as success, so a reconciler can safely re-run without double-posting.
  */
 export async function reconcilePayoutAttempt(input: {
   payoutId: string;
@@ -697,72 +821,130 @@ export async function reconcilePayoutAttempt(input: {
   if (!attempt) {
     return Object.freeze({ ok: false, code: "unknown_payout", detail: "No payout has that id." });
   }
+
+  const journalInput: PayoutJournalInput = {
+    currency: attempt.currency,
+    provider: attempt.provider,
+    workspaceId: attempt.workspaceId,
+    buyerId: attempt.workspaceId,
+    payoutId: attempt.id,
+    payoutMinor: attempt.amountMinor,
+    feeMinor: attempt.feeMinor,
+    feeBearer: attempt.feeBearer,
+  };
+
+  const failureReason = (status: "failed" | "cancelled") =>
+    status === "failed"
+      ? "The payment processor could not deliver the withdrawal."
+      : "The payout was cancelled before the transfer was sent.";
+
+  /**
+   * Post the outcome journal, repairing the reservation first when it is missing. Every posting is
+   * keyed by the payout id, so a re-run is a no-op rather than a second movement of money.
+   */
+  const postOutcomeJournal = async (
+    status: "paid" | "failed" | "cancelled",
+  ): Promise<Readonly<{ ok: boolean; code?: string }>> => {
+    const reserved = await ports.ledger.postJournal(
+      payoutReservationJournal(journalInput),
+      attempt.workspaceId,
+    );
+    if (!reserved.ok) return reserved;
+    if (status === "paid") {
+      return ports.ledger.postJournal(payoutJournal(journalInput), attempt.workspaceId);
+    }
+    return ports.ledger.postJournal(
+      rejectionJournal({ ...journalInput, reason: failureReason(status) }),
+      attempt.workspaceId,
+    );
+  };
+
   if (attempt.status === "paid" || attempt.status === "failed" || attempt.status === "cancelled") {
+    const repaired = await postOutcomeJournal(attempt.status);
+    if (!repaired.ok) {
+      return Object.freeze({
+        ok: false,
+        code: "ledger_pending",
+        detail: "This payout is final, but its ledger entry could not be recorded yet.",
+      });
+    }
     return Object.freeze({
       ok: true,
       code: "already_settled",
-      detail: "This payout is already final.",
+      detail: "This payout is already final; its ledger entry is in place.",
     });
   }
 
   // The provider's vocabulary is mapped before the state machine sees it, so a status we do not know
   // never moves the money.
-  const target = resolveProviderStatus(
-    attempt.status as TransferState,
-    input.reported === "paid" ? "paid" : input.reported === "failed" ? "failed" : "processing",
-  );
+  const reported =
+    input.reported === "paid" ? "paid" : input.reported === "failed" ? "failed" : "processing";
+  const target = resolveProviderStatus(attempt.status as TransferState, reported);
   if (!target.allowed) {
     return Object.freeze({ ok: false, code: "refused", detail: target.detail });
   }
-  if (target.advanceTo) {
-    await payments.settlePayoutAttempt({
+
+  const advanceTo = target.advanceTo;
+  if (advanceTo === "pending") {
+    return Object.freeze({
+      ok: false,
+      code: "refused",
+      detail: "A payout cannot be moved back to pending by a provider answer.",
+    });
+  }
+  if (advanceTo) {
+    const settled = await payments.settlePayoutAttempt({
       payoutId: attempt.id,
-      status: target.advanceTo === "pending" ? "cancelled" : target.advanceTo,
-      providerReference: input.providerReference,
+      status: advanceTo,
+      providerReference: input.providerReference ?? attempt.providerReference,
       reason: "provider-reconciliation",
       requestId: randomUUID(),
     });
-    if (target.advanceTo === "paid") {
-      await ports.ledger.postJournal(
-        payoutJournal({
-          payoutId: attempt.id,
-          currency: attempt.currency,
-          workspaceId: attempt.workspaceId,
-          buyerId: attempt.workspaceId,
-          provider: attempt.provider,
-          payoutMinor: attempt.amountMinor,
-          feeMinor: attempt.feeMinor,
-          feeBearer: attempt.feeBearer,
-        }),
-        attempt.workspaceId,
-      );
-    }
-    if (target.advanceTo === "failed") {
-      // The transfer never reached the creator, so the money returns to what they can withdraw.
-      await ports.ledger.postJournal(
-        rejectionJournal({
-          payoutId: attempt.id,
-          currency: attempt.currency,
-          workspaceId: attempt.workspaceId,
-          buyerId: attempt.workspaceId,
-          provider: attempt.provider,
-          payoutMinor: attempt.amountMinor,
-          feeMinor: attempt.feeMinor,
-          feeBearer: attempt.feeBearer,
-          reason: "The payment processor could not deliver the withdrawal.",
-        }),
-        attempt.workspaceId,
-      );
+    if (!settled.ok) {
+      return Object.freeze({
+        ok: false,
+        code: "state_not_recorded",
+        detail: "The processor answer could not be recorded against the payout yet.",
+      });
     }
   }
+
+  const finalState = advanceTo ?? (attempt.status as TransferState);
+  if (finalState === "paid" || finalState === "failed" || finalState === "cancelled") {
+    const posted = await postOutcomeJournal(finalState);
+    if (!posted.ok) {
+      return Object.freeze({
+        ok: false,
+        code: "ledger_pending",
+        detail: "The payout state is recorded, but its ledger entry could not be recorded yet.",
+      });
+    }
+  } else {
+    // Still in flight: the reservation must stay (or be repaired) so the money cannot be spent twice.
+    const reserved = await ports.ledger.postJournal(
+      payoutReservationJournal(journalInput),
+      attempt.workspaceId,
+    );
+    if (!reserved.ok) {
+      return Object.freeze({
+        ok: false,
+        code: "ledger_pending",
+        detail:
+          "The payout is still processing, but its reserved amount could not be recorded yet.",
+      });
+    }
+  }
+
   return Object.freeze({
     ok: true,
     code:
-      target.advanceTo === "paid"
+      finalState === "paid"
         ? "settled"
-        : target.advanceTo === "failed"
+        : finalState === "failed"
           ? "reverted"
-          : "still_processing",
+          : finalState === "cancelled"
+            ? "cancelled"
+            : "still_processing",
     detail: target.detail,
   });
 }
@@ -792,31 +974,6 @@ export async function createPayoutRestriction(input: {
 function payableMinor(accounts: readonly { slug: string; balanceMinor: number }[]): number {
   const payable = accounts.find((account) => account.slug === "creator_payable");
   return Math.max(0, payable?.balanceMinor ?? 0);
-}
-
-function describeScheduleRefusal(reason: string): string {
-  switch (reason) {
-    case "not_due":
-      return "The next payout date has not arrived yet.";
-    case "already_ran":
-      return "This period has already been paid out.";
-    case "inactive":
-      return "Automatic payouts are switched off for this account.";
-    case "destination_unverified":
-      return "The payout account has not been verified by the payment provider yet.";
-    case "blocked_by_restriction":
-      return "Payouts are paused on this account while we review it.";
-    case "blocked_by_dispute":
-      return "A payment on this account is under review, so payouts are paused.";
-    case "awaiting_admin_approval":
-      return "This payout needs a quick approval from our team first.";
-    case "below_minimum":
-      return "The available balance is below the minimum payout amount.";
-    case "attempts_exhausted":
-      return "We paused this payout after several failed attempts.";
-    default:
-      return "This payout cannot run right now.";
-  }
 }
 
 function windowIdForCadence(cadence: "daily" | "weekly" | "monthly" | "manual", now: Date): string {

@@ -207,31 +207,76 @@ export type PayoutJournalInput = PostingContext &
     feeBearer: "creator" | "platform";
   }>;
 
+/** The amount taken out of `creator_payable` when an attempt is opened: the transfer plus any creator fee. */
+function reservedTotalMinor(input: PayoutJournalInput): number {
+  if (!Number.isInteger(input.payoutMinor) || input.payoutMinor <= 0) {
+    throw new Error("payout_amount_required");
+  }
+  if (!Number.isInteger(input.feeMinor) || input.feeMinor < 0) {
+    throw new Error("payout_fee_invalid");
+  }
+  if (input.feeBearer === "creator" && input.feeMinor >= input.payoutMinor) {
+    throw new Error("payout_fee_consumes_amount");
+  }
+  return input.payoutMinor + (input.feeBearer === "creator" ? input.feeMinor : 0);
+}
+
 /**
- * A creator withdrawal that the processor has accepted.
+ * Reservation: parks the money before the provider is called.
  *
- *   creator_payable   debit  payoutMinor    the withdrawal reduces the creator payable
- *   processor_cash    credit payoutMinor    the money leaves the platform's processor balance
+ *   creator_payable               debit  payoutMinor + creator-borne fee
+ *   creator_withdrawals_payable   credit payoutMinor + creator-borne fee
  *
- * A creator-borne withdrawal fee is a separate charge: it reduces the creator payable further and is
- * recognised as platform revenue in the same journal. A platform-borne fee is a platform cost, never a
- * creator charge.
+ * The journal key is `payout:<id>:reserved`. It is posted before the transfer leaves, so an
+ * interrupted request leaves an open attempt whose money is already out of the spendable balance. The
+ * database refuses a duplicate key, which makes re-running this for repair safe.
+ */
+export function payoutReservationJournal(input: PayoutJournalInput): Journal {
+  const { currency, workspaceId } = input;
+  const reserved = chartAccount("creator_withdrawals_payable", currency, {
+    ownerId: workspaceId,
+  });
+  const payable = chartAccount("creator_payable", currency, { ownerId: workspaceId });
+  const total = reservedTotalMinor(input);
+
+  return buildJournal({
+    journalId: `payout:${input.payoutId}:reserved`,
+    sourceKind: "payout",
+    sourceId: input.payoutId,
+    currency,
+    entries: [
+      debit(payable, total, "withdrawal reserved"),
+      credit(reserved, total, "withdrawal reserved"),
+    ],
+  });
+}
+
+/**
+ * A creator withdrawal that the processor has accepted. This settles the reservation posted before the
+ * transfer: the money leaves `creator_withdrawals_payable` (where it was parked) and the transfer is
+ * recorded against `processor_cash`.
+ *
+ *   creator_withdrawals_payable  debit  payoutMinor + creator-borne fee
+ *   processor_cash               credit payoutMinor (plus the platform-borne fee, if any)
+ *   platform_commission          credit creator-borne fee (platform income)
+ *   processor_fee_expense        debit  platform-borne fee (a platform cost, never a creator charge)
  */
 export function payoutJournal(input: PayoutJournalInput): Journal {
   const { currency, provider, workspaceId } = input;
   const cash = chartAccount("processor_cash", currency, { provider });
-  const payable = chartAccount("creator_payable", currency, { ownerId: workspaceId });
+  const reserved = chartAccount("creator_withdrawals_payable", currency, {
+    ownerId: workspaceId,
+  });
   const commission = chartAccount("platform_commission", currency);
+  const total = reservedTotalMinor(input);
 
   const entries: LedgerEntry[] = [
-    debit(payable, input.payoutMinor, "withdrawal from earnings"),
+    debit(reserved, total, "withdrawal settled from reserved balance"),
     credit(cash, input.payoutMinor, "withdrawal sent to creator"),
   ];
 
   if (input.feeMinor > 0) {
     if (input.feeBearer === "creator") {
-      if (input.feeMinor >= input.payoutMinor) throw new Error("payout_fee_consumes_amount");
-      entries.push(debit(payable, input.feeMinor, "withdrawal fee"));
       entries.push(credit(commission, input.feeMinor, "withdrawal fee income"));
     } else {
       entries.push(
@@ -259,8 +304,11 @@ export function payoutJournal(input: PayoutJournalInput): Journal {
  *
  * The money is not lost: it moves out of `creator_withdrawals_payable` — where it was parked while the
  * transfer's fate was unknown — and back into `creator_payable`, so the creator can withdraw it again.
- * The amount returned is what the creator was going to receive; a creator-borne fee is not charged for
- * a transfer that did not happen.
+ * The full reserved amount is returned, including any creator-borne fee: a transfer that did not
+ * happen is not charged a fee.
+ *
+ * The journal key is `payout:<id>:rejected`; a duplicate key is refused by the database, so posting
+ * this again during reconciliation repair is safe.
  */
 export function rejectionJournal(
   input: PayoutJournalInput & Readonly<{ reason: string }>,
@@ -270,8 +318,7 @@ export function rejectionJournal(
     ownerId: workspaceId,
   });
   const payable = chartAccount("creator_payable", currency, { ownerId: workspaceId });
-
-  if (input.payoutMinor <= 0) throw new Error("rejection_amount_required");
+  const total = reservedTotalMinor(input);
 
   return buildJournal({
     journalId: `payout:${input.payoutId}:rejected`,
@@ -279,8 +326,8 @@ export function rejectionJournal(
     sourceId: input.payoutId,
     currency,
     entries: [
-      debit(reserved, input.payoutMinor, "withdrawal cancelled"),
-      credit(payable, input.payoutMinor, input.reason),
+      debit(reserved, total, "withdrawal cancelled"),
+      credit(payable, total, input.reason),
     ],
   });
 }

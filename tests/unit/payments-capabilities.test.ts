@@ -112,6 +112,13 @@ describe("registry hygiene", () => {
     }
   });
 
+  test("every entry declares the provider transfer floor", () => {
+    for (const capability of PROVIDER_CAPABILITIES) {
+      expect(Number.isInteger(capability.payoutMinimumMinor)).toBe(true);
+      expect(capability.payoutMinimumMinor).toBeGreaterThan(0);
+    }
+  });
+
   test("an entry is unique per provider and currency", () => {
     const keys = PROVIDER_CAPABILITIES.map(
       (capability) => `${capability.provider}:${capability.currency}`,

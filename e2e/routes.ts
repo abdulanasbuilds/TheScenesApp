@@ -19,6 +19,7 @@ export const canonicalRoutes = [
   "/marketplace",
   "/library",
   "/dashboard/commerce",
+  "/dashboard/earnings",
   "/dashboard/analytics",
   "/dashboard/growth",
   "/dashboard/referrals",

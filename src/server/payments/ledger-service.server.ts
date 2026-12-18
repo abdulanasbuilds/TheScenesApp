@@ -6,6 +6,8 @@ import { PaymentsRepository } from "../repositories/payments.repository.server";
 import {
   refundJournal,
   payoutJournal,
+  rejectionJournal,
+  payoutReservationJournal,
   saleJournal,
   type PayoutJournalInput,
   type RefundJournalInput,
@@ -68,8 +70,21 @@ export class LedgerService {
     return this.postRequired(refundJournal(input), input.workspaceId);
   }
 
+  /** Post a payout reservation: `creator_payable` → `creator_withdrawals_payable`. */
+  async postReservation(input: PayoutJournalInput): Promise<LedgerPostOutcome> {
+    return this.postRequired(payoutReservationJournal(input), input.workspaceId);
+  }
+
+  /** Post the settlement of a paid payout against its reservation. */
   async postPayout(input: PayoutJournalInput): Promise<LedgerPostOutcome> {
     return this.postRequired(payoutJournal(input), input.workspaceId);
+  }
+
+  /** Post the release of a failed or cancelled payout back to `creator_payable`. */
+  async postRejection(
+    input: PayoutJournalInput & Readonly<{ reason: string }>,
+  ): Promise<LedgerPostOutcome> {
+    return this.postRequired(rejectionJournal(input), input.workspaceId);
   }
 
   private async postRequired(

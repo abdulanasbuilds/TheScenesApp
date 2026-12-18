@@ -14,10 +14,11 @@ import {
 const WORKSPACE = "3f2a6f36-4a3e-4b8f-8a57-9d2f1c6b0a11";
 
 function schedule(overrides: Partial<PayoutSchedule> & { cadence: PayoutCadence }): PayoutSchedule {
+  const { cadence, ...rest } = overrides;
   return {
     scheduleId: "schedule-1",
     workspaceId: WORKSPACE,
-    cadence: overrides.cadence,
+    cadence,
     weekday: null,
     dayOfMonth: null,
     destination: { kind: "mobile_money", verified: true },
@@ -27,7 +28,7 @@ function schedule(overrides: Partial<PayoutSchedule> & { cadence: PayoutCadence 
     maxAttempts: 2,
     active: true,
     lastRunAt: null,
-    ...overrides,
+    ...rest,
   };
 }
 

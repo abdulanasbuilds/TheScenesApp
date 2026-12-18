@@ -194,9 +194,11 @@ export function decideScheduleRun(input: ScheduleDecisionInput): ScheduleDecisio
   }
   if (input.failedAttempts >= schedule.maxAttempts) return refusal("attempts_exhausted", null);
 
-  const manual = schedule.cadence === "manual";
-  if (manual) {
-    if (!input.manualRequest) return refusal("not_due", null);
+  if (input.manualRequest) {
+    // Creator-triggered withdrawals have a request-scoped key and may be requested between scheduled
+    // dates. The database still rejects duplicate request keys and any in-flight payout.
+  } else if (schedule.cadence === "manual") {
+    return refusal("not_due", null);
   } else if (!isDueOn(schedule, now)) {
     return refusal("not_due", nextDueAt(schedule, now));
   } else if (

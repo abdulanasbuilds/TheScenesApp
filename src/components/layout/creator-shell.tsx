@@ -22,6 +22,7 @@ import {
   Store,
   Search,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import {
@@ -48,6 +49,7 @@ type CreatorSection =
   | "discussions"
   | "events"
   | "commerce"
+  | "earnings"
   | "analytics"
   | "growth"
   | "referrals"
@@ -74,6 +76,7 @@ const navigation: Array<{
   },
   { id: "events", label: "Events", href: "/dashboard/events", icon: CalendarDays },
   { id: "commerce", label: "Commerce", href: "/dashboard/commerce", icon: CreditCard },
+  { id: "earnings", label: "Earnings", href: "/dashboard/earnings", icon: Wallet },
   { id: "analytics", label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   { id: "growth", label: "Growth", href: "/dashboard/growth", icon: Rocket },
   { id: "referrals", label: "Referrals", href: "/dashboard/referrals", icon: Gift },

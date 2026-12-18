@@ -28,6 +28,7 @@ import {
 } from "../payments/payment-provider.server";
 import { readPaymentConfig, type PaymentProviderId } from "../payments/payment-config.server";
 import {
+  assertPayoutProviderEnabled,
   checkoutMode,
   createPayoutRestriction,
   payoutCreator,
@@ -48,9 +49,31 @@ import type {
   PaymentSettings,
 } from "../../features/commerce/commerce-wire";
 import { normalizeCurrency } from "../payments/payment-currency";
+import {
+  PaymentsRepository,
+  type PayoutDestinationRow,
+} from "../repositories/payments.repository.server";
+import { validateSchedule } from "../payments/payout-schedule";
+import { SettlementError } from "../payments/settlement-engine";
+import { readPaymentAvailability } from "../payments/payment-mode.server";
+import {
+  MOMO_NETWORKS,
+  MOMO_NETWORK_LABELS,
+  capabilityFor,
+  evaluateCapability,
+} from "../payments/payment-capabilities";
+import type {
+  CreatorFinance,
+  CreatorPayoutOutcome,
+  PayoutDestinationView,
+  PayoutScheduleView,
+} from "../payments/creator-finance";
+import { describeAvailability } from "../../features/commerce/commerce-wire";
+
 import type { Json } from "../../../db/database.types";
 
 const MAX_WEBHOOK_BYTES = 64 * 1024;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function mapFailure(code: string | undefined): PublicAppError {
   switch (code) {
@@ -106,6 +129,32 @@ async function resolveWorkspaceId(client: ReturnType<typeof createRequestSupabas
     .maybeSingle();
   if (error) throw error;
   return data?.id ?? null;
+}
+
+/**
+ * Money and payout settings belong to the workspace owner and admins, not every editor. The read runs
+ * under the caller's own session, so the database decides what that session may see; the service-role
+ * writes in this file are only reached after this check.
+ */
+async function requireFinanceAdmin(
+  client: ReturnType<typeof createRequestSupabaseClient>,
+  workspaceId: string,
+  userId: string,
+): Promise<void> {
+  const { data, error } = await client
+    .from("workspace_memberships")
+    .select("role, status")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  const membership = data as { role?: string; status?: string } | null;
+  if (
+    membership?.status !== "active" ||
+    (membership.role !== "owner" && membership.role !== "admin")
+  ) {
+    throw new PublicAppError("FORBIDDEN", "Only a workspace owner or admin can manage payouts.");
+  }
 }
 
 /** Build the buyer return URL, preferring the configured HTTPS origin. */
@@ -463,61 +512,480 @@ export async function listCreatorPayouts(): Promise<{
   return { workspaceId, payouts, availableMinor };
 }
 
+// -------------------------------------------------------------------------------------------------
+// The creator finance page.
+//
+// Three reads and two writes, all caller-bound: a creator can only ever see and change their own
+// workspace, because every read runs under their own session and the database decides what that
+// session may see. Money reads use the service role only to total the workspace the caller owns.
+// -------------------------------------------------------------------------------------------------
+
+let creatorFinanceCache: {
+  module: {
+    creatorStatement: typeof import("../payments/ledger-statement").creatorStatement;
+    describeStatement: typeof import("../payments/ledger-statement").describeStatement;
+    effectiveWithdrawalMinimum: typeof import("../payments/settlement-engine").effectiveWithdrawalMinimum;
+    nextDueAt: typeof import("../payments/payout-schedule").nextDueAt;
+  };
+} | null = null;
+
+async function financeHelpers() {
+  if (!creatorFinanceCache) {
+    const statement = await import("../payments/ledger-statement");
+    const engine = await import("../payments/settlement-engine");
+    const schedule = await import("../payments/payout-schedule");
+    creatorFinanceCache = {
+      module: {
+        creatorStatement: statement.creatorStatement,
+        describeStatement: statement.describeStatement,
+        effectiveWithdrawalMinimum: engine.effectiveWithdrawalMinimum,
+        nextDueAt: schedule.nextDueAt,
+      },
+    };
+  }
+  return creatorFinanceCache.module;
+}
+
 /**
- * Request a withdrawal and immediately execute the processor transfer.
+ * Everything the earnings page needs, in one call.
  *
- * The request is recorded first — caller-bound, so the creator's balance and workspace ownership are
- * checked — then the money is actually sent through the provider adapter. The payout is only moved to
- * a settled state after the processor accepts the transfer, so a creator never sees a "paid" payout
- * the bank never received. A definitive processor rejection marks the payout failed; an ambiguous
- * network failure leaves it pending so a later transfer notification can still reconcile it.
+ * A creator opening this page should see: what they can withdraw now, what is still clearing, what is
+ * held for a withdrawal in flight, where the money will land, when the next automatic payout is, and
+ * why it might not run. All of it is read, never guessed.
  */
-export async function requestPayout(
+export async function getCreatorFinance(): Promise<CreatorFinance> {
+  await requirePrincipal("Sign in to see your earnings.");
+  const client = createRequestSupabaseClient();
+  const workspaceId = await resolveWorkspaceId(client);
+  const availability = readPaymentAvailability();
+
+  if (!workspaceId) {
+    return Object.freeze({
+      workspaceId: null,
+      connected: false,
+      message: "Create your creator workspace to start earning.",
+      statement: null,
+      destinations: [],
+      payoutNetworks: [],
+      schedule: null,
+      payouts: [],
+      availability,
+    });
+  }
+
+  const service = createServiceRoleClient();
+  if (!service) {
+    return Object.freeze({
+      workspaceId,
+      connected: false,
+      message:
+        "Earnings need the server service-role key before balances can be shown. Ask the platform owner to configure it.",
+      statement: null,
+      destinations: [],
+      payoutNetworks: [],
+      schedule: null,
+      payouts: [],
+      availability,
+    });
+  }
+
+  const { creatorStatement, describeStatement, effectiveWithdrawalMinimum, nextDueAt } =
+    await financeHelpers();
+  const payments = new PaymentsRepository(service);
+  const [accounts, journals, destinations, schedule, payouts] = await Promise.all([
+    payments.ledgerAccounts(workspaceId),
+    payments.ledgerJournals(workspaceId, 25),
+    payments.destinations(workspaceId),
+    payments.schedule(workspaceId),
+    new CommerceRepository(client).listCreatorPayouts(workspaceId),
+  ]);
+
+  const computedStatement = creatorStatement({ accounts, journals });
+  const statement = Object.freeze({
+    ...computedStatement,
+    summary: describeStatement(computedStatement),
+  });
+
+  const destinationViews = destinations.map((destination) =>
+    Object.freeze({
+      id: destination.id,
+      provider: destination.provider,
+      type: destination.destinationType,
+      label: destination.accountName || destination.bankCode,
+      maskedAccount: maskAccount(destination.accountNumber),
+      // No provider verification flow has run for an unconfirmed row yet, so it is pending rather
+      // than "not submitted": the creator did submit it, and the provider has not confirmed it.
+      status: destination.verified ? ("verified" as const) : ("pending_verification" as const),
+      verifiedAt: destination.verifiedAt,
+    }),
+  );
+
+  const payoutNetworks = (
+    Object.entries(MOMO_NETWORKS) as [PaymentProviderId, Record<string, Record<string, string>>][]
+  ).flatMap(([provider, networksByCountry]) =>
+    Object.keys(networksByCountry.GH ?? {}).map((code) => ({
+      provider,
+      code,
+      label: MOMO_NETWORK_LABELS[code] ?? code,
+    })),
+  );
+
+  let scheduleView: PayoutScheduleView | null = null;
+  if (schedule) {
+    const chosenDestination = destinations.find((entry) => entry.id === schedule.destination?.id);
+    const destinationUnverified = !chosenDestination?.verified;
+    const paused = !schedule.active || destinationUnverified;
+    scheduleView = Object.freeze({
+      id: schedule.id,
+      cadence: schedule.cadence,
+      weekday: schedule.weekday,
+      dayOfMonth: schedule.dayOfMonth,
+      destinationId: schedule.destination?.id ?? null,
+      providerMinimumMinor: schedule.providerMinimumMinor,
+      platformMinimumMinor: schedule.platformMinimumMinor,
+      effectiveMinimumMinor: effectiveWithdrawalMinimum({
+        platformMinimumMinor: schedule.platformMinimumMinor,
+        providerMinimumMinor: schedule.providerMinimumMinor,
+      }),
+      nextRunAt: nextDueAt(
+        {
+          scheduleId: schedule.id,
+          workspaceId: schedule.workspaceId,
+          cadence: schedule.cadence,
+          weekday: schedule.weekday,
+          dayOfMonth: schedule.dayOfMonth,
+          destination: {
+            kind: chosenDestination?.destinationType ?? "bank",
+            verified: chosenDestination?.verified ?? false,
+          },
+          requiresAdminApproval: schedule.requiresAdminApproval,
+          platformMinimumMinor: schedule.platformMinimumMinor,
+          providerMinimumMinor: schedule.providerMinimumMinor,
+          maxAttempts: schedule.maxAttempts,
+          active: schedule.active,
+          lastRunAt: schedule.lastRunAt,
+        },
+        new Date(),
+      ),
+      paused,
+      refusal: !paused
+        ? null
+        : !schedule.active
+          ? "Automatic payouts are switched off."
+          : chosenDestination
+            ? "The payment provider has not confirmed this payout account yet."
+            : "Choose where payouts should land.",
+    });
+  }
+
+  return Object.freeze({
+    workspaceId,
+    connected: true,
+    message: describeAvailability(availability),
+    statement,
+    destinations: destinationViews,
+    payoutNetworks,
+    schedule: scheduleView,
+    payouts: payouts.map((payout) => ({
+      id: payout.id,
+      reference: payout.providerReference ?? payout.id,
+      amountMinor: payout.amountMinor,
+      currency: payout.currency,
+      status: payout.status,
+      provider: payout.provider,
+      createdAt: payout.createdAt,
+    })),
+    availability,
+  });
+}
+
+/** Only the last four characters of an account are ever sent to the browser. */
+export function maskAccount(accountNumber: string): string {
+  const trimmed = accountNumber.trim();
+  if (trimmed.length <= 4) return "••••";
+  return `••••${trimmed.slice(-4)}`;
+}
+
+/** Save the account a creator wants to be paid into. Saved as unverified until the processor agrees. */
+export async function savePayoutDestination(
   input: {
-    amountMinor: number;
-    currency: string;
     provider: PaymentProviderId;
-    destinationType: "bank" | "mobile_money";
-    destinationLabel: string;
-    destinationAccount: string;
-    destinationBankCode: string;
+    type: "bank" | "mobile_money";
+    bankCode: string;
+    accountNumber: string;
+    accountName: string;
   },
   requestId: string,
-): Promise<{ payouts: CommercePayout[]; availableMinor: number }> {
-  await withWriteLimit(
+): Promise<{ destinations: readonly PayoutDestinationView[] }> {
+  const principal = await withWriteLimit(
     "creator-write",
-    "Sign in to request a payout.",
-    "Please wait a moment before requesting another payout.",
+    "Sign in to save a payout account.",
+    "Please wait a moment before changing your payout account.",
   );
-  assertProviderReady(input.provider);
-
-  // Recording the real transfer outcome needs the service-role client. Refuse before creating a
-  // payout row when it is absent, so no withdrawal is left pending that can never be executed.
   const service = createServiceRoleClient();
   if (!service) {
     throw new PublicAppError(
       "UNAVAILABLE",
-      "Payouts need the server service-role key. Add SUPABASE_SERVICE_ROLE_KEY to enable them.",
+      "Saving a payout account needs the server service-role key. Ask the platform owner to configure it.",
     );
+  }
+  const client = createRequestSupabaseClient();
+  const workspaceId = await resolveWorkspaceId(client);
+  if (!workspaceId) throw new PublicAppError("CONFLICT", "Create your creator workspace first.");
+  await requireFinanceAdmin(client, workspaceId, principal.userId);
+
+  const capability = evaluateCapability({
+    provider: input.provider,
+    country: "GH",
+    currency: "GHS",
+    payout: input.type,
+  });
+  if (!capability.allowed) {
+    throw new PublicAppError("VALIDATION", capability.detail);
+  }
+
+  const normalizedAccountNumber = input.accountNumber.replace(/[\s()-]/g, "");
+  if (input.type === "mobile_money") {
+    const digits = normalizedAccountNumber.replace(/^\+/, "");
+    if (!/^\+?\d+$/.test(normalizedAccountNumber) || digits.length < 9 || digits.length > 13) {
+      throw new PublicAppError("VALIDATION", "Enter a mobile money number with 9 to 13 digits.");
+    }
+    if (!MOMO_NETWORKS[input.provider].GH[input.bankCode]) {
+      throw new PublicAppError(
+        "VALIDATION",
+        "Choose a Mobile Money network supported by the selected provider.",
+      );
+    }
+  } else if (!/^\d{8,20}$/.test(normalizedAccountNumber)) {
+    throw new PublicAppError("VALIDATION", "Enter a bank account number of 8 to 20 digits.");
+  }
+
+  const payments = new PaymentsRepository(service);
+  const saved = await payments.saveDestination({
+    workspaceId,
+    provider: input.provider,
+    destinationType: input.type,
+    currency: "GHS",
+    bankCode: input.bankCode,
+    accountNumber: normalizedAccountNumber.replace(/^\+/, ""),
+    accountName: input.accountName,
+    // A new destination is unverified until the processor confirms the account exists. Writing
+    // `verified: true` from here would let anyone type an account number and receive money.
+    verified: false,
+    providerRecipientCode: null,
+    requestId,
+  });
+  if (!saved.ok) {
+    throw new PublicAppError("VALIDATION", "That payout account could not be saved.");
+  }
+
+  const destinations = await payments.destinations(workspaceId);
+  return {
+    destinations: destinations.map((destination) => ({
+      id: destination.id,
+      provider: destination.provider,
+      type: destination.destinationType,
+      label: destination.accountName || destination.bankCode,
+      maskedAccount: maskAccount(destination.accountNumber),
+      status: destination.verified ? ("verified" as const) : ("pending_verification" as const),
+      verifiedAt: destination.verifiedAt,
+    })),
+  };
+}
+
+/** Choose how often the platform should pay the creator automatically. */
+export async function savePayoutSchedule(
+  input: {
+    destinationId: string | null;
+    cadence: "daily" | "weekly" | "monthly" | "manual";
+    weekday: number | null;
+    dayOfMonth: number | null;
+  },
+  requestId: string,
+): Promise<{ schedule: PayoutScheduleView | null }> {
+  const principal = await withWriteLimit(
+    "creator-write",
+    "Sign in to change your payout schedule.",
+    "Please wait a moment before changing your payout schedule.",
+  );
+  const service = createServiceRoleClient();
+  if (!service) {
+    throw new PublicAppError(
+      "UNAVAILABLE",
+      "Changing the payout schedule needs the server service-role key. Ask the platform owner to configure it.",
+    );
+  }
+  const client = createRequestSupabaseClient();
+  const workspaceId = await resolveWorkspaceId(client);
+  if (!workspaceId) throw new PublicAppError("CONFLICT", "Create your creator workspace first.");
+  await requireFinanceAdmin(client, workspaceId, principal.userId);
+
+  const payments = new PaymentsRepository(service);
+  const existing = await payments.schedule(workspaceId);
+
+  let destination: PayoutDestinationRow | null = null;
+  if (input.destinationId) {
+    destination =
+      (await payments.destinations(workspaceId)).find(
+        (entry) => entry.id === input.destinationId,
+      ) ?? null;
+    if (!destination || !destination.verified) {
+      throw new PublicAppError(
+        "CONFLICT",
+        "Choose a payout account confirmed by the payment provider before saving this schedule.",
+      );
+    }
+  } else if (input.cadence !== "manual") {
+    throw new PublicAppError(
+      "CONFLICT",
+      "Choose a payout account confirmed by the payment provider before saving an automatic schedule.",
+    );
+  }
+
+  if (destination) {
+    const capability = capabilityFor(destination.provider, destination.currency);
+    const railSupported =
+      capability &&
+      (destination.destinationType === "bank"
+        ? capability.payouts.bank
+        : capability.payouts.mobileMoney);
+    if (!capability || !railSupported) {
+      throw new PublicAppError(
+        "CONFLICT",
+        "The selected payment provider cannot pay out to this account type.",
+      );
+    }
+  }
+
+  // Platform and admin policy columns are preserved from the stored row when one exists; the
+  // database migration also refuses to overwrite them on conflict. A brand-new schedule is seeded
+  // from the platform defaults, with the provider floor taken from the capability registry.
+  const providerMinimumMinor = Math.max(
+    existing?.providerMinimumMinor ?? 0,
+    destination
+      ? (capabilityFor(destination.provider, destination.currency)?.payoutMinimumMinor ?? 0)
+      : 0,
+  );
+  const policy = {
+    platformMinimumMinor: existing?.platformMinimumMinor ?? PLATFORM_MINIMUM_WITHDRAWAL_MINOR,
+    providerMinimumMinor,
+    withdrawalFeeBps: existing?.withdrawalFeeBps ?? WITHDRAWAL_FEE_BPS,
+    withdrawalFeeFlatMinor: existing?.withdrawalFeeFlatMinor ?? WITHDRAWAL_FEE_FLAT_MINOR,
+    requiresAdminApproval: existing?.requiresAdminApproval ?? false,
+    maxAttempts: existing?.maxAttempts ?? 3,
+  };
+
+  try {
+    validateSchedule({
+      scheduleId: existing?.id ?? "draft",
+      workspaceId,
+      cadence: input.cadence,
+      weekday: input.weekday,
+      dayOfMonth: input.dayOfMonth,
+      destination: {
+        kind: destination?.destinationType ?? "bank",
+        verified: destination?.verified ?? input.cadence === "manual",
+      },
+      requiresAdminApproval: policy.requiresAdminApproval,
+      platformMinimumMinor: policy.platformMinimumMinor,
+      providerMinimumMinor: policy.providerMinimumMinor,
+      maxAttempts: policy.maxAttempts,
+      active: true,
+      lastRunAt: existing?.lastRunAt ?? null,
+    });
+  } catch (error) {
+    throw new PublicAppError(
+      "VALIDATION",
+      error instanceof SettlementError ? error.message : "That payout schedule is not valid.",
+    );
+  }
+
+  const saved = await payments.saveSchedule({
+    workspaceId,
+    destinationId: input.destinationId,
+    cadence: input.cadence,
+    weekday: input.weekday,
+    dayOfMonth: input.dayOfMonth,
+    ...policy,
+    active: true,
+    requestId,
+  });
+  if (!saved.ok) {
+    throw new PublicAppError("VALIDATION", "That payout schedule could not be saved.");
+  }
+
+  // Re-read through the page service so the creator sees exactly what the next visit will show.
+  const finance = await getCreatorFinance();
+  return { schedule: finance.schedule };
+}
+
+/** The platform's own floor, independent of the processor's. A withdrawal below this is refused. */
+export const PLATFORM_MINIMUM_WITHDRAWAL_MINOR = 2_000;
+/** ADR-031: a 1 % withdrawal fee, plus a small flat charge the processor levies per transfer. */
+export const WITHDRAWAL_FEE_BPS = 100;
+export const WITHDRAWAL_FEE_FLAT_MINOR = 100;
+
+/** Request the full withdrawable balance to the creator's currently saved, verified destination. */
+export async function requestCreatorPayout(
+  idempotencyKey: string,
+  requestId: string,
+): Promise<CreatorPayoutOutcome> {
+  const principal = await withWriteLimit(
+    "creator-write",
+    "Sign in to request a payout.",
+    "Please wait a moment before requesting another payout.",
+  );
+  if (!UUID_PATTERN.test(idempotencyKey)) {
+    throw new PublicAppError("VALIDATION", "Refresh the page and try requesting the payout again.");
   }
 
   const client = createRequestSupabaseClient();
   const workspaceId = await resolveWorkspaceId(client);
   if (!workspaceId) throw new PublicAppError("CONFLICT", "Create your creator workspace first.");
-  const repo = new CommerceRepository(client);
+  await requireFinanceAdmin(client, workspaceId, principal.userId);
 
-  // One payout at a time, decided in the database: an interrupted transfer stays open until it is
-  // reconciled against the processor, so a second click cannot send the money twice.
-  const outcome: PayoutRunOutcome = await payoutCreator(workspaceId, { manualRequest: true });
+  const service = createServiceRoleClient();
+  if (!service) {
+    throw new PublicAppError(
+      "UNAVAILABLE",
+      "Payouts need the server service-role key before a withdrawal can be recorded.",
+    );
+  }
+  const schedule = await new PaymentsRepository(service).schedule(workspaceId);
+  const scheduledDestinationId = schedule?.destination?.id;
+  if (!scheduledDestinationId) {
+    throw new PublicAppError("CONFLICT", "Choose a payout account before requesting a withdrawal.");
+  }
+  const destination = (await new PaymentsRepository(service).destinations(workspaceId)).find(
+    (entry) => entry.id === scheduledDestinationId,
+  );
+  if (!destination?.verified) {
+    throw new PublicAppError(
+      "CONFLICT",
+      "Your payout account has not been confirmed by the payment provider. No money was sent.",
+    );
+  }
+  assertPayoutProviderEnabled(destination.provider);
+
+  const outcome: PayoutRunOutcome = await payoutCreator(workspaceId, {
+    manualRequest: true,
+    requestKey: idempotencyKey,
+    requestedBy: principal.userId,
+    requestId,
+  });
   if (outcome.outcome === "skipped" || outcome.outcome === "blocked") {
     throw new PublicAppError("CONFLICT", outcome.detail);
   }
+  if (outcome.outcome === "needs_approval") {
+    throw new PublicAppError("CONFLICT", outcome.detail);
+  }
 
-  const [payouts, availableMinor] = await Promise.all([
-    repo.listCreatorPayouts(workspaceId),
-    repo.availableBalanceMinor(workspaceId),
-  ]);
-  return { payouts, availableMinor };
+  return Object.freeze({
+    outcome: outcome.outcome,
+    detail: outcome.detail,
+    amountMinor: outcome.amountMinor,
+    feeMinor: outcome.feeMinor,
+  });
 }
 
 /**
@@ -532,7 +1000,7 @@ export async function refundOrder(input: {
   amountMinor: number;
   reason: string;
 }): Promise<{ orders: CommerceOrder[] }> {
-  await withWriteLimit(
+  const principal = await withWriteLimit(
     "creator-write",
     "Sign in to refund an order.",
     "Please wait a moment before issuing another refund.",
@@ -541,6 +1009,7 @@ export async function refundOrder(input: {
   const repo = new CommerceRepository(client);
   const workspaceId = await resolveWorkspaceId(client);
   if (!workspaceId) throw new PublicAppError("NOT_FOUND", "That order is not available to you.");
+  await requireFinanceAdmin(client, workspaceId, principal.userId);
 
   const creatorOrders = await repo.listCreatorOrders(workspaceId);
   const order = creatorOrders.find((item) => item.id === input.orderId);
@@ -663,8 +1132,6 @@ function readRawBodySize(rawBody: string): number {
   return new TextEncoder().encode(rawBody).byteLength;
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * Settle a creator payout from a processor transfer notification.
  *
@@ -688,6 +1155,17 @@ async function reconcileTransferEvent(
       return { status: 200, body: "no-payout" };
     case "already_settled":
       return { status: 200, body: "already-settled" };
+    case "reverted":
+      return { status: 200, body: "payout-reverted" };
+    case "cancelled":
+      return { status: 200, body: "payout-cancelled" };
+    case "still_processing":
+      return { status: 200, body: "payout-processing" };
+    case "ledger_pending":
+    case "state_not_recorded":
+      // The provider's answer is safe to redeliver: the ledger refuses a duplicate journal and the
+      // attempt can only advance once. A retry repairs the missing half instead of losing it.
+      return { status: 503, body: "retry-later" };
     default:
       // A notification we cannot map is not retried forever: it is answered, and the reconciliation
       // report is what surfaces a payout the processor knows about and we do not.

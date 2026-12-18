@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { accountDeltas, ledgerAccountCode } from "../../src/server/payments/ledger-core";
+import { accountDeltas, ledgerAccountCode, type Journal } from "../../src/server/payments/ledger-core";
 import {
   disputeJournal,
   disputeReversalJournal,
   payoutJournal,
+  payoutReservationJournal,
   refundJournal,
   saleJournal,
   unmatchedPaymentJournal,
@@ -29,6 +30,7 @@ const context = {
 
 const CASH = "asset.processor_cash.paystack.processor:₵";
 const PAYABLE = `liability.creator_payable.creator.${WORKSPACE}:₵`;
+const RESERVED = `liability.creator_withdrawals_payable.creator.${WORKSPACE}:₵`;
 const COMMISSION = "revenue.platform_commission.platform:₵";
 const PROCESSING_REVENUE = "revenue.platform_processing_revenue.platform:₵";
 const SPLIT_EXPENSE = "expense.processor_split_expense.paystack.processor:₵";
@@ -187,45 +189,71 @@ describe("a refund", () => {
   });
 });
 
+function combinedDeltas(journals: readonly Journal[]) {
+  const totals = new Map<string, number>();
+  for (const journal of journals) {
+    for (const [code, amount] of accountDeltas(journal)) {
+      totals.set(code, (totals.get(code) ?? 0) + amount);
+    }
+  }
+  return totals;
+}
+
 describe("a withdrawal", () => {
-  test("a creator-borne fee is deducted from the payable and becomes commission income", () => {
-    const journal = payoutJournal({
-      ...context,
-      payoutId: "payout-1",
-      payoutMinor: 10_000,
-      feeMinor: 300,
-      feeBearer: "creator",
-    });
-    const deltas = deltasOf(journal);
+  const creatorBorne = {
+    ...context,
+    payoutId: "payout-1",
+    payoutMinor: 10_000,
+    feeMinor: 300,
+    feeBearer: "creator" as const,
+  };
+
+  test("reserves the transfer and the creator fee before the provider is called", () => {
+    const reservation = payoutReservationJournal(creatorBorne);
+    expect(reservation.journalId).toBe("payout:payout-1:reserved");
+    const deltas = deltasOf(reservation);
     expect(deltas.get(PAYABLE)).toBe(-10_300);
+    expect(deltas.get(RESERVED)).toBe(10_300);
+    expect(deltas.get(CASH)).toBeUndefined();
+  });
+
+  test("a creator-borne fee settles the reservation and becomes commission income", () => {
+    const deltas = combinedDeltas([
+      payoutReservationJournal(creatorBorne),
+      payoutJournal(creatorBorne),
+    ]);
+    expect(deltas.get(PAYABLE)).toBe(-10_300);
+    expect(deltas.get(RESERVED)).toBe(0);
     expect(deltas.get(CASH)).toBe(-10_000);
     expect(deltas.get(COMMISSION)).toBe(300);
   });
 
   test("a platform-borne fee is a platform cost, never a creator charge", () => {
-    const journal = payoutJournal({
+    const journal = {
       ...context,
       payoutId: "payout-2",
       payoutMinor: 10_000,
       feeMinor: 300,
-      feeBearer: "platform",
-    });
-    const deltas = deltasOf(journal);
+      feeBearer: "platform" as const,
+    };
+    const deltas = combinedDeltas([payoutReservationJournal(journal), payoutJournal(journal)]);
     expect(deltas.get(PAYABLE)).toBe(-10_000);
+    expect(deltas.get(RESERVED)).toBe(0);
+    expect(deltas.get(CASH)).toBe(-10_300);
     expect(deltas.get(FEE_EXPENSE)).toBe(300);
     expect(deltas.get(COMMISSION)).toBeUndefined();
   });
 
   test("refuses a fee that equals or exceeds the withdrawal", () => {
-    expect(() =>
-      payoutJournal({
-        ...context,
-        payoutId: "payout-3",
-        payoutMinor: 300,
-        feeMinor: 300,
-        feeBearer: "creator",
-      }),
-    ).toThrow(/fee_consumes/);
+    const invalid = {
+      ...context,
+      payoutId: "payout-3",
+      payoutMinor: 300,
+      feeMinor: 300,
+      feeBearer: "creator" as const,
+    };
+    expect(() => payoutReservationJournal(invalid)).toThrow(/fee_consumes/);
+    expect(() => payoutJournal(invalid)).toThrow(/fee_consumes/);
   });
 });
 

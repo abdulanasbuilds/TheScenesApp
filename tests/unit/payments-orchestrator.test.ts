@@ -36,7 +36,7 @@ type Harness = {
   ports: PaymentsPorts;
   fulfilled: unknown[];
   journals: { journalId: string; workspaceId: string | null; balanced: boolean }[];
-  runs: { windowKey: string; outcome: string; reason: string }[];
+  runs: { windowKey: string; outcome: string; reason: string; actorKind: string }[];
   transfers: { reference: string; amountMinor: number }[];
   providerRefunds: { amountMinor: number }[];
   orderRefunds: { amountMinor: number }[];
@@ -127,6 +127,7 @@ function harness(
           windowKey: input.windowKey,
           outcome: input.outcome,
           reason: input.reason,
+          actorKind: input.actorKind,
         });
         return options.claimOk === false ? { ok: false, code: "conflict" } : { ok: true };
       },
@@ -370,13 +371,50 @@ describe("scheduled payouts", () => {
     expect(h.transfers).toHaveLength(1);
     expect(h.transfers[0]!.amountMinor).toBe(98_900);
     expect(result.windowKey).toBe("daily:2027-01-04");
+    // The money is parked before the transfer and settled after it, in that order.
+    expect(h.journals.map((entry) => entry.journalId)).toEqual([
+      "payout:payout-1:reserved",
+      "payout:payout-1",
+    ]);
+    expect(h.journals.every((entry) => entry.balanced)).toBe(true);
   });
 
-  test("a repeated tick for the same window sends nothing more", async () => {
+  test("a repeated tick for the same window sends nothing more and leaves no attempt", async () => {
     const h = harness({ claimOk: false });
     const result = await runScheduledPayout(h.ports, baseInput);
 
     expect(result.outcome).toBe("skipped");
+    expect(h.transfers).toHaveLength(0);
+    // The window is claimed before the attempt is written, so a refused claim cannot strand an attempt.
+    expect(h.attempts).toHaveLength(0);
+    expect(h.journals).toHaveLength(0);
+  });
+
+  test("a creator request uses its own UUID window and actor attribution", async () => {
+    const h = harness();
+    const requestWindow = "manual:3f2a6f36-4a3e-4b8f-8a57-9d2f1c6b0a11";
+    const result = await runScheduledPayout(h.ports, {
+      ...baseInput,
+      now: new Date("2027-01-04T10:00:00Z"),
+      windowKeyOverride: requestWindow,
+    });
+
+    expect(result.outcome).toBe("paid");
+    expect(result.windowKey).toBe(requestWindow);
+    expect(h.runs[0]).toMatchObject({
+      windowKey: requestWindow,
+      reason: "creator-request",
+      actorKind: "creator",
+    });
+    expect(h.transfers).toHaveLength(1);
+  });
+
+  test("rejects a manual window without a UUID idempotency key", async () => {
+    const h = harness();
+
+    await expect(
+      runScheduledPayout(h.ports, { ...baseInput, windowKeyOverride: "manual:today" }),
+    ).rejects.toThrow("unique UUID-based idempotency key");
     expect(h.transfers).toHaveLength(0);
   });
 
@@ -447,12 +485,18 @@ describe("scheduled payouts", () => {
     expect(h.runs.at(-1)!.reason).toBe("transfer_outcome_unknown");
   });
 
-  test("a rejected transfer sends nothing and leaves the balance alone", async () => {
+  test("a rejected transfer returns the reservation instead of losing it", async () => {
     const h = harness({ transferStatus: "failed" });
     const result = await runScheduledPayout(h.ports, baseInput);
 
     expect(result.outcome).toBe("blocked");
     expect(result.amountMinor).toBe(0);
+    expect(h.journals.map((entry) => entry.journalId)).toEqual([
+      "payout:payout-1:reserved",
+      "payout:payout-1:rejected",
+    ]);
+    expect(h.journals.every((entry) => entry.balanced)).toBe(true);
+    expect(result.detail).toContain("available to withdraw again");
   });
 
   test("the attempt is written down before the transfer, and settled after it", async () => {

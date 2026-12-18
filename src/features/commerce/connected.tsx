@@ -47,7 +47,6 @@ import {
   listCreatorProductsFn,
   listMyEntitlementsFn,
   refundCommerceOrderFn,
-  requestCommercePayoutFn,
   saveCommerceProductFn,
   setCommerceProductStatusFn,
   verifyCheckoutFn,
@@ -594,13 +593,7 @@ export function ConnectedCreatorCommerce({
         </TabsContent>
 
         <TabsContent value="payouts">
-          <PayoutsTab
-            payouts={payouts}
-            availableMinor={availableMinor}
-            settings={settings}
-            onRefresh={refresh}
-            toast={toast}
-          />
+          <PayoutsTab payouts={payouts} availableMinor={availableMinor} />
         </TabsContent>
       </Tabs>
     </div>
@@ -1105,77 +1098,16 @@ function OrdersTab({
 function PayoutsTab({
   payouts,
   availableMinor,
-  settings,
-  onRefresh,
-  toast,
 }: Readonly<{
   payouts: readonly CommercePayout[];
   availableMinor: number;
-  settings: PaymentSettings;
-  onRefresh: () => Promise<void>;
-  toast: (title: string, description?: string) => void;
 }>) {
-  const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [provider, setProvider] = useState<PaymentProviderId>(
-    settings.providers.find((entry) => entry.state === "ready")?.id ?? "paystack",
-  );
-  const [destinationType, setDestinationType] = useState<"bank" | "mobile_money">("bank");
-  const [label, setLabel] = useState("");
-  const [account, setAccount] = useState("");
-  const [bankCode, setBankCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setError("");
-    const amountMinor = parseMoneyToMinor(amount);
-    if (amountMinor === null || amountMinor <= 0) {
-      setError("Enter a withdrawal amount greater than zero.");
-      return;
-    }
-    if (amountMinor > availableMinor) {
-      setError(
-        `That is more than your available balance of ${formatMinor(availableMinor, "GHS")}.`,
-      );
-      return;
-    }
-    if (destinationType === "bank" && !bankCode.trim()) {
-      setError("Enter the bank code for a bank withdrawal.");
-      return;
-    }
-    setBusy(true);
-    const result = await requestCommercePayoutFn({
-      data: {
-        amountMinor,
-        currency: "GHS",
-        provider,
-        destinationType,
-        destinationLabel: label,
-        destinationAccount: account,
-        destinationBankCode: destinationType === "bank" ? bankCode : "",
-      },
-    });
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error.message);
-      return;
-    }
-    setOpen(false);
-    toast(
-      "Payout submitted",
-      "Your processor is sending it to the destination. The status updates here as it settles.",
-    );
-    void onRefresh();
-  };
-
   return (
     <div className="space-y-4">
       <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-            <Wallet className="h-5 w-5" />
+            <Wallet className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
@@ -1186,22 +1118,13 @@ function PayoutsTab({
             </p>
           </div>
         </div>
-        <Button
-          onClick={() => {
-            setOpen(true);
-            setError("");
-          }}
-          disabled={!settings.anyReady || availableMinor <= 0}
-        >
-          <Banknote className="h-4 w-4" /> Request payout
-        </Button>
+        <Link to="/dashboard/earnings" className={buttonClass("primary", "md")}>
+          <Banknote className="h-4 w-4" /> Manage withdrawals
+        </Link>
       </Card>
-
-      {!settings.anyReady ? (
-        <p className="text-sm text-slate-500">
-          Connect a payment processor before requesting a payout; withdrawals are paid through it.
-        </p>
-      ) : null}
+      <p className="text-sm text-slate-600">
+        Set up a provider-confirmed payout account and request withdrawals from Earnings.
+      </p>
 
       {payouts.length === 0 ? (
         <Card className="p-6">
@@ -1245,96 +1168,6 @@ function PayoutsTab({
           ))}
         </ul>
       )}
-
-      <Modal
-        open={open}
-        onOpenChange={setOpen}
-        title="Request a payout"
-        description="Withdrawals are paid through your connected processor to a bank account or Mobile Money number."
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="payout-form" disabled={busy}>
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Banknote className="h-4 w-4" />
-              )}
-              Request payout
-            </Button>
-          </div>
-        }
-      >
-        <form id="payout-form" className="space-y-4" onSubmit={submit} noValidate>
-          <Field label="Amount" htmlFor="payout-amount" required>
-            <Input
-              id="payout-amount"
-              inputMode="decimal"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              placeholder="0.00"
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Processor" htmlFor="payout-provider" required>
-              <Select
-                id="payout-provider"
-                value={provider}
-                onChange={(event) => setProvider(event.target.value as PaymentProviderId)}
-              >
-                {settings.providers.map((entry) => (
-                  <option key={entry.id} value={entry.id} disabled={entry.state !== "ready"}>
-                    {entry.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Destination" htmlFor="payout-destination-type" required>
-              <Select
-                id="payout-destination-type"
-                value={destinationType}
-                onChange={(event) =>
-                  setDestinationType(event.target.value as "bank" | "mobile_money")
-                }
-              >
-                <option value="bank">Bank account</option>
-                <option value="mobile_money">Mobile Money</option>
-              </Select>
-            </Field>
-          </div>
-          <Field label="Account holder / wallet name" htmlFor="payout-label" required>
-            <Input
-              id="payout-label"
-              value={label}
-              onChange={(event) => setLabel(event.target.value)}
-            />
-          </Field>
-          <Field label="Account number / MSISDN" htmlFor="payout-account" required>
-            <Input
-              id="payout-account"
-              value={account}
-              onChange={(event) => setAccount(event.target.value)}
-            />
-          </Field>
-          {destinationType === "bank" ? (
-            <Field label="Bank code" htmlFor="payout-bank-code" required>
-              <Input
-                id="payout-bank-code"
-                value={bankCode}
-                onChange={(event) => setBankCode(event.target.value)}
-                placeholder="e.g. 058"
-              />
-            </Field>
-          ) : null}
-          {error ? (
-            <p role="alert" className="text-sm font-medium text-red-600">
-              {error}
-            </p>
-          ) : null}
-        </form>
-      </Modal>
     </div>
   );
 }

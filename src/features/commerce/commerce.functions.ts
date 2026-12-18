@@ -68,16 +68,6 @@ const refundSchema = z.object({
   reason: z.string().trim().min(2).max(300),
 });
 
-const payoutSchema = z.object({
-  amountMinor: z.number().int().positive().max(1_000_000_000),
-  currency: currencySchema,
-  provider: providerSchema,
-  destinationType: z.enum(["bank", "mobile_money"]),
-  destinationLabel: z.string().trim().min(2).max(120),
-  destinationAccount: z.string().trim().min(4).max(64),
-  destinationBankCode: z.string().trim().max(40),
-});
-
 export const getPaymentSettingsFn = createServerFn({ method: "GET" })
   .validator(nonThrowingTypedPassthrough)
   .handler(
@@ -208,14 +198,75 @@ export const refundCommerceOrderFn = createServerFn({ method: "POST" })
     }),
   );
 
-export const requestCommercePayoutFn = createServerFn({ method: "POST" })
+/** Buyer-facing payout shape list used by the connected library view. */
+export type ConnectedPayoutList = readonly CommercePayout[];
+
+// -------------------------------------------------------------------------------------------------
+// Creator finance: the earnings page.
+// -------------------------------------------------------------------------------------------------
+
+const destinationSchema = z
+  .object({
+    provider: providerSchema,
+    type: z.enum(["bank", "mobile_money"]),
+    bankCode: z.string().trim().min(1).max(40),
+    accountNumber: z.string().trim().min(6).max(32),
+    accountName: z.string().trim().min(2).max(120),
+  })
+  .refine((value) => value.type !== "mobile_money" || /^[A-Za-z0-9_]+$/.test(value.bankCode), {
+    message: "Choose a Mobile Money network supported by the selected provider.",
+  });
+
+const creatorPayoutRequestSchema = z.object({ idempotencyKey: z.string().uuid() });
+
+const scheduleSchema = z
+  .object({
+    destinationId: z.string().uuid().nullable(),
+    cadence: z.enum(["daily", "weekly", "monthly", "manual"]),
+    weekday: z.number().int().min(1).max(7).nullable(),
+    dayOfMonth: z.number().int().min(1).max(28).nullable(),
+  })
+  .refine((value) => value.cadence !== "weekly" || value.weekday !== null, {
+    message: "Choose a weekday for a weekly payout.",
+  })
+  .refine((value) => value.cadence !== "monthly" || value.dayOfMonth !== null, {
+    message: "Choose a day of the month for a monthly payout.",
+  });
+
+export const getCreatorFinanceFn = createServerFn({ method: "GET" })
   .validator(nonThrowingTypedPassthrough)
   .handler(
-    withSafeHandler(payoutSchema, async ({ data, requestId }) => {
-      const { requestPayout } = await import("../../server/services/commerce.service.server");
-      return requestPayout(data, requestId);
+    withSafeHandler(z.object({}), async () => {
+      const { getCreatorFinance } = await import("../../server/services/commerce.service.server");
+      return getCreatorFinance();
     }),
   );
 
-/** Buyer-facing payout shape list used by the connected library view. */
-export type ConnectedPayoutList = readonly CommercePayout[];
+export const savePayoutDestinationFn = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(destinationSchema, async ({ data, requestId }) => {
+      const { savePayoutDestination } =
+        await import("../../server/services/commerce.service.server");
+      return savePayoutDestination(data, requestId);
+    }),
+  );
+
+export const requestCreatorPayoutFn = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(creatorPayoutRequestSchema, async ({ data, requestId }) => {
+      const { requestCreatorPayout } =
+        await import("../../server/services/commerce.service.server");
+      return requestCreatorPayout(data.idempotencyKey, requestId);
+    }),
+  );
+
+export const savePayoutScheduleFn = createServerFn({ method: "POST" })
+  .validator(nonThrowingTypedPassthrough)
+  .handler(
+    withSafeHandler(scheduleSchema, async ({ data, requestId }) => {
+      const { savePayoutSchedule } = await import("../../server/services/commerce.service.server");
+      return savePayoutSchedule(data, requestId);
+    }),
+  );

@@ -41,6 +41,12 @@ export type ProviderCapability = Readonly<{
   /** Platform-managed settlement: collect on the platform, keep a payable for the creator. */
   managedSettlement: boolean;
   payouts: Readonly<{ bank: boolean; mobileMoney: boolean }>;
+  /**
+   * The transfer floor the platform enforces for this provider, in minor units. It mirrors the
+   * settlement schema's `provider_minimum_minor` default (100) rather than asserting a separately
+   * verified provider minimum, so a schedule cannot be saved below the ledger's own floor.
+   */
+  payoutMinimumMinor: number;
   /** Provider-hosted KYC surface used to onboard a creator payout destination. */
   kyc: "provider_hosted" | "account_resolve" | "name_match_only" | "none";
   refunds: Readonly<{ partial: boolean; api: boolean }>;
@@ -78,6 +84,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = Object.freez
     directSplit: true,
     managedSettlement: true,
     payouts: Object.freeze({ bank: true, mobileMoney: true }),
+    payoutMinimumMinor: 100,
     kyc: "name_match_only",
     refunds: Object.freeze({ partial: true, api: true }),
     disputes: true,
@@ -113,6 +120,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = Object.freez
     directSplit: true,
     managedSettlement: true,
     payouts: Object.freeze({ bank: true, mobileMoney: true }),
+    payoutMinimumMinor: 100,
     kyc: "account_resolve",
     refunds: Object.freeze({ partial: true, api: true }),
     disputes: true,

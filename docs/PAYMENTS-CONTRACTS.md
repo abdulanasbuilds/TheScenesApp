@@ -2,8 +2,8 @@
 
 **Status:** published contracts for the payments platform branch (`feat/payments-platform`).
 **Scope:** everything below is local/fixture only. No provider account, key, migration or live
-transaction is approved. See `docs/DECISIONS.md` (the ADR register wins over drafts) and
-`docs/PAYMENTS-ADR.md` for the decision record.
+transaction is approved. See `docs/DECISIONS.md` (the ADR register wins over drafts) for the
+decision record.
 
 This document is the single reference other work (server services, database migrations, UI, docs and
 tests) must build against. If implementation and this document disagree, the document is corrected in
@@ -58,6 +58,11 @@ Verified facts (recorded with `verifiedAt` and `sources` in the registry):
 | Transfer recipient reuse | yes (recipient code) | yes (beneficiary) |
 | Bank account resolution | yes | **no** for GHS — documented for Nigerian accounts/merchant IDs only |
 | Bank of Ghana accounts payable | **no** — cannot receive transfers | not stated |
+| Payout floor (`payoutMinimumMinor`) | 100 minor units (GHS 1.00) | 100 minor units (GHS 1.00) |
+
+The payout floor mirrors the settlement schema's `provider_minimum_minor` default (100) so a schedule
+cannot be saved below the ledger's own floor; it is a platform floor, not a separately verified provider
+minimum.
 
 `evaluateCapability()` returns either `{ ok: true, capability }` or
 `{ ok: false, code, message }` with a machine code from
@@ -96,9 +101,10 @@ Guarantees:
 5. **Only one of `creatorNet` and `processorShareMinor` is non-zero**, so a sale can never credit both a
    payable and a split.
 
-Minimum withdrawal is `max(platform minimum, provider minimum)` — the provider minimum is read from the
-capability registry, never assumed. Withdrawal fees are computed by `computeWithdrawalFee` (percent +
-fixed, optional cap) and `splitWithdrawal` splits a requested amount into `payout` + `fee`.
+Minimum withdrawal is `max(platform minimum, provider minimum)`; the provider floor is the
+`payoutMinimumMinor` value in the capability registry (100 minor units, matching the schema default),
+never assumed. Withdrawal fees are computed by `computeWithdrawalFee` (percent + fixed, optional cap)
+and `splitWithdrawal` splits a requested amount into `payout` + `fee`.
 
 ---
 
@@ -151,7 +157,8 @@ expense.processor_fee_expense.flutterwave.processor:₵
 * Journals are **immutable** after posting. A mistake is corrected with a **reversal** (`reverseJournal`,
   journal id `…:reversal`) plus a new correct journal. Nothing is edited or deleted.
 * A journal id is derived from the business event (`order:<id>`, `refund:<id>`, `payout:<id>`,
-  `dispute:<id>`, `payment:<reference>`), so a duplicate webhook cannot post the same event twice.
+  `payout:<id>:reserved`, `payout:<id>:rejected`, `dispute:<id>`, `payment:<reference>`), so a
+  duplicate webhook or retry cannot post the same event twice.
 * `accountDeltas(journal)` returns normal-balance signed deltas, which is what tests and reports assert.
 
 ### 4.4 Posting rules
@@ -161,8 +168,10 @@ expense.processor_fee_expense.flutterwave.processor:₵
 | Sale, managed | `processor_cash` `buyerTotal` | `creator_payable` `creatorNet`, `platform_commission`, `platform_processing_revenue`, `processor_fee_expense`, `customer_sales_tax_payable` |
 | Sale, direct split | `processor_cash` `buyerTotal` | `processor_split_expense` `creatorShare`, `platform_commission`, `platform_processing_revenue`, `processor_fee_expense`, tax |
 | Refund | `platform_commission` (proportional), `creator_payable` (managed only), `processor_fee_expense` (non-returned charge) | `processor_cash` `refund` |
-| Withdrawal, creator pays fee | `creator_payable` `payout + fee` | `processor_cash` `payout`, `platform_commission` `fee` |
-| Withdrawal, platform pays fee | `creator_payable` `payout`, `processor_fee_expense` `fee` | `processor_cash` `payout + fee` |
+| Withdrawal reserved (attempt opened) | `creator_payable` `payout + creator-borne fee` | `creator_withdrawals_payable` `payout + creator-borne fee` |
+| Withdrawal paid, creator pays fee | `creator_withdrawals_payable` `payout + fee` | `processor_cash` `payout`, `platform_commission` `fee` |
+| Withdrawal paid, platform pays fee | `creator_withdrawals_payable` `payout` | `processor_cash` `payout`; `processor_fee_expense` `fee` / `processor_cash` `fee` |
+| Withdrawal failed or cancelled | `creator_withdrawals_payable` `payout + creator-borne fee` | `creator_payable` `payout + creator-borne fee` |
 | Dispute opened | `customer_chargeback` | `creator_payable` (hold booked separately) |
 | Dispute won | reverse of the dispute hold, no cash movement | |
 | Unmatched payment | `processor_cash` `amount` | `customer_unprocessed_payments` `amount`, `processor_fee_expense` `fee` |
@@ -225,9 +234,10 @@ the wire format is `z.number().int()` in **minor units** — never a decimal str
 | `quoteCheckout` | product id, buyer id, optional provider | quote: line items, disclosed fee, totals, settlement method, expiry |
 | `beginCheckout` | quote id, provider, channel | checkout session: authorization URL, reference |
 | `verifyCheckout` | reference | order state after provider verification |
-| `requestRefund` | order id, amount, reason | refund with state |
-| `requestPayout` | amount, destination | payout with state |
-| `runPayoutSchedule` | schedule id | payout run summary |
+| `requestRefund` (service: `refundOrder`) | order id, amount, reason | refund with state |
+| `requestCreatorPayout` | idempotency key | payout outcome |
+| `payoutCreator` | workspace id, optional manual request + idempotency key | payout run outcome |
+| `savePayoutDestination` / `savePayoutSchedule` | destination or cadence fields | saved views |
 | `reconcile` | provider, window | reconciliation report with variances |
 | `handlePaystackWebhook` / `handleFlutterwaveWebhook` | raw body + signature | `{ handled, duplicate }` |
 
@@ -279,4 +289,5 @@ explicit message.
 * Any live payout, refund, dispute answer or subscription charge.
 * Provider integration tests.
 
-Everything above stays disabled behind `PAYMENTS_MODE` and is listed as blocked in the final report.
+Everything above stays disabled behind `PAYMENTS_MODE` and is listed as blocked in the payments status
+note (`docs/PROJECT-STATUS.md`).

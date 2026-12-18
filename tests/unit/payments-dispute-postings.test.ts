@@ -115,12 +115,13 @@ describe("failed withdrawals", () => {
     reason: "the processor could not deliver the transfer",
   };
 
-  test("a failed transfer returns the whole amount to the creator's withdrawable balance", () => {
+  test("a failed transfer returns the whole reserved amount to the creator's withdrawable balance", () => {
     const journal = rejectionJournal(base);
 
     expect(sumSide(journal.entries, "debit")).toBe(sumSide(journal.entries, "credit"));
-    expect(deltaFor(journal, "creator_withdrawals_payable")).toBe(-50_000);
-    expect(deltaFor(journal, "creator_payable")).toBe(50_000);
+    // The reservation parked the transfer plus the creator-borne fee, so both come back.
+    expect(deltaFor(journal, "creator_withdrawals_payable")).toBe(-50_500);
+    expect(deltaFor(journal, "creator_payable")).toBe(50_500);
   });
 
   test("a transfer that did not happen is not charged a fee", () => {

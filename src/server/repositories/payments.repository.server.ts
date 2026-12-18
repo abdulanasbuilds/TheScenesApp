@@ -136,6 +136,7 @@ export type PayoutDestinationRow = Readonly<{
   accountNumber: string;
   accountName: string;
   verified: boolean;
+  verifiedAt: string | null;
   providerRecipientCode: string | null;
 }>;
 
@@ -872,6 +873,7 @@ export class PaymentsRepository {
       accountNumber: str(row.account_number),
       accountName: str(row.account_name),
       verified: row.verified === true,
+      verifiedAt: nullableStr(row.verified_at),
       providerRecipientCode: nullableStr(row.provider_recipient_code),
     }));
   }

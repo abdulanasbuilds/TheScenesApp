@@ -25,7 +25,14 @@ import {
   type TransferState,
 } from "./settlement-rules";
 import { buildJournal, chartAccount, credit, debit } from "./ledger-core";
-import { saleJournal, type SaleJournalInput } from "./ledger-postings";
+import {
+  payoutJournal,
+  payoutReservationJournal,
+  rejectionJournal,
+  saleJournal,
+  type PayoutJournalInput,
+  type SaleJournalInput,
+} from "./ledger-postings";
 import { evaluateRefund } from "./refund-policy";
 import { decidePayoutAttempt, payoutReference, resolveProviderStatus } from "./payout-lifecycle";
 import {
@@ -576,6 +583,8 @@ export type PayoutRunInput = Readonly<{
   reservedMinor: number;
   restrictions: readonly Readonly<{ scope: string; reason: string }>[];
   now: Date;
+  /** Per-request key for a creator-triggered withdrawal; schedule runs keep their calendar key. */
+  windowKeyOverride?: string;
   /** True when an admin already approved this run. */
   adminApproved?: boolean;
 }>;
@@ -617,7 +626,16 @@ export async function runScheduledPayout(
     active: input.schedule.active,
     lastRunAt: input.schedule.lastRunAt,
   };
-  const windowKey = windowIdFor(calendar, input.now);
+  if (
+    input.windowKeyOverride &&
+    !/^manual:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      input.windowKeyOverride,
+    )
+  ) {
+    throw new Error("A creator payout request needs a unique UUID-based idempotency key.");
+  }
+  const actorKind = input.windowKeyOverride ? "creator" : "scheduler";
+  const windowKey = input.windowKeyOverride ?? windowIdFor(calendar, input.now);
 
   if (!input.schedule.active) {
     return runOutcome(
@@ -642,7 +660,7 @@ export async function runScheduledPayout(
       amountMinor: 0,
       payoutId: null,
       reason: `restricted:${restriction.reason}`,
-      actorKind: "scheduler",
+      actorKind,
     });
     return runOutcome(
       "blocked",
@@ -705,6 +723,29 @@ export async function runScheduledPayout(
   const split = splitWithdrawal({ amountMinor: available, feeMinor, bearer: "creator" });
   const sendMinor = split.creatorReceivesMinor;
 
+  // Claim the window before anything else is written. A repeated tick for the same window is refused
+  // here, so a refused claim can never leave a dangling attempt behind.
+  const claimed = await ports.payouts.recordRun({
+    scheduleId: input.schedule.id,
+    workspaceId: input.workspaceId,
+    windowKey,
+    outcome: "started",
+    amountMinor: sendMinor,
+    payoutId: null,
+    reason: input.windowKeyOverride ? "creator-request" : "scheduled",
+    actorKind,
+  });
+  if (!claimed.ok) {
+    return runOutcome(
+      "skipped",
+      "This payout window has already been processed.",
+      0,
+      0,
+      null,
+      windowKey,
+    );
+  }
+
   // The attempt is written down *before* the transfer. If this process dies between the two calls, the
   // open attempt is what tells the next run — and a person — that money may already be on its way.
   const reference = payoutReference(`${windowKey}:${input.workspaceId}`, 1);
@@ -735,21 +776,35 @@ export async function runScheduledPayout(
     );
   }
 
-  // The window is claimed before the transfer: a repeated tick for the same window is refused here.
-  const claimed = await ports.payouts.recordRun({
-    scheduleId: input.schedule.id,
+  const payoutId = attempt.payoutId;
+  const journalInput: PayoutJournalInput = {
+    currency: input.currency,
+    provider: input.provider,
     workspaceId: input.workspaceId,
-    windowKey,
-    outcome: "started",
-    amountMinor: sendMinor,
-    payoutId: attempt.payoutId,
-    reason: "scheduled",
-    actorKind: "scheduler",
-  });
-  if (!claimed.ok) {
+    buyerId: input.workspaceId,
+    payoutId,
+    payoutMinor: sendMinor,
+    feeMinor,
+    feeBearer: "creator",
+  };
+
+  // Park the money before the provider is called. Until this lands, nothing leaves the platform.
+  const reserved = await ports.ledger.postJournal(
+    payoutReservationJournal(journalInput),
+    input.workspaceId,
+  );
+  if (!reserved.ok && reserved.code !== "duplicate_journal") {
+    // The reservation did not land, so no transfer may be attempted. Cancel the attempt so it does not
+    // block later withdrawals; if the cancellation also fails, the open attempt is reconciled later.
+    await ports.payouts.settleAttempt({
+      payoutId,
+      status: "cancelled",
+      providerReference: null,
+      reason: "reservation_failed",
+    });
     return runOutcome(
-      "skipped",
-      "This payout window has already been processed.",
+      "blocked",
+      `The withdrawal could not be reserved in the ledger (${reserved.code ?? "unavailable"}), so nothing was sent.`,
       0,
       0,
       null,
@@ -770,57 +825,91 @@ export async function runScheduledPayout(
       amountMinor: sendMinor,
       currency: input.currency,
       reason: "The Scenes creator payout",
-      reference: attempt.payoutId,
+      reference: payoutId,
     });
   } catch {
     // The request may or may not have reached the processor. The attempt stays open on purpose: it is
     // reconciled against the processor before anything else is sent, never retried with a new reference.
+    // The reservation also stays posted, so the money cannot be withdrawn a second time meanwhile.
     await ports.payouts.recordRun({
       scheduleId: input.schedule.id,
       workspaceId: input.workspaceId,
       windowKey,
       outcome: "blocked",
       amountMinor: sendMinor,
-      payoutId: attempt.payoutId,
+      payoutId,
       reason: "transfer_outcome_unknown",
-      actorKind: "scheduler",
+      actorKind,
     });
     return runOutcome(
       "blocked",
       "The processor did not confirm the withdrawal, so it will be checked before anything else is sent.",
       sendMinor,
       feeMinor,
-      attempt.payoutId,
+      payoutId,
       windowKey,
     );
   }
 
-  await ports.payouts.settleAttempt({
-    payoutId: attempt.payoutId,
+  const settled = await ports.payouts.settleAttempt({
+    payoutId,
     status: transfer.status,
     providerReference: transfer.providerReference,
     reason: "provider-answer",
   });
 
   if (transfer.status === "failed") {
+    // The transfer never arrived: release the full reservation, including the creator-borne fee.
+    const released = await ports.ledger.postJournal(
+      rejectionJournal({
+        ...journalInput,
+        reason: "The payment processor could not deliver the withdrawal.",
+      }),
+      input.workspaceId,
+    );
     await ports.payouts.recordRun({
       scheduleId: input.schedule.id,
       workspaceId: input.workspaceId,
       windowKey,
       outcome: "completed",
       amountMinor: 0,
-      payoutId: attempt.payoutId,
+      payoutId,
       reason: "transfer_failed",
-      actorKind: "scheduler",
+      actorKind,
     });
+    if (!released.ok && released.code !== "duplicate_journal") {
+      return runOutcome(
+        "blocked",
+        `The processor rejected the withdrawal, but the reserved amount could not yet be returned to your balance (${released.code ?? "unavailable"}). It will be retried.`,
+        0,
+        0,
+        payoutId,
+        windowKey,
+      );
+    }
     return runOutcome(
       "blocked",
-      "The processor rejected the withdrawal, so nothing was sent and the balance is unchanged.",
+      "The processor rejected the withdrawal. Nothing was sent, and the reserved amount is available to withdraw again.",
       0,
       0,
       null,
       windowKey,
     );
+  }
+
+  // A final `paid` answer settles the reservation; `processing` keeps it parked until reconciliation.
+  if (transfer.status === "paid") {
+    const posted = await ports.ledger.postJournal(payoutJournal(journalInput), input.workspaceId);
+    if (!posted.ok && posted.code !== "duplicate_journal") {
+      return runOutcome(
+        "blocked",
+        `The withdrawal was sent, but its ledger entry was refused (${posted.code ?? "unavailable"}) and needs reconciliation.`,
+        sendMinor,
+        feeMinor,
+        payoutId,
+        windowKey,
+      );
+    }
   }
 
   await ports.payouts.recordRun({
@@ -829,10 +918,21 @@ export async function runScheduledPayout(
     windowKey,
     outcome: transfer.status === "paid" ? "completed" : "started",
     amountMinor: sendMinor,
-    payoutId: null,
+    payoutId,
     reason: transfer.status,
-    actorKind: "scheduler",
+    actorKind,
   });
+
+  if (!settled.ok) {
+    return runOutcome(
+      "blocked",
+      "The processor answered, but the attempt could not be recorded; it needs reconciliation before anything else is sent.",
+      sendMinor,
+      feeMinor,
+      payoutId,
+      windowKey,
+    );
+  }
 
   return runOutcome(
     transfer.status === "paid" ? "paid" : "processing",

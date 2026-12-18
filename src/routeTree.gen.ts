@@ -42,6 +42,7 @@ import { Route as DashboardCommunityRouteImport } from './routes/dashboard/commu
 import { Route as DashboardCoursesRouteImport } from './routes/dashboard/courses'
 import { Route as DashboardCreatorRouteImport } from './routes/dashboard/creator'
 import { Route as DashboardDiscussionsRouteImport } from './routes/dashboard/discussions'
+import { Route as DashboardEarningsRouteImport } from './routes/dashboard/earnings'
 import { Route as DashboardEventsRouteImport } from './routes/dashboard/events'
 import { Route as DashboardGrowthRouteImport } from './routes/dashboard/growth'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard/integrations'
@@ -239,6 +240,11 @@ const DashboardCreatorRoute = DashboardCreatorRouteImport.update({
 const DashboardDiscussionsRoute = DashboardDiscussionsRouteImport.update({
   id: '/dashboard/discussions',
   path: '/dashboard/discussions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardEarningsRoute = DashboardEarningsRouteImport.update({
+  id: '/dashboard/earnings',
+  path: '/dashboard/earnings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardEventsRoute = DashboardEventsRouteImport.update({
@@ -443,6 +449,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/creator': typeof DashboardCreatorRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/earnings': typeof DashboardEarningsRoute
   '/dashboard/events': typeof DashboardEventsRoute
   '/dashboard/growth': typeof DashboardGrowthRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
@@ -511,6 +518,7 @@ export interface FileRoutesByTo {
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/creator': typeof DashboardCreatorRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/earnings': typeof DashboardEarningsRoute
   '/dashboard/events': typeof DashboardEventsRoute
   '/dashboard/growth': typeof DashboardGrowthRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
@@ -580,6 +588,7 @@ export interface FileRoutesById {
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/creator': typeof DashboardCreatorRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/earnings': typeof DashboardEarningsRoute
   '/dashboard/events': typeof DashboardEventsRoute
   '/dashboard/growth': typeof DashboardGrowthRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
@@ -650,6 +659,7 @@ export interface FileRouteTypes {
     | '/dashboard/courses'
     | '/dashboard/creator'
     | '/dashboard/discussions'
+    | '/dashboard/earnings'
     | '/dashboard/events'
     | '/dashboard/growth'
     | '/dashboard/integrations'
@@ -718,6 +728,7 @@ export interface FileRouteTypes {
     | '/dashboard/courses'
     | '/dashboard/creator'
     | '/dashboard/discussions'
+    | '/dashboard/earnings'
     | '/dashboard/events'
     | '/dashboard/growth'
     | '/dashboard/integrations'
@@ -786,6 +797,7 @@ export interface FileRouteTypes {
     | '/dashboard/courses'
     | '/dashboard/creator'
     | '/dashboard/discussions'
+    | '/dashboard/earnings'
     | '/dashboard/events'
     | '/dashboard/growth'
     | '/dashboard/integrations'
@@ -855,6 +867,7 @@ export interface RootRouteChildren {
   DashboardCoursesRoute: typeof DashboardCoursesRoute
   DashboardCreatorRoute: typeof DashboardCreatorRoute
   DashboardDiscussionsRoute: typeof DashboardDiscussionsRoute
+  DashboardEarningsRoute: typeof DashboardEarningsRoute
   DashboardEventsRoute: typeof DashboardEventsRoute
   DashboardGrowthRoute: typeof DashboardGrowthRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
@@ -1120,6 +1133,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/discussions'
       fullPath: '/dashboard/discussions'
       preLoaderRoute: typeof DashboardDiscussionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/earnings': {
+      id: '/dashboard/earnings'
+      path: '/dashboard/earnings'
+      fullPath: '/dashboard/earnings'
+      preLoaderRoute: typeof DashboardEarningsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/events': {
@@ -1428,6 +1448,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardCoursesRoute: DashboardCoursesRoute,
   DashboardCreatorRoute: DashboardCreatorRoute,
   DashboardDiscussionsRoute: DashboardDiscussionsRoute,
+  DashboardEarningsRoute: DashboardEarningsRoute,
   DashboardEventsRoute: DashboardEventsRoute,
   DashboardGrowthRoute: DashboardGrowthRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
