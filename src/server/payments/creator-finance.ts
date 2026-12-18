@@ -45,9 +45,9 @@ export type PayoutScheduleView = Readonly<{
   /** `max(platform, provider)`: the smallest withdrawal this account may make. */
   effectiveMinimumMinor: number;
   nextRunAt: string | null;
-  /** True when nothing will be paid automatically until the creator fixes something. */
+  /** True when no payout can be sent for this schedule until the reason clears. */
   paused: boolean;
-  /** Plain-English reason it is paused, or null when it will run. */
+  /** Plain-English reason payouts are paused, or null when a withdrawal can be requested. */
   refusal: string | null;
 }>;
 

@@ -235,6 +235,28 @@ function refusal(reason: ScheduleRunRefusal, nextEligibleAt: string | null): Sch
   return Object.freeze({ run: false, reason, nextEligibleAt });
 }
 
+/** A ledger restriction blocks withdrawals only when its scope covers payouts. */
+export function restrictionBlocksPayout(scope: string): boolean {
+  return scope === "payouts" || scope === "all";
+}
+
+/**
+ * The hold that stops a payout regardless of cadence, in the same order as `decideScheduleRun`.
+ * Returns null when no hold applies, so the caller can distinguish a hold from a schedule pause.
+ */
+export function payoutHoldRefusal(
+  input: Readonly<{
+    restrictionScopes: readonly string[];
+    openDisputes: number;
+    requiresAdminApproval: boolean;
+  }>,
+): "blocked_by_restriction" | "blocked_by_dispute" | "awaiting_admin_approval" | null {
+  if (input.restrictionScopes.some(restrictionBlocksPayout)) return "blocked_by_restriction";
+  if (input.openDisputes > 0) return "blocked_by_dispute";
+  if (input.requiresAdminApproval) return "awaiting_admin_approval";
+  return null;
+}
+
 /** Human-readable explanation for the creator finance page. No jargon, no internal codes. */
 export function describeRefusal(reason: ScheduleRunRefusal): string {
   switch (reason) {

@@ -17,7 +17,7 @@ import {
   type SettleOutcome,
   type VerifiedPayment,
 } from "./payments-orchestrator";
-import { decideScheduleRun, describeRefusal } from "./payout-schedule";
+import { decideScheduleRun, describeRefusal, restrictionBlocksPayout } from "./payout-schedule";
 import { resolveProviderStatus } from "./payout-lifecycle";
 import { readPaymentAvailability, readPaymentsMode } from "./payment-mode.server";
 import type { PaymentsRepository } from "../repositories/payments.repository.server";
@@ -454,7 +454,9 @@ export async function payoutCreator(
       },
       now,
       availableMinor: payableMinor(accounts),
-      restricted: restrictions.length > 0,
+      // Only a restriction that covers payouts stops a withdrawal. A checkout or refunds
+      // restriction must not block a creator from cashing out.
+      restricted: restrictions.some((entry) => restrictionBlocksPayout(entry.scope)),
       openDisputes,
       manualRequest: manual,
       failedAttempts: 0,

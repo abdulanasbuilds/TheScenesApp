@@ -40,7 +40,12 @@ import {
   effectiveWithdrawalMinimum,
   splitWithdrawal,
 } from "./settlement-engine";
-import { decideScheduleRun, windowIdFor, type PayoutSchedule } from "./payout-schedule";
+import {
+  decideScheduleRun,
+  restrictionBlocksPayout,
+  windowIdFor,
+  type PayoutSchedule,
+} from "./payout-schedule";
 
 // -------------------------------------------------------------------------------------------------
 // Ports.
@@ -648,9 +653,7 @@ export async function runScheduledPayout(
     );
   }
 
-  const restriction = input.restrictions.find(
-    (entry) => entry.scope === "payouts" || entry.scope === "all",
-  );
+  const restriction = input.restrictions.find((entry) => restrictionBlocksPayout(entry.scope));
   if (restriction) {
     await ports.payouts.recordRun({
       scheduleId: input.schedule.id,

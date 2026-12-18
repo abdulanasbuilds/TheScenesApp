@@ -234,10 +234,10 @@ export function CreatorFinancePanel({ emptySlot }: { emptySlot: React.ReactNode 
               const saved = result.data.schedule;
               toast(
                 "Payout schedule saved",
-                saved?.cadence === "manual"
-                  ? "No automatic payout date is set. You can request a withdrawal when your balance is ready."
-                  : saved?.paused
-                    ? (saved.refusal ?? "Automatic payouts are paused.")
+                saved?.paused
+                  ? (saved.refusal ?? "Payouts are paused until this is resolved.")
+                  : saved?.cadence === "manual"
+                    ? "No automatic payout date is set. You can request a withdrawal when your balance is ready."
                     : "The next automatic payout date is shown on this page.",
               );
             } finally {

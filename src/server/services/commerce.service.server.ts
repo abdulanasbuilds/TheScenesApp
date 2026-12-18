@@ -53,7 +53,7 @@ import {
   PaymentsRepository,
   type PayoutDestinationRow,
 } from "../repositories/payments.repository.server";
-import { validateSchedule } from "../payments/payout-schedule";
+import { describeRefusal, payoutHoldRefusal, validateSchedule } from "../payments/payout-schedule";
 import { SettlementError } from "../payments/settlement-engine";
 import { readPaymentAvailability } from "../payments/payment-mode.server";
 import {
@@ -592,13 +592,16 @@ export async function getCreatorFinance(): Promise<CreatorFinance> {
   const { creatorStatement, describeStatement, effectiveWithdrawalMinimum, nextDueAt } =
     await financeHelpers();
   const payments = new PaymentsRepository(service);
-  const [accounts, journals, destinations, schedule, payouts] = await Promise.all([
-    payments.ledgerAccounts(workspaceId),
-    payments.ledgerJournals(workspaceId, 25),
-    payments.destinations(workspaceId),
-    payments.schedule(workspaceId),
-    new CommerceRepository(client).listCreatorPayouts(workspaceId),
-  ]);
+  const [accounts, journals, destinations, schedule, payouts, restrictions, openDisputes] =
+    await Promise.all([
+      payments.ledgerAccounts(workspaceId),
+      payments.ledgerJournals(workspaceId, 25),
+      payments.destinations(workspaceId),
+      payments.schedule(workspaceId),
+      new CommerceRepository(client).listCreatorPayouts(workspaceId),
+      payments.activeRestrictions(workspaceId),
+      payments.openDisputeCount({ workspaceId, orderId: null }),
+    ]);
 
   const computedStatement = creatorStatement({ accounts, journals });
   const statement = Object.freeze({
@@ -634,7 +637,12 @@ export async function getCreatorFinance(): Promise<CreatorFinance> {
   if (schedule) {
     const chosenDestination = destinations.find((entry) => entry.id === schedule.destination?.id);
     const destinationUnverified = !chosenDestination?.verified;
-    const paused = !schedule.active || destinationUnverified;
+    const hold = payoutHoldRefusal({
+      restrictionScopes: restrictions.map((entry) => entry.scope),
+      openDisputes,
+      requiresAdminApproval: schedule.requiresAdminApproval,
+    });
+    const paused = !schedule.active || destinationUnverified || hold !== null;
     scheduleView = Object.freeze({
       id: schedule.id,
       cadence: schedule.cadence,
@@ -672,9 +680,13 @@ export async function getCreatorFinance(): Promise<CreatorFinance> {
         ? null
         : !schedule.active
           ? "Automatic payouts are switched off."
-          : chosenDestination
-            ? "The payment provider has not confirmed this payout account yet."
-            : "Choose where payouts should land.",
+          : !chosenDestination
+            ? "Choose where payouts should land."
+            : destinationUnverified
+              ? "The payment provider has not confirmed this payout account yet."
+              : hold
+                ? describeRefusal(hold)
+                : null,
     });
   }
 

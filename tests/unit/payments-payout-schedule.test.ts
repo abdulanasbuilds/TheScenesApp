@@ -6,6 +6,8 @@ import {
   isDueOn,
   isoYearWeek,
   nextDueAt,
+  payoutHoldRefusal,
+  restrictionBlocksPayout,
   validateSchedule,
   type PayoutCadence,
   type PayoutSchedule,
@@ -221,6 +223,37 @@ describe("should this schedule send money now", () => {
       run: true,
       windowId: "manual:2027-01-04",
     });
+  });
+
+  test("a checkout or refunds restriction does not block a payout", () => {
+    expect(restrictionBlocksPayout("checkout")).toBe(false);
+    expect(restrictionBlocksPayout("refunds")).toBe(false);
+    expect(restrictionBlocksPayout("payouts")).toBe(true);
+    expect(restrictionBlocksPayout("all")).toBe(true);
+  });
+
+  test("a payout hold follows the decision order: restriction, dispute, admin approval", () => {
+    const base = {
+      restrictionScopes: [] as string[],
+      openDisputes: 0,
+      requiresAdminApproval: false,
+    };
+    expect(payoutHoldRefusal(base)).toBeNull();
+    expect(payoutHoldRefusal({ ...base, restrictionScopes: ["checkout"] })).toBeNull();
+    expect(
+      payoutHoldRefusal({
+        ...base,
+        restrictionScopes: ["checkout", "payouts"],
+        openDisputes: 2,
+        requiresAdminApproval: true,
+      }),
+    ).toBe("blocked_by_restriction");
+    expect(payoutHoldRefusal({ ...base, openDisputes: 1, requiresAdminApproval: true })).toBe(
+      "blocked_by_dispute",
+    );
+    expect(payoutHoldRefusal({ ...base, requiresAdminApproval: true })).toBe(
+      "awaiting_admin_approval",
+    );
   });
 
   test("every refusal has a plain-English explanation", () => {
